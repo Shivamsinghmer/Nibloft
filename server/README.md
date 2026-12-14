@@ -59,4 +59,4 @@ Use `npm run api` without ADB to run the loopback service, then open [the health
 | `POST /agent-session` | Issue a temporary Sarvam call URL for the selected mascot                                 |
 | `WS /listen`          | Streaming transcription adapter for development                                           |
 
-Only use this prototype with trusted devices. The application checks origin and profile settings but has no production user authentication. Keep the service on loopback. A public deployment requires authenticated HTTPS, consent controls, rate limits and separate security review. `EXPO_PUBLIC_NIBLOFT_API` is a build-time override for a compatible service URL.
+Only use this preview with trusted devices. Keep the unauthenticated development server on loopback. The hosted mode uses a private access code and does not provide individual user accounts. `EXPO_PUBLIC_NIBLOFT_API` is a build-time override for a compatible service URL.

@@ -82,14 +82,14 @@ export function Intro({
           style={{ position: 'absolute', bottom: step === 0 ? 40 : 30, width: '100%', alignItems: 'center' }}
         >
           {step === 2 ? (
-            <Tap label={names[who]} onPress={() => pick(who)}>
-              <Mascot
-                who={who}
-                motion={effect ? 1 : 0}
-                beat={effect}
-                size={Math.min(hero * 0.81, width * 0.66)}
-              />
-            </Tap>
+            <Mascot
+              controls={{ label: names[who], tap: () => pick(who) }}
+              model
+              who={who}
+              motion={effect ? 1 : 0}
+              beat={effect}
+              size={Math.min(hero * 0.81, width * 0.66)}
+            />
           ) : (
             <Cast width={Math.min(width, hero * (step === 1 ? 1.52 : 1.1))} onPick={(i) => speak(i, 2)} />
           )}

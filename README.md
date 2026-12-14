@@ -23,6 +23,12 @@ Scan the development QR code on the same network or press **a** to open an Andro
 
 Try selecting a mood, using **Just listen**, then playing another companion’s game. Return to Chat to continue the same conversation. In **My day**, add a task and tap its bell to schedule a local reminder.
 
+## Rotate your companion
+
+On Home, swipe across the mascot for a full turn and drag vertically to tilt it. Tap to say hello or hold to open the game. The individual onboarding preview, Chat scene and call screen also use local 3D models. Small icons, the group scene and games keep the original animations.
+
+The [GLB models](assets/models) include separate eyes, hand and body geometry. Run `npm run models` to rebuild the assets from [the procedural shapes](src/three/companions.ts). The mobile renderer uses Expo GL with vertex colors and baked shading. Its fallback is the existing 2D animation.
+
 ## Features and limits
 
 - **Companions** have 15 animations, three mini-games and 324 prerecorded greeting and reply clips across 36 language choices. Offline read-aloud lines use speech voices installed on the device.

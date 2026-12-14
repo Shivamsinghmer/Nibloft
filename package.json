@@ -1,6 +1,6 @@
 {
   "name": "nibloft",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "main": "index.ts",
   "private": true,
   "scripts": {
@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run typecheck && npm test && npm run test:api",
     "bundle": "expo export --platform android --platform ios",
+    "models": "node --experimental-strip-types scripts/models.mjs",
     "phone": "node --env-file-if-exists=server/.env server/phone.cjs"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "expo-audio": "~1.1.1",
     "expo-file-system": "^19.0.24",
     "expo-font": "14.0.11",
+    "expo-gl": "~16.0.10",
     "expo-haptics": "~15.0.8",
     "expo-linear-gradient": "~15.0.8",
     "expo-notifications": "~0.32.16",
@@ -39,10 +41,12 @@
     "react-native": "0.81.5",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-svg": "15.12.1",
-    "sarvam-conv-ai-sdk": "0.0.42"
+    "sarvam-conv-ai-sdk": "0.0.42",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@types/react": "~19.1.0",
+    "@types/three": "^0.180.0",
     "prettier": "3.6.2",
     "typescript": "~5.9.2"
   }

@@ -104,8 +104,9 @@ export function Chat() {
             }}
           >
             <Mascot
+              model
               who={who}
-              size={messages.length ? 159 : 204}
+              size={messages.length ? 149 : 185}
               motion={messages.length ? motion : 1}
               beat={messages.length}
             />

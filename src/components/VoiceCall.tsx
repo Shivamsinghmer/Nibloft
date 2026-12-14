@@ -135,6 +135,7 @@ export function VoiceCall({ disabled }: { disabled: boolean }) {
             }}
           >
             <Mascot
+              model
               who={who}
               size={245}
               motion={phase === 'speaking' ? 1 : 2}

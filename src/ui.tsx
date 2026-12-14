@@ -1,3 +1,4 @@
+import { ModelView } from './components/ModelView'
 import * as Haptics from 'expo-haptics'
 import LottieView from 'lottie-react-native'
 import React, { createContext, useContext, useEffect, useRef } from 'react'
@@ -265,12 +266,16 @@ export function Mascot({
   motion = 0,
   beat = 0,
   still: freeze = false,
+  model = false,
+  controls,
 }: {
   who: number
   size: number
   motion?: number
   beat?: number
   still?: boolean
+  model?: boolean
+  controls?: { label: string; tap: () => void; hold?: () => void }
 }) {
   const { still } = useTheme()
   const frozen = still || freeze
@@ -291,7 +296,7 @@ export function Mascot({
       ]).start()
     }
   }, [frozen, motion, beat, who])
-  return (
+  const flat = (
     <Animated.View
       pointerEvents="none"
       style={{
@@ -320,6 +325,13 @@ export function Mascot({
         style={{ width: size, height: size }}
       />
     </Animated.View>
+  )
+  return model ? (
+    <ModelView controls={controls} key={who} who={who} size={size} beat={beat} motion={motion} still={frozen}>
+      {flat}
+    </ModelView>
+  ) : (
+    flat
   )
 }
 export function Cast({ width, onPick }: { width: number; onPick: (i: number) => void }) {

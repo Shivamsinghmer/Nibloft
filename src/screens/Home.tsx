@@ -102,7 +102,7 @@ export function Home({
       return () => clearTimeout(timer)
     }
   }, [beat])
-  const size = Math.min(space * 1.22, width * 0.92, 415)
+  const size = Math.min(space * 1.12, width * 0.92, 415)
   return (
     <ImageBackground source={rooms[who]} style={{ flex: 1 }}>
       <LinearGradient
@@ -130,9 +130,18 @@ export function Home({
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         onLayout={(e) => setSpace(e.nativeEvent.layout.height)}
       >
-        <Tap onPress={() => setBeat((v) => v + 1)} long={() => go('game')} label={t('Tap to say hello')}>
-          <Mascot who={who} size={size} beat={beat} motion={beat ? [1, 3, 4][(beat - 1) % 3] : 0} />
-        </Tap>
+        <Mascot
+          model
+          who={who}
+          size={size}
+          beat={beat}
+          motion={beat ? [1, 3, 4][(beat - 1) % 3] : 0}
+          controls={{
+            label: t('Tap to say hello'),
+            tap: () => setBeat((v) => v + 1),
+            hold: () => go('game'),
+          }}
+        />
       </View>
       <Tap
         style={[
