@@ -1,0 +1,687 @@
+{
+  "routes": [
+    [
+      "Early years",
+      "Nursery · LKG · UKG",
+      "spark",
+      [
+        "Counting",
+        "Colours",
+        "Shapes"
+      ]
+    ],
+    [
+      "Primary",
+      "Classes 1–5",
+      "heart",
+      [
+        "Maths",
+        "English",
+        "Our world"
+      ]
+    ],
+    [
+      "Middle school",
+      "Classes 6–8",
+      "book",
+      [
+        "Maths",
+        "English",
+        "Science"
+      ]
+    ],
+    [
+      "Secondary",
+      "Classes 9–10",
+      "list",
+      [
+        "Maths",
+        "English",
+        "Science"
+      ]
+    ],
+    [
+      "Senior secondary",
+      "Classes 11–12",
+      "bolt",
+      [
+        "Maths",
+        "English",
+        "Physics",
+        "Economics"
+      ]
+    ],
+    [
+      "College",
+      "Diploma · Bachelor’s",
+      "cap",
+      [
+        "Engineering",
+        "Commerce",
+        "Humanities",
+        "Design",
+        "Computer Science"
+      ]
+    ],
+    [
+      "Postgraduate",
+      "Master’s · PG diploma",
+      "papers",
+      [
+        "Education",
+        "Economics",
+        "Data science",
+        "Literature",
+        "Management"
+      ]
+    ],
+    [
+      "Doctoral",
+      "PhD · Research",
+      "search",
+      [
+        "Digital humanities",
+        "Public policy",
+        "Sociology",
+        "Computer science",
+        "Education"
+      ]
+    ]
+  ],
+  "classes": [
+    [
+      "Nursery",
+      "LKG",
+      "UKG"
+    ],
+    [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    [
+      "6",
+      "7",
+      "8"
+    ],
+    [
+      "9",
+      "10"
+    ],
+    [
+      "11",
+      "12"
+    ]
+  ],
+  "schoolTasks": {
+    "1": [
+      [
+        "What comes after 6?",
+        [
+          "5",
+          "7",
+          "8"
+        ],
+        1,
+        "Counting forward goes 5, 6, 7.",
+        "Count from 1 to 6. Say one more number."
+      ],
+      [
+        "Which word rhymes with cat?",
+        [
+          "Hat",
+          "Sun",
+          "Pig"
+        ],
+        0,
+        "Cat and hat have the same ending sound.",
+        "Say cat slowly. Listen for “at”."
+      ],
+      [
+        "Which animal has feathers?",
+        [
+          "Fish",
+          "Dog",
+          "Bird"
+        ],
+        2,
+        "Birds have feathers.",
+        "Think of a sparrow."
+      ]
+    ],
+    "2": [
+      [
+        "You have 12 crayons. You give away 4. How many are left?",
+        [
+          "6",
+          "8",
+          "16"
+        ],
+        1,
+        "12 take away 4 leaves 8.",
+        "Count back four steps from 12."
+      ],
+      [
+        "Which word names more than one book?",
+        [
+          "Books",
+          "Book",
+          "Reading"
+        ],
+        0,
+        "Adding s makes book plural.",
+        "Which one can follow “three”?"
+      ],
+      [
+        "Where do most plants take in water from the soil?",
+        [
+          "Flowers",
+          "Leaves",
+          "Roots"
+        ],
+        2,
+        "Roots take in water from the soil.",
+        "Which part usually grows underground?"
+      ]
+    ],
+    "3": [
+      [
+        "Share 18 grapes equally among 3 friends. How many each?",
+        [
+          "3",
+          "6",
+          "9"
+        ],
+        1,
+        "Three groups of 6 make 18.",
+        "Count up in threes until you reach 18."
+      ],
+      [
+        "In “Mira jumps high”, which word is the action?",
+        [
+          "Mira",
+          "High",
+          "Jumps"
+        ],
+        2,
+        "Jumps tells us what Mira does.",
+        "What does Mira do?"
+      ],
+      [
+        "What does ice turn into as it melts?",
+        [
+          "Liquid water",
+          "Sand",
+          "Steam"
+        ],
+        0,
+        "Melting changes solid water to liquid water.",
+        "Think of an ice cube on a warm plate."
+      ]
+    ],
+    "4": [
+      [
+        "What is one quarter of 24?",
+        [
+          "4",
+          "6",
+          "8"
+        ],
+        1,
+        "24 divided into 4 equal groups gives 6 in each.",
+        "Halve 24, then halve it again."
+      ],
+      [
+        "Which word describes the kite in “The red kite flew”?",
+        [
+          "Red",
+          "Kite",
+          "Flew"
+        ],
+        0,
+        "Red tells us the colour of the kite.",
+        "Look for the colour word."
+      ],
+      [
+        "Which material would work best for a raincoat?",
+        [
+          "Tissue paper",
+          "Cotton wool",
+          "Waterproof fabric"
+        ],
+        2,
+        "A waterproof layer keeps the rain out.",
+        "Look for a material that keeps water from passing through."
+      ]
+    ],
+    "5": [
+      [
+        "Which fraction equals 0.75?",
+        [
+          "1/4",
+          "3/4",
+          "1/2"
+        ],
+        1,
+        "75 hundredths simplifies to three quarters.",
+        "Imagine 75 paise out of one rupee."
+      ],
+      [
+        "Which word links these ideas? “I ran ___ I was late.”",
+        [
+          "because",
+          "from",
+          "during"
+        ],
+        0,
+        "Because introduces the reason for running.",
+        "The second idea explains why the first happened."
+      ],
+      [
+        "What causes day and night on Earth?",
+        [
+          "The Moon’s orbit",
+          "Earth’s yearly orbit",
+          "Earth spinning on its axis"
+        ],
+        2,
+        "As Earth turns, different places face the Sun.",
+        "Which motion takes about 24 hours?"
+      ]
+    ],
+    "6": [
+      [
+        "A notebook costs ₹18. How much do 5 cost?",
+        [
+          "₹90",
+          "₹80",
+          "₹95"
+        ],
+        0,
+        "5 × 18 is 90.",
+        "Start with 5 × 20, then subtract 5 × 2."
+      ],
+      [
+        "Which pronoun can replace “Nila and I”?",
+        [
+          "Us",
+          "We",
+          "They"
+        ],
+        1,
+        "We includes the speaker and at least one other person as the subject.",
+        "Try “Nila and I are here.”"
+      ],
+      [
+        "How can you recover salt dissolved in water?",
+        [
+          "Sieving",
+          "Filtering",
+          "Evaporating the water"
+        ],
+        2,
+        "The water evaporates and the salt stays behind.",
+        "Which method removes the liquid itself?"
+      ]
+    ],
+    "7": [
+      [
+        "If 3x + 2 = 17, what is x?",
+        [
+          "3",
+          "5",
+          "7"
+        ],
+        1,
+        "Subtracting 2 gives 3x = 15, so x = 5.",
+        "Undo the addition before dividing."
+      ],
+      [
+        "Which is a simile?",
+        [
+          "The lake was like glass.",
+          "The lake was glass.",
+          "The lake was deep."
+        ],
+        0,
+        "The first sentence compares the lake to glass using “like”.",
+        "Find an explicit comparison."
+      ],
+      [
+        "A cyclist travels 24 km in 2 hours. What is the average speed?",
+        [
+          "48 km/h",
+          "22 km/h",
+          "12 km/h"
+        ],
+        2,
+        "Average speed is total distance divided by total time.",
+        "Find the distance travelled in one hour at the same pace."
+      ]
+    ],
+    "8": [
+      [
+        "A ₹500 bag is discounted by 20%. What do you pay?",
+        [
+          "₹100",
+          "₹400",
+          "₹480"
+        ],
+        1,
+        "The discount is ₹100. Subtract that from ₹500.",
+        "20% is one fifth of the original price."
+      ],
+      [
+        "Which sentence is in the passive voice?",
+        [
+          "They painted the gate.",
+          "They are painting.",
+          "The gate was painted."
+        ],
+        2,
+        "The subject, the gate, receives the action.",
+        "What happened to the gate?"
+      ],
+      [
+        "Keep force constant and halve the contact area. What happens to pressure?",
+        [
+          "It doubles",
+          "It halves",
+          "It stays the same"
+        ],
+        0,
+        "Pressure equals force divided by area.",
+        "The area is in the denominator."
+      ]
+    ],
+    "9": [
+      [
+        "What is the slope through (1, 2) and (3, 8)?",
+        [
+          "2",
+          "3",
+          "6"
+        ],
+        1,
+        "The rise is 6 and the run is 2. Their ratio is 3.",
+        "Divide the change in y by the change in x."
+      ],
+      [
+        "Which is a metaphor?",
+        [
+          "Time is a thief.",
+          "Time passed quickly.",
+          "Time is measured in seconds."
+        ],
+        0,
+        "The writer describes time as a thief to express loss.",
+        "Look for a nonliteral comparison."
+      ],
+      [
+        "Velocity increases from 4 to 16 m/s in 3 s. Find the average acceleration.",
+        [
+          "6 m/s²",
+          "12 m/s²",
+          "4 m/s²"
+        ],
+        2,
+        "Divide the change in velocity, 12 m/s, by 3 seconds.",
+        "Use final velocity minus initial velocity first."
+      ]
+    ],
+    "10": [
+      [
+        "Find the roots of x² − 5x + 6 = 0.",
+        [
+          "−2 and −3",
+          "2 and 3",
+          "1 and 6"
+        ],
+        1,
+        "The quadratic factors as (x − 2)(x − 3).",
+        "Find two numbers that add to 5 and multiply to 6."
+      ],
+      [
+        "Which verb fits? “Each of the players ___ ready.”",
+        [
+          "is",
+          "are",
+          "were"
+        ],
+        0,
+        "Each is the singular subject.",
+        "Identify the subject before the phrase “of the players”."
+      ],
+      [
+        "A 6 Ω resistor carries 2 A. What is the voltage across it?",
+        [
+          "3 V",
+          "8 V",
+          "12 V"
+        ],
+        2,
+        "V = IR, so 2 × 6 gives 12 volts.",
+        "Use Ohm’s law, V = IR."
+      ]
+    ],
+    "11": [
+      [
+        "An arithmetic sequence starts 4, 7, 10. What is the tenth term?",
+        [
+          "30",
+          "31",
+          "34"
+        ],
+        1,
+        "There are nine steps of 3 after the first term.",
+        "Use the first term plus nine common differences."
+      ],
+      [
+        "Which phrase signals a concession?",
+        [
+          "Although the sample is small",
+          "For example",
+          "As a result"
+        ],
+        0,
+        "Although introduces a point that qualifies the main statement.",
+        "Look for a phrase that acknowledges a limitation."
+      ],
+      [
+        "An object starts from rest with constant acceleration 2 m/s². How far does it travel in 3 s?",
+        [
+          "6 m",
+          "12 m",
+          "9 m"
+        ],
+        2,
+        "From rest, displacement is half the acceleration times time squared.",
+        "Use s = ut + ½at² with u = 0."
+      ],
+      [
+        "What is the opportunity cost of studying for an hour?",
+        [
+          "Every possible alternative",
+          "The best alternative forgone",
+          "The price of the textbook"
+        ],
+        1,
+        "It is the value of the next best use of that hour.",
+        "Consider what you would do instead."
+      ]
+    ],
+    "12": [
+      [
+        "For f(x) = x³ − 2x, what is f′(2)?",
+        [
+          "6",
+          "10",
+          "12"
+        ],
+        1,
+        "The derivative is 3x² − 2. At x = 2 it equals 10.",
+        "Apply the power rule before substituting the value."
+      ],
+      [
+        "Which thesis makes a specific, arguable claim?",
+        [
+          "The narrator’s omissions make her account unreliable.",
+          "The story has a narrator.",
+          "This essay discusses a story."
+        ],
+        0,
+        "The first claim invites a reader to examine what was omitted.",
+        "Which statement needs textual evidence to persuade a reader?"
+      ],
+      [
+        "Two 6 Ω resistors are in parallel. What is their equivalent resistance?",
+        [
+          "12 Ω",
+          "6 Ω",
+          "3 Ω"
+        ],
+        2,
+        "The reciprocals add to 1/3, giving 3 Ω.",
+        "Two identical parallel branches halve the resistance."
+      ],
+      [
+        "Nominal GDP rises 5% and the GDP deflator rises 5%. How does real GDP change?",
+        [
+          "It rises 5%",
+          "It is unchanged",
+          "It falls 5%"
+        ],
+        1,
+        "Dividing 1.05 by 1.05 gives 1. The price increase accounts for the nominal change.",
+        "Divide the nominal growth factor by the price growth factor."
+      ]
+    ]
+  },
+  "projects": [
+    [
+      [
+        "Exam revision",
+        "Build a recall card",
+        "Recall card",
+        "Pick a concept from your course. Write a question you could answer without notes.",
+        [
+          "Practice question",
+          "Answer from memory",
+          "Detail to verify in your notes"
+        ],
+        "Turn a heading into a “how” or “why” question.",
+        "Test yourself again tomorrow before checking the answer."
+      ],
+      [
+        "Assignment",
+        "Plan the first paragraph",
+        "Assignment outline",
+        "Start with the assignment brief. Decide what one paragraph needs to establish.",
+        [
+          "Question from the brief",
+          "Main point",
+          "Evidence or example"
+        ],
+        "A useful paragraph makes one point and shows why it matters.",
+        "Write the paragraph, then check it against the brief."
+      ],
+      [
+        "Project or viva",
+        "Practise a short defence",
+        "Viva rehearsal",
+        "Imagine an examiner asks why you chose this approach.",
+        [
+          "Problem you tackled",
+          "Choice you made and why",
+          "Trade-off you would discuss"
+        ],
+        "Name an alternative you considered and where it fell short.",
+        "Explain the trade-off aloud in under a minute."
+      ]
+    ],
+    [
+      [
+        "Seminar",
+        "Prepare a discussion point",
+        "Seminar brief",
+        "Choose one argument from your reading that a classmate could challenge.",
+        [
+          "Claim in the reading",
+          "Evidence offered",
+          "Question for discussion"
+        ],
+        "Ask whether the evidence supports another interpretation.",
+        "Bring the question and one supporting passage to the seminar."
+      ],
+      [
+        "Literature review",
+        "Compare two sources",
+        "Synthesis note",
+        "Compare two readings on one question. Use short labels for sources.",
+        [
+          "Source A and its finding",
+          "Source B and its finding",
+          "Agreement or tension"
+        ],
+        "Consider whether the two sources examined different contexts.",
+        "Verify both references and add page numbers before citing them."
+      ],
+      [
+        "Dissertation",
+        "Narrow a workable question",
+        "Dissertation scope",
+        "Turn your broad topic into a question you can investigate within the term.",
+        [
+          "Research question",
+          "Scope and exclusions",
+          "Evidence you can access"
+        ],
+        "Try limiting the period, setting or material you will analyse.",
+        "Check whether the available evidence can answer your question."
+      ]
+    ],
+    [
+      [
+        "Research gap",
+        "Test a proposed contribution",
+        "Gap memo",
+        "Choose one unresolved issue. Separate what you have verified from what remains uncertain.",
+        [
+          "What the sources establish",
+          "What remains unresolved",
+          "Evidence that could close the gap"
+        ],
+        "A difference in definitions or methods can explain apparently conflicting findings.",
+        "Search for a counterexample before making a novelty claim."
+      ],
+      [
+        "Methods",
+        "Defend a design choice",
+        "Methods memo",
+        "Stress-test one decision in your study design.",
+        [
+          "Decision and rationale",
+          "Plausible alternative",
+          "Limitation or robustness check"
+        ],
+        "What would have to be true for the alternative to be stronger?",
+        "Discuss the weakest assumption at your next supervision meeting."
+      ],
+      [
+        "Thesis defence",
+        "Rehearse a difficult question",
+        "Defence notes",
+        "Imagine a committee member disputes one central claim.",
+        [
+          "Claim you will defend",
+          "Strongest objection",
+          "Response and boundary of the claim"
+        ],
+        "Name the result that would change your conclusion.",
+        "Rehearse the response aloud, then verify its supporting evidence."
+      ]
+    ]
+  ]
+}

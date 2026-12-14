@@ -1,0 +1,178 @@
+import { LinearGradient } from 'expo-linear-gradient'
+import React, { useEffect, useState } from 'react'
+import { Image, ImageBackground, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { names } from '../model'
+import {
+  accents,
+  Action,
+  Icon,
+  inks,
+  Mascot,
+  purple,
+  rooms,
+  Round,
+  styles as s,
+  Tap,
+  Txt,
+  useTheme,
+} from '../ui'
+const light = require('../../assets/light.png')
+
+import { MoodRow } from '../components/Choices'
+import type { CompanionFlow as Flow } from '../types'
+export function Bubble({ who, text, onSound }: { who: number; text: string; onSound: () => void }) {
+  const { t } = useTheme()
+  return (
+    <View style={[s.wrap, { alignItems: 'center', maxWidth: 460 }]}>
+      <View
+        style={[
+          s.shadow,
+          {
+            backgroundColor: '#FFFDF8',
+            borderRadius: 25,
+            width: '100%',
+            paddingVertical: 13,
+            paddingHorizontal: 18,
+            gap: 5,
+          },
+        ]}
+      >
+        <View style={s.between}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon n={['bolt', 'spark', 'heart'][who]} color={inks[who]} fill={accents[who]} size={21} />
+            <Txt font="Round" size={22}>
+              {names[who]}
+            </Txt>
+          </View>
+          <Round label={t('Read aloud')} icon="hear" onPress={onSound} size={37} />
+        </View>
+        <Txt size={18} font="Bold" style={{ paddingBottom: 5 }}>
+          {text}
+        </Txt>
+      </View>
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 4,
+          marginTop: -13,
+          zIndex: 10,
+          elevation: 6,
+          transform: [{ rotate: '45deg' }],
+          backgroundColor: '#FFFDF8',
+        }}
+      />
+    </View>
+  )
+}
+export function Home({
+  prefs,
+  open,
+  speak,
+  greeting,
+  choose,
+  go,
+  game,
+  talk,
+}: {
+  greeting: string
+  choose: (i: number) => void
+  go: (s: string) => void
+  game: string
+  talk: (text: string) => void
+} & Flow) {
+  const { t } = useTheme(),
+    inset = useSafeAreaInsets(),
+    { height, width } = useWindowDimensions()
+  const { who } = prefs
+  const [beat, setBeat] = useState(0)
+  const [space, setSpace] = useState(height * 0.36)
+  const small = height < 760
+  const line = beat
+    ? [
+        ['High five!', 'Want to share a little win?'],
+        ['What would you name this place?', 'Tell me more.'],
+        ['I spotted a star just for you.', 'Want to talk about it?'],
+      ][who][(beat - 1) % 2]
+    : ''
+  useEffect(() => {
+    if (beat) {
+      const timer = setTimeout(() => setBeat(0), 3600)
+      return () => clearTimeout(timer)
+    }
+  }, [beat])
+  const size = Math.min(space * 1.22, width * 0.92, 415)
+  return (
+    <ImageBackground source={rooms[who]} style={{ flex: 1 }}>
+      <LinearGradient
+        colors={['#21124685', 'transparent', 'transparent', '#2718424A']}
+        style={StyleSheet.absoluteFillObject}
+      />
+      <View style={[s.between, s.wrap, { paddingTop: inset.top + 10, marginBottom: small ? 12 : 20 }]}>
+        <Image source={light} style={s.logo} />
+        <View style={{ flexDirection: 'row', gap: 9 }}>
+          <Round
+            icon={prefs.sound ? 'hear' : 'mute'}
+            label={t(prefs.sound ? 'Mute' : 'Sound on')}
+            onPress={() => open('sound')}
+            glass
+          />
+          <Round label={t('Settings')} icon="gear" glass onPress={() => open('settings')} />
+        </View>
+      </View>
+      <Bubble
+        who={who}
+        text={line ? t(line) : greeting}
+        onSound={() => (line ? talk(t(line)) : speak(who, 2))}
+      />
+      <View
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        onLayout={(e) => setSpace(e.nativeEvent.layout.height)}
+      >
+        <Tap onPress={() => setBeat((v) => v + 1)} long={() => go('game')} label={t('Tap to say hello')}>
+          <Mascot who={who} size={size} beat={beat} motion={beat ? [1, 3, 4][(beat - 1) % 3] : 0} />
+        </Tap>
+      </View>
+      <Tap
+        style={[
+          s.shadow,
+          {
+            alignSelf: 'center',
+            marginBottom: small ? 13 : 19,
+            paddingHorizontal: 17,
+            minHeight: 43,
+            justifyContent: 'center',
+            borderRadius: 23,
+            backgroundColor: '#FFFCF3',
+            borderBottomWidth: 3,
+            borderBottomColor: '#E6D7F0',
+          },
+        ]}
+        onPress={() => go('game')}
+      >
+        <Icon n={['bolt', 'page', 'star'][who]} fill={accents[who]} size={20} />
+        <Txt font="Bold" size={14} style={{ marginHorizontal: 8 }}>
+          {game}
+        </Txt>
+        <Icon n="next" size={16} />
+      </Tap>
+      <View style={[s.paper, { paddingTop: small ? 14 : 20, paddingBottom: small ? 10 : 16 }]}>
+        <View style={[s.wrap, { gap: small ? 12 : 16 }]}>
+          <View style={s.between}>
+            <Txt font="Round" size={22} style={{ flex: 1 }}>
+              {t('How are you feeling?')}
+            </Txt>
+            <Tap onPress={() => open('moods')} label={t('See all')} style={{ padding: 5 }}>
+              <Txt font="Bold" color={purple} size={14}>
+                {t('See all')}
+              </Txt>
+            </Tap>
+          </View>
+          <MoodRow choose={choose} />
+          <Action text={t('Start chatting')} icon="chat" onPress={() => go('chat')} />
+        </View>
+      </View>
+    </ImageBackground>
+  )
+}

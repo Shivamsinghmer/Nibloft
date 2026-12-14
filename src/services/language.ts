@@ -1,0 +1,28 @@
+import { languages } from '../data/catalog'
+import labels from '../data/labels.json'
+import phrases from '../data/phrases.json'
+import play from '../data/play-copy.json'
+import { names } from '../model'
+
+const intros = [
+  'Zip zip! I’m Zippy! Bet I can make you grin in three, two, one!',
+  'Oh! Folio here. Tiny mystery! Where did I leave my thinking hat?',
+  'Psst. It’s Inky. I saved you a little patch of sky.',
+]
+const copy = labels as Record<string, Record<string, string>>
+
+export function getLanguage(lang: number, who: number) {
+  const language = languages[lang]
+  const [code, , , , samples] = language
+  const languageKey = code.split('-')[0],
+    rtl = ['ar', 'he', 'fa', 'ur'].includes(languageKey)
+  const t = (key: string) => copy[languageKey]?.[key] || key
+  const match = (phrases as Record<string, Record<string, string[]>>)[languageKey]
+  const words = (play as Record<string, Record<string, string>>)[languageKey] || play.en
+  const greeting = match?.hello[who] || intros[who],
+    locale = lang === 3 ? 'hi-IN' : code,
+    name = names[who]
+  const example = (side: number, reply = false) => (samples ?? [])[4 * side + (reply ? 1 + who : 0)]
+  return { t, rtl, match, words, greeting, locale, name, example, language }
+}
+export type Language = ReturnType<typeof getLanguage>

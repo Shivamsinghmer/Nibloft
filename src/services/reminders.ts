@@ -1,0 +1,42 @@
+import { Platform } from 'react-native'
+export async function schedule(due: number, text: string, who: string, id: string) {
+  const n = await import('expo-notifications')
+  if (Platform.OS === 'android')
+    await n.setNotificationChannelAsync('reminders', {
+      name: 'Nibloft',
+      importance: n.AndroidImportance.HIGH,
+    })
+  let grant = await n.getPermissionsAsync()
+  if (!grant.granted && grant.canAskAgain) grant = await n.requestPermissionsAsync()
+  if (!grant.granted) throw Error('permission')
+  return await n.scheduleNotificationAsync({
+    content: { title: who + ' · Nibloft', body: text, data: { task: id }, sound: 'default' },
+    trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(due), channelId: 'reminders' },
+  })
+}
+export async function cancel(id?: string) {
+  if (!id) return
+  const n = await import('expo-notifications')
+  await n.cancelScheduledNotificationAsync(id)
+}
+export async function onReminder(open: () => void) {
+  const n = await import('expo-notifications')
+  n.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  })
+  const handle = (response: nativeResponse | null) => {
+    if (response?.notification.request.content.data.task) {
+      open()
+      void n.clearLastNotificationResponseAsync()
+    }
+  }
+  type nativeResponse = import('expo-notifications').NotificationResponse
+  const sub = n.addNotificationResponseReceivedListener(handle)
+  handle(await n.getLastNotificationResponseAsync())
+  return () => sub.remove()
+}

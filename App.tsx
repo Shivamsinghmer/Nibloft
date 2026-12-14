@@ -1,0 +1,64 @@
+import { useFonts } from 'expo-font'
+import { StatusBar } from 'expo-status-bar'
+import React from 'react'
+import { Image, KeyboardAvoidingView, Platform, View } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Dock } from './src/components/Navigation'
+import { Enter, Sheet, Theme, paper } from './src/ui'
+
+import { SessionContext, useSessionState } from './src/hooks/useSession'
+import { Router } from './src/screens/Router'
+import { Settings } from './src/screens/Settings'
+const titles: Record<string, string> = {
+  settings: 'Settings',
+  buddy: 'Change companion',
+  language: 'Your language',
+  stage: 'Choose your stage',
+  moods: 'How are you feeling?',
+  reminder: 'Remind me',
+  live: 'Live replies',
+}
+const main = ['home', 'chat', 'day', 'play', 'study']
+const brand = require('./assets/app-icon.png')
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Mobile />
+    </SafeAreaProvider>
+  )
+}
+function Mobile() {
+  const [fonts, err] = useFonts({
+    Round: require('@expo-google-fonts/fredoka/600SemiBold/Fredoka_600SemiBold.ttf'),
+    Body: require('@expo-google-fonts/dm-sans/500Medium/DMSans_500Medium.ttf'),
+    Bold: require('@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf'),
+  })
+  const session = useSessionState()
+  const { prefs, loaded, screen, panel, reduce, typing, open, go, t, rtl } = session
+  if (!loaded || (!fonts && !err))
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: paper }}>
+        <Image source={brand} style={{ width: 106, height: 106, borderRadius: 30 }} />
+      </View>
+    )
+  const dark = prefs.ready && !['home', 'game'].includes(screen)
+  return (
+    <SessionContext.Provider value={session}>
+      <Theme.Provider value={{ t, rtl, still: prefs.paused || reduce }}>
+        <StatusBar style={dark ? 'dark' : 'light'} />
+        <KeyboardAvoidingView
+          style={{ flex: 1, backgroundColor: paper, direction: rtl ? 'rtl' : 'ltr' }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Enter key={screen + '-' + prefs.ready} style={{ flex: 1 }}>
+            <Router />
+          </Enter>
+          {prefs.ready && main.includes(screen) && !typing && <Dock current={screen} go={go} />}
+          <Sheet visible={!!panel} title={t(titles[panel] || '')} onClose={() => open('')}>
+            <Settings />
+          </Sheet>
+        </KeyboardAvoidingView>
+      </Theme.Provider>
+    </SessionContext.Provider>
+  )
+}

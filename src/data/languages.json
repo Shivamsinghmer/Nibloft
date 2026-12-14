@@ -1,0 +1,609 @@
+[
+  [
+    "auto",
+    "Auto",
+    "Match my message",
+    "",
+    null
+  ],
+  [
+    "en-IN",
+    "English",
+    "English",
+    "Latin",
+    [
+      "I have good news!",
+      "Cue the victory dance! What happened?",
+      "A new chapter! What’s the headline?",
+      "A little light in your day. Tell me more.",
+      "It’s been a long day.",
+      "Phew. Let’s put the race on pause. Want to talk?",
+      "That sounds like a long chapter. What took the most out of you?",
+      "Take your time. I’m listening."
+    ]
+  ],
+  [
+    "hi-IN",
+    "Hindi",
+    "हिन्दी",
+    "Devanagari",
+    [
+      "मेरे पास खुशखबरी है!",
+      "वाह! नाचने का वक्त है! क्या हुआ?",
+      "कहानी में नया मोड़! क्या है खुशखबरी?",
+      "सुनकर अच्छा लगा। आराम से बताओ।",
+      "आज का दिन थका देने वाला था।",
+      "ओह, ज़रा रुकते हैं। बात करनी है?",
+      "आज का पन्ना भारी था। सबसे ज़्यादा थकान किस बात से हुई?",
+      "आराम से। मैं सुन रही हूँ।"
+    ]
+  ],
+  [
+    "hinglish",
+    "Hinglish",
+    "हिन्दी + English",
+    "Devanagari",
+    [
+      "Aaj ek good news hai!",
+      "वाह! Victory dance तो बनता है! क्या हुआ?",
+      "Story में नया twist! क्या है good news?",
+      "कितना प्यारा moment है। Take your time, बताओ।",
+      "Aaj ka din tough tha.",
+      "ओह, थोड़ा pause लेते हैं। बात करनी है?",
+      "आज का chapter heavy था। सबसे मुश्किल part क्या था?",
+      "Take your time. मैं सुन रही हूँ।"
+    ]
+  ],
+  [
+    "bn-IN",
+    "Bengali",
+    "বাংলা",
+    "Bengali",
+    [
+      "একটা সুখবর আছে!",
+      "বাহ! নাচের সময়! কী হয়েছে?",
+      "গল্পে নতুন মোড়! সুখবরটা কী?",
+      "শুনে ভালো লাগল। ধীরে সুস্থে বলো।",
+      "আজ খুব ক্লান্ত লাগছে।",
+      "একটু থামি। কথা বলতে ইচ্ছে করছে?",
+      "আজকের কোন অংশটা সবচেয়ে কঠিন ছিল?",
+      "সময় নিয়ে বলো। আমি শুনছি।"
+    ]
+  ],
+  [
+    "gu-IN",
+    "Gujarati",
+    "ગુજરાતી",
+    "Gujarati",
+    [
+      "એક સારા સમાચાર છે!",
+      "વાહ! ચાલો નાચીએ! શું થયું?",
+      "વાર્તામાં નવો વળાંક! શું સમાચાર છે?",
+      "સાંભળીને આનંદ થયો. આરામથી કહો.",
+      "આજે બહુ થાક લાગ્યો છે.",
+      "જરા રોકાઈએ. વાત કરવી છે?",
+      "આજે સૌથી અઘરું શું હતું?",
+      "ઉતાવળ નથી. હું સાંભળું છું."
+    ]
+  ],
+  [
+    "kn-IN",
+    "Kannada",
+    "ಕನ್ನಡ",
+    "Kannada",
+    [
+      "ಒಂದು ಸಿಹಿ ಸುದ್ದಿ ಇದೆ!",
+      "ವಾಹ್! ಕುಣಿಯೋಣ! ಏನಾಯಿತು?",
+      "ಕಥೆಗೆ ಹೊಸ ತಿರುವು! ಏನು ಸುದ್ದಿ?",
+      "ಕೇಳಿ ಖುಷಿಯಾಯಿತು. ನಿಧಾನವಾಗಿ ಹೇಳು.",
+      "ಇವತ್ತು ತುಂಬಾ ಸುಸ್ತಾಗಿದೆ.",
+      "ಸ್ವಲ್ಪ ವಿರಮಿಸೋಣ. ಮಾತನಾಡಬೇಕಾ?",
+      "ಇವತ್ತು ಯಾವುದು ಹೆಚ್ಚು ಕಷ್ಟವಾಗಿತ್ತು?",
+      "ಅವಸರವಿಲ್ಲ. ನಾನು ಕೇಳುತ್ತಿದ್ದೇನೆ."
+    ]
+  ],
+  [
+    "ml-IN",
+    "Malayalam",
+    "മലയാളം",
+    "Malayalam",
+    [
+      "ഒരു സന്തോഷവാർത്തയുണ്ട്!",
+      "വാവാ! നമുക്ക് നൃത്തം ചെയ്യാം! എന്തു പറ്റി?",
+      "കഥയിൽ ഒരു വഴിത്തിരിവ്! എന്താണ് വാർത്ത?",
+      "കേട്ടതിൽ സന്തോഷം. പതുക്കെ പറഞ്ഞാൽ മതി.",
+      "ഇന്ന് നല്ല ക്ഷീണമുണ്ട്.",
+      "ഒന്ന് നിർത്താം. സംസാരിക്കണോ?",
+      "ഇന്ന് ഏറ്റവും ബുദ്ധിമുട്ടിയത് എന്തിനാണ്?",
+      "തിരക്കില്ല. ഞാൻ കേൾക്കുന്നുണ്ട്."
+    ]
+  ],
+  [
+    "mr-IN",
+    "Marathi",
+    "मराठी",
+    "Devanagari",
+    [
+      "एक छान बातमी आहे!",
+      "वा! चला नाचूया! काय झालं?",
+      "गोष्टीत नवं वळण! काय आहे बातमी?",
+      "ऐकून छान वाटलं. निवांत सांग.",
+      "आज खूप थकवा आलाय.",
+      "जरा थांबूया. बोलायचंय का?",
+      "आज सगळ्यात कठीण काय वाटलं?",
+      "घाई नाही. मी ऐकतेय."
+    ]
+  ],
+  [
+    "od-IN",
+    "Odia",
+    "ଓଡ଼ିଆ",
+    "Odia",
+    [
+      "ଗୋଟିଏ ଖୁସି ଖବର ଅଛି!",
+      "ବାଃ! ଚାଲ ନାଚିବା! କ’ଣ ହେଲା?",
+      "କାହାଣୀରେ ନୂଆ ମୋଡ଼! ଖବରଟା କ’ଣ?",
+      "ଶୁଣି ଭଲ ଲାଗିଲା। ଧୀରେ ଧୀରେ କୁହ।",
+      "ଆଜି ବହୁତ ଥକା ଲାଗୁଛି।",
+      "ଟିକେ ଅଟକିବା। କଥା ହେବା କି?",
+      "ଆଜି ସବୁଠୁ କଷ୍ଟ କ’ଣ ଥିଲା?",
+      "ତରବର ନାହିଁ। ମୁଁ ଶୁଣୁଛି।"
+    ]
+  ],
+  [
+    "pa-IN",
+    "Punjabi",
+    "ਪੰਜਾਬੀ",
+    "Gurmukhi",
+    [
+      "ਮੇਰੇ ਕੋਲ ਇੱਕ ਖੁਸ਼ਖਬਰੀ ਹੈ!",
+      "ਵਾਹ! ਚਲੋ ਨੱਚੀਏ! ਕੀ ਹੋਇਆ?",
+      "ਕਹਾਣੀ ਵਿੱਚ ਨਵਾਂ ਮੋੜ! ਕੀ ਖ਼ਬਰ ਹੈ?",
+      "ਸੁਣ ਕੇ ਚੰਗਾ ਲੱਗਿਆ। ਆਰਾਮ ਨਾਲ ਦੱਸੋ।",
+      "ਅੱਜ ਬਹੁਤ ਥਕਾਵਟ ਹੈ।",
+      "ਥੋੜ੍ਹਾ ਰੁਕੀਏ। ਗੱਲ ਕਰਨੀ ਹੈ?",
+      "ਅੱਜ ਸਭ ਤੋਂ ਔਖਾ ਕੀ ਲੱਗਿਆ?",
+      "ਕੋਈ ਜਲਦੀ ਨਹੀਂ। ਮੈਂ ਸੁਣ ਰਹੀ ਹਾਂ।"
+    ]
+  ],
+  [
+    "ta-IN",
+    "Tamil",
+    "தமிழ்",
+    "Tamil",
+    [
+      "ஒரு நல்ல செய்தி இருக்கு!",
+      "ஆஹா! ஆடலாம்! என்ன நடந்தது?",
+      "கதையில் புதுத் திருப்பம்! என்ன செய்தி?",
+      "கேட்க மகிழ்ச்சி. நிதானமா சொல்லு.",
+      "இன்று ரொம்பச் சோர்வாக இருக்கு.",
+      "கொஞ்சம் ஓய்வெடுப்போம். பேசலாமா?",
+      "இன்று எது மிகவும் கடினமாக இருந்தது?",
+      "அவசரம் இல்லை. நான் கேட்கிறேன்."
+    ]
+  ],
+  [
+    "te-IN",
+    "Telugu",
+    "తెలుగు",
+    "Telugu",
+    [
+      "ఒక శుభవార్త ఉంది!",
+      "భలే! డాన్స్ చేద్దాం! ఏమైంది?",
+      "కథలో కొత్త మలుపు! ఏంటి ఆ వార్త?",
+      "వినడానికి చాలా బాగుంది. నెమ్మదిగా చెప్పు.",
+      "ఈ రోజు చాలా అలసటగా ఉంది.",
+      "కాస్త ఆగుదాం. మాట్లాడాలా?",
+      "ఈ రోజు ఏది ఎక్కువ కష్టంగా అనిపించింది?",
+      "తొందర లేదు. నేను వింటున్నాను."
+    ]
+  ],
+  [
+    "es-ES",
+    "Spanish",
+    "Español",
+    "Latin",
+    [
+      "¡Tengo buenas noticias!",
+      "¡A bailar! ¿Qué pasó?",
+      "¡Un nuevo capítulo! ¿Cuál es el titular?",
+      "Qué alegría. Cuéntame cuando quieras.",
+      "Hoy fue un día difícil.",
+      "Bajemos el ritmo. ¿Quieres hablar?",
+      "¿Qué parte del día te pesó más?",
+      "Sin prisa. Te escucho."
+    ],
+    "world"
+  ],
+  [
+    "fr-FR",
+    "French",
+    "Français",
+    "Latin",
+    [
+      "J’ai une bonne nouvelle !",
+      "On danse ! Qu’est-ce qui s’est passé ?",
+      "Un nouveau chapitre ! Quel est le titre ?",
+      "Ça fait plaisir. Raconte à ton rythme.",
+      "La journée a été dure.",
+      "On ralentit. Tu veux en parler ?",
+      "Quel a été le moment le plus difficile ?",
+      "Prends ton temps. Je t’écoute."
+    ],
+    "world"
+  ],
+  [
+    "pt-BR",
+    "Portuguese",
+    "Português",
+    "Latin",
+    [
+      "Tenho uma boa notícia!",
+      "Bora dançar! O que aconteceu?",
+      "Um novo capítulo! Qual é o título?",
+      "Que alegria. Me conta no seu tempo.",
+      "Hoje foi um dia difícil.",
+      "Vamos desacelerar. Quer conversar?",
+      "Qual foi a parte mais difícil do dia?",
+      "Sem pressa. Estou ouvindo."
+    ],
+    "world"
+  ],
+  [
+    "de-DE",
+    "German",
+    "Deutsch",
+    "Latin",
+    [
+      "Ich habe gute Nachrichten!",
+      "Zeit zu tanzen! Was ist passiert?",
+      "Ein neues Kapitel! Wie heißt es?",
+      "Wie schön. Erzähl in deinem Tempo.",
+      "Heute war ein schwerer Tag.",
+      "Machen wir langsam. Magst du reden?",
+      "Was war heute am schwersten?",
+      "Lass dir Zeit. Ich höre zu."
+    ],
+    "world"
+  ],
+  [
+    "it-IT",
+    "Italian",
+    "Italiano",
+    "Latin",
+    [
+      "Ho una bella notizia!",
+      "Si balla! Cos’è successo?",
+      "Un nuovo capitolo! Che titolo ha?",
+      "Che bello. Raccontami con calma.",
+      "È stata una giornata difficile.",
+      "Rallentiamo. Vuoi parlarne?",
+      "Qual è stata la parte più difficile?",
+      "Prenditi il tuo tempo. Ti ascolto."
+    ],
+    "world"
+  ],
+  [
+    "nl-NL",
+    "Dutch",
+    "Nederlands",
+    "Latin",
+    [
+      "Ik heb goed nieuws!",
+      "Tijd om te dansen! Wat is er gebeurd?",
+      "Een nieuw hoofdstuk! Hoe heet het?",
+      "Wat fijn. Vertel maar rustig.",
+      "Het was een zware dag.",
+      "Even rustig aan. Wil je praten?",
+      "Wat was vandaag het moeilijkst?",
+      "Neem je tijd. Ik luister."
+    ],
+    "world"
+  ],
+  [
+    "pl-PL",
+    "Polish",
+    "Polski",
+    "Latin",
+    [
+      "Mam dobrą wiadomość!",
+      "Czas na taniec! Co się stało?",
+      "Nowy rozdział! Jaki ma tytuł?",
+      "Jak miło. Opowiedz, kiedy zechcesz.",
+      "To był trudny dzień.",
+      "Zwolnijmy. Chcesz pogadać?",
+      "Co było dziś najtrudniejsze?",
+      "Bez pośpiechu. Słucham."
+    ],
+    "world"
+  ],
+  [
+    "ru-RU",
+    "Russian",
+    "Русский",
+    "Cyrillic",
+    [
+      "У меня хорошие новости!",
+      "Пора танцевать! Что случилось?",
+      "Новая глава! Как её назовём?",
+      "Как здорово. Расскажи, когда захочешь.",
+      "Сегодня был тяжёлый день.",
+      "Давай замедлимся. Хочешь поговорить?",
+      "Что сегодня было труднее всего?",
+      "Не торопись. Я слушаю."
+    ],
+    "world"
+  ],
+  [
+    "uk-UA",
+    "Ukrainian",
+    "Українська",
+    "Cyrillic",
+    [
+      "У мене гарні новини!",
+      "Час танцювати! Що сталося?",
+      "Новий розділ! Як його назвемо?",
+      "Як чудово. Розкажи, коли захочеш.",
+      "Сьогодні був важкий день.",
+      "Сповільнімося. Хочеш поговорити?",
+      "Що сьогодні було найважчим?",
+      "Не поспішай. Я слухаю."
+    ],
+    "world"
+  ],
+  [
+    "tr-TR",
+    "Turkish",
+    "Türkçe",
+    "Latin",
+    [
+      "Güzel bir haberim var!",
+      "Dans zamanı! Ne oldu?",
+      "Yeni bir bölüm! Başlığı ne olsun?",
+      "Ne güzel. Hazır olduğunda anlat.",
+      "Bugün zor bir gündü.",
+      "Biraz yavaşlayalım. Konuşmak ister misin?",
+      "Bugün en zor kısım neydi?",
+      "Acele etme. Dinliyorum."
+    ],
+    "world"
+  ],
+  [
+    "ar-SA",
+    "Arabic",
+    "العربية",
+    "Arabic",
+    [
+      "عندي خبر جميل!",
+      "حان وقت الاحتفال! ماذا حدث؟",
+      "فصل جديد! ما عنوانه؟",
+      "يا له من خبر جميل. يمكننا التحدث على مهل.",
+      "كان يومًا صعبًا.",
+      "لنتمهّل قليلًا. هل نبدأ بالكلام؟",
+      "ما أصعب جزء في يومك؟",
+      "لا داعي للعجلة. أنا أستمع."
+    ],
+    "world"
+  ],
+  [
+    "he-IL",
+    "Hebrew",
+    "עברית",
+    "Hebrew",
+    [
+      "יש לי חדשות טובות!",
+      "זמן לרקוד! מה קרה?",
+      "פרק חדש! מה הכותרת שלו?",
+      "איזה יופי. אפשר לספר בקצב שלך.",
+      "היה לי יום קשה.",
+      "נאט קצת. רוצה לדבר?",
+      "מה היה הכי קשה היום?",
+      "אין לחץ. אפשר לקחת את הזמן."
+    ],
+    "world"
+  ],
+  [
+    "fa-IR",
+    "Persian",
+    "فارسی",
+    "Persian",
+    [
+      "یه خبر خوب دارم!",
+      "وقت شادیه! چی شده؟",
+      "یه فصل تازه! اسمش چیه؟",
+      "چه خوب. هر وقت خواستی تعریف کن.",
+      "امروز روز سختی بود.",
+      "کمی آروم‌تر پیش بریم. دوست داری حرف بزنی؟",
+      "امروز کدوم بخش سخت‌تر بود؟",
+      "عجله‌ای نیست. گوش می‌دم."
+    ],
+    "world"
+  ],
+  [
+    "ur-PK",
+    "Urdu",
+    "اردو",
+    "Urdu",
+    [
+      "میرے پاس ایک اچھی خبر ہے!",
+      "واہ! جشن کا وقت ہے! کیا ہوا؟",
+      "ایک نیا باب! اس کا عنوان کیا ہے؟",
+      "کتنی اچھی بات ہے۔ آرام سے بتاؤ۔",
+      "آج کا دن مشکل تھا۔",
+      "ذرا رکتے ہیں۔ بات کرنا چاہو گے؟",
+      "آج سب سے مشکل کیا تھا؟",
+      "جلدی نہیں ہے۔ میں سن رہی ہوں۔"
+    ],
+    "world"
+  ],
+  [
+    "zh-CN",
+    "Mandarin Chinese",
+    "简体中文",
+    "Simplified Chinese",
+    [
+      "我有个好消息！",
+      "跳支舞庆祝吧！发生什么了？",
+      "新的一章！起个什么标题好呢？",
+      "真好。慢慢说，我在听。",
+      "今天过得很辛苦。",
+      "我们慢下来吧。想聊聊吗？",
+      "今天最难的是什么？",
+      "不用着急，我听着呢。"
+    ],
+    "world"
+  ],
+  [
+    "ja-JP",
+    "Japanese",
+    "日本語",
+    "Japanese",
+    [
+      "いい知らせがあるよ！",
+      "やった！何があったの？",
+      "新しい章だね。タイトルは何にする？",
+      "うれしいね。ゆっくり聞かせてね。",
+      "今日は大変な一日だった。",
+      "ちょっと休もう。話してみる？",
+      "今日は何がいちばん大変だった？",
+      "急がなくていいよ。聞いてるよ。"
+    ],
+    "world"
+  ],
+  [
+    "ko-KR",
+    "Korean",
+    "한국어",
+    "Korean",
+    [
+      "좋은 소식이 있어!",
+      "신난다! 무슨 일이야?",
+      "새로운 장이네! 제목은 뭘로 할까?",
+      "정말 잘됐다. 천천히 들려줘.",
+      "오늘은 힘든 하루였어.",
+      "잠깐 쉬자. 이야기할래?",
+      "오늘 뭐가 제일 힘들었어?",
+      "천천히 말해도 돼. 듣고 있어."
+    ],
+    "world"
+  ],
+  [
+    "id-ID",
+    "Indonesian",
+    "Bahasa Indonesia",
+    "Latin",
+    [
+      "Aku punya kabar baik!",
+      "Saatnya menari! Ada apa?",
+      "Bab baru! Apa judulnya?",
+      "Senang mendengarnya. Cerita saja pelan-pelan.",
+      "Hari ini berat sekali.",
+      "Kita pelan-pelan saja. Mau cerita?",
+      "Apa yang paling berat hari ini?",
+      "Tidak perlu buru-buru. Aku mendengarkan."
+    ],
+    "world"
+  ],
+  [
+    "th-TH",
+    "Thai",
+    "ไทย",
+    "Thai",
+    [
+      "มีข่าวดีมาบอก!",
+      "มาเต้นฉลองกัน! เกิดอะไรขึ้นเหรอ",
+      "บทใหม่แล้ว! ตั้งชื่อว่าอะไรดี",
+      "ดีจัง ค่อย ๆ เล่าได้นะ",
+      "วันนี้เป็นวันที่หนักมาก",
+      "พักกันหน่อยนะ อยากคุยไหม",
+      "วันนี้เรื่องไหนหนักใจที่สุด",
+      "ไม่ต้องรีบนะ เราฟังอยู่"
+    ],
+    "world"
+  ],
+  [
+    "vi-VN",
+    "Vietnamese",
+    "Tiếng Việt",
+    "Latin",
+    [
+      "Mình có tin vui!",
+      "Nhảy ăn mừng thôi! Chuyện gì thế?",
+      "Một chương mới! Đặt tên là gì nhỉ?",
+      "Vui quá. Cứ từ từ kể nhé.",
+      "Hôm nay thật khó khăn.",
+      "Chậm lại một chút nhé. Muốn kể không?",
+      "Hôm nay điều gì khó nhất?",
+      "Không cần vội. Mình đang nghe."
+    ],
+    "world"
+  ],
+  [
+    "fil-PH",
+    "Filipino",
+    "Filipino",
+    "Latin",
+    [
+      "May magandang balita ako!",
+      "Sayaw na! Anong nangyari?",
+      "Bagong kabanata! Anong pamagat?",
+      "Ang saya naman. Kuwento ka lang kapag handa ka na.",
+      "Mabigat ang araw ko.",
+      "Pahinga muna tayo. Gusto mong magkuwento?",
+      "Ano ang pinakamahirap ngayon?",
+      "Walang nagmamadali. Nakikinig ako."
+    ],
+    "world"
+  ],
+  [
+    "sw-KE",
+    "Swahili",
+    "Kiswahili",
+    "Latin",
+    [
+      "Nina habari njema!",
+      "Tucheze! Nini kimetokea?",
+      "Sura mpya! Tuipe jina gani?",
+      "Inafurahisha kusikia hivyo. Nisimulie polepole.",
+      "Leo ilikuwa siku ngumu.",
+      "Tupumzike kidogo. Ungependa kuzungumza?",
+      "Ni nini kilikuwa kigumu zaidi leo?",
+      "Hakuna haraka. Ninakusikiliza."
+    ],
+    "world"
+  ],
+  [
+    "ms-MY",
+    "Malay",
+    "Bahasa Melayu",
+    "Latin",
+    [
+      "Saya ada berita baik!",
+      "Jom raikan! Apa yang berlaku?",
+      "Bab baharu! Apa tajuknya?",
+      "Seronok mendengarnya. Ceritalah bila bersedia.",
+      "Hari ini sangat mencabar.",
+      "Kita berehat sekejap. Nak berbual?",
+      "Apa yang paling sukar hari ini?",
+      "Tak perlu tergesa-gesa. Saya sedang mendengar."
+    ],
+    "world"
+  ],
+  [
+    "el-GR",
+    "Greek",
+    "Ελληνικά",
+    "Greek",
+    [
+      "Έχω καλά νέα!",
+      "Ώρα για χορό! Τι έγινε;",
+      "Νέο κεφάλαιο! Τι τίτλο θα του δώσουμε;",
+      "Τι ωραία. Πες μου όταν θέλεις.",
+      "Ήταν δύσκολη μέρα.",
+      "Πάμε λίγο πιο αργά. Θες να μιλήσεις;",
+      "Ποιο ήταν το πιο δύσκολο κομμάτι της ημέρας;",
+      "Δεν υπάρχει βιασύνη. Σε ακούω."
+    ],
+    "world"
+  ]
+]

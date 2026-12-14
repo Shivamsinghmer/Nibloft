@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Nibloft",
+    "slug": "nibloft",
+    "scheme": "nibloft",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/app-icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "platforms": ["ios", "android"],
+    "splash": {
+      "image": "./assets/mark.png",
+      "backgroundColor": "#f6f2ff",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "bundleIdentifier": "app.nibloft.companion",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.nibloft.companion",
+      "edgeToEdgeEnabled": true,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6742D4",
+          "defaultChannel": "reminders"
+        }
+      ],
+      "./plugins/withShortCmakePath.cjs"
+    ]
+  }
+}

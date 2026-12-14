@@ -1,0 +1,172 @@
+import { useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Alert, BackHandler, Keyboard } from 'react-native'
+import { initial, type Preferences, type Task } from '../model'
+import { persist, restore } from '../services/storage'
+
+import { createContext, useContext } from 'react'
+import { getLanguage } from '../services/language'
+import { useChat } from './useChat'
+import { usePlanner } from './usePlanner'
+import { useSpeech } from './useSpeech'
+export function useSessionState() {
+  const [prefs, save] = useState<Preferences>(initial),
+    [tasks, setTasks] = useState<Task[]>([]),
+    [loaded, load] = useState(false)
+  const [step, next] = useState(0),
+    [screen, route] = useState('home'),
+    [panel, sheet] = useState(''),
+    [reduce, motion] = useState(false)
+
+  const [typing, type] = useState(false)
+  const [playing, setPlaying] = useState<number | null>(null)
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const allowSave = useRef(true)
+  const { lang, level, who } = prefs
+  const language = getLanguage(lang, who)
+  const { t } = language
+  const playback = useSpeech(prefs, language)
+  const { stop, speak } = playback
+  const chat = useChat(prefs, language, playback, () => {
+    sheet('')
+    route('chat')
+  })
+  const { clearChat, connect, messages, draft } = chat
+  const planner = usePlanner(tasks, setTasks, allowSave, language, sheet, () => go('day'))
+  function update(delta: Partial<Preferences>) {
+    save((v) => ({ ...v, ...delta }))
+  }
+  function open(id: string) {
+    if (id === 'sound') {
+      if (prefs.sound) stop()
+      update({ sound: !prefs.sound })
+      return
+    }
+    Keyboard.dismiss()
+    sheet(id)
+  }
+  function go(page: string) {
+    if (page !== 'game') setPlaying(null)
+    Keyboard.dismiss()
+    stop()
+    sheet('')
+    route(page)
+  }
+  function change(delta: Partial<Preferences>) {
+    if (delta.who !== undefined || delta.lang !== undefined || delta.level !== undefined) {
+      clearChat()
+      connect(false)
+    }
+    update(delta)
+    open('')
+  }
+  function changeProfile(delta: Partial<Preferences>, home = false) {
+    if (delta.lang === lang || delta.level === level || delta.who === who) {
+      open('')
+      return
+    }
+    const apply = () => {
+      change(delta)
+      if (home) go('home')
+    }
+    if (!messages.length && !draft.trim()) {
+      apply()
+      return
+    }
+    Alert.alert(t('End this chat?'), t('Clear conversation'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Change'), onPress: apply },
+    ])
+  }
+  function close() {
+    if (panel) {
+      open('')
+      return true
+    }
+    if (!prefs.ready) {
+      if (step) {
+        next(step - 1)
+        return true
+      }
+      return false
+    }
+    if (screen !== 'home') {
+      go(screen === 'game' ? 'play' : 'home')
+      return true
+    }
+    return false
+  }
+  useEffect(() => {
+    const handler = BackHandler.addEventListener('hardwareBackPress', close)
+    return () => handler.remove()
+  })
+  useEffect(() => {
+    let alive = true
+
+    restore()
+      .then((data) => {
+        if (!alive) return
+        save(data.prefs)
+        setTasks(data.tasks)
+      })
+      .catch(() => {
+        allowSave.current = false
+        Alert.alert('Nibloft', 'Could not load saved settings. Restart the app before saving changes.')
+      })
+      .finally(() => load(true))
+    AccessibilityInfo.isReduceMotionEnabled().then(motion)
+    const rm = AccessibilityInfo.addEventListener('reduceMotionChanged', motion)
+    const a = Keyboard.addListener('keyboardDidShow', () => type(true)),
+      b = Keyboard.addListener('keyboardDidHide', () => type(false))
+    return () => {
+      alive = false
+      rm.remove()
+      a.remove()
+      b.remove()
+    }
+  }, [])
+  useEffect(() => {
+    if (loaded && allowSave.current)
+      persist(prefs, tasks).catch(() => Alert.alert(t('Could not save changes.')))
+  }, [loaded, prefs, tasks])
+  const flow = {
+    prefs,
+    update,
+    open,
+    speak: (i: number, x: number) => {
+      if (prefs.sound) speak(i, x)
+    },
+  }
+  return {
+    prefs,
+    loaded,
+    tasks,
+    step,
+    next,
+    screen,
+    panel,
+    reduce,
+    typing,
+    lang,
+    level,
+    who,
+    playing,
+    setPlaying,
+    notes,
+    setNotes,
+    flow,
+    update,
+    open,
+    go,
+    changeProfile,
+    ...language,
+    ...playback,
+    ...chat,
+    ...planner,
+  }
+}
+export const SessionContext = createContext<ReturnType<typeof useSessionState> | null>(null)
+export function useSession() {
+  const session = useContext(SessionContext)
+  if (!session) throw new Error('SessionContext is missing')
+  return session
+}

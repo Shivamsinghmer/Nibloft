@@ -1,0 +1,2192 @@
+{
+  "hi": {
+    "hello": [
+      "हाय! खेलें?",
+      "आज की कहानी क्या है?",
+      "मैं यहीं हूँ। आराम से।"
+    ],
+    "hi": [
+      "नमस्ते",
+      "हैलो",
+      "हाय",
+      "कैसे हो",
+      "नमस्कार"
+    ],
+    "happy": [
+      "खुश हूँ",
+      "खुशी हुई",
+      "बहुत खुश",
+      "अच्छी खबर",
+      "खुश हूं"
+    ],
+    "sad": [
+      "उदास हूँ",
+      "उदास हूं",
+      "दुखी हूँ",
+      "दुखी हूं",
+      "मन खराब",
+      "बुरा दिन"
+    ],
+    "worry": [
+      "चिंता",
+      "घबराहट",
+      "तनाव",
+      "डर लग रहा"
+    ],
+    "tired": [
+      "थक गया",
+      "थक गई",
+      "थका हूँ"
+    ],
+    "angry": [
+      "गुस्सा"
+    ],
+    "lonely": [
+      "अकेला",
+      "अकेली"
+    ],
+    "listen": [
+      "बस सुनो",
+      "सिर्फ सुनो"
+    ],
+    "thank": [
+      "धन्यवाद",
+      "शुक्रिया"
+    ],
+    "advice": [
+      "क्या करूँ",
+      "मदद करो"
+    ],
+    "bored": [
+      "बोर हो"
+    ],
+    "danger": [
+      "मरना चाहता",
+      "मरना चाहती",
+      "आत्महत्या"
+    ]
+  },
+  "hinglish": {
+    "hello": [
+      "Hey! Khelein?",
+      "Aaj ki story kya hai?",
+      "Main yahin hoon. Aaraam se."
+    ],
+    "hi": [
+      "namaste",
+      "hello",
+      "hi",
+      "kaise ho",
+      "kya haal hai",
+      "hey"
+    ],
+    "happy": [
+      "khush hoon",
+      "khush hu",
+      "khush hun",
+      "good news"
+    ],
+    "sad": [
+      "udaas hoon",
+      "udas hu",
+      "udaas hu",
+      "udaas hun",
+      "sad hu",
+      "mood off",
+      "bura din"
+    ],
+    "worry": [
+      "tension hai",
+      "stress hai",
+      "dar lag raha",
+      "ghabrahat"
+    ],
+    "tired": [
+      "thak gaya",
+      "thak gayi",
+      "thak gaya hu"
+    ],
+    "angry": [
+      "gussa"
+    ],
+    "lonely": [
+      "akela",
+      "akeli"
+    ],
+    "listen": [
+      "bas suno",
+      "sirf suno"
+    ],
+    "thank": [
+      "shukriya",
+      "dhanyavaad",
+      "thanks"
+    ],
+    "advice": [
+      "kya karu",
+      "kya karun",
+      "help karo"
+    ],
+    "bored": [
+      "bore ho raha",
+      "bore ho rahi"
+    ],
+    "danger": [
+      "marna chahta",
+      "marna chahti"
+    ]
+  },
+  "bn": {
+    "hello": [
+      "হাই! খেলবে?",
+      "আজকের গল্প কী?",
+      "আমি আছি। সময় নাও।"
+    ],
+    "hi": [
+      "হ্যালো",
+      "নমস্কার",
+      "কেমন আছো",
+      "হাই"
+    ],
+    "happy": [
+      "খুব খুশি",
+      "ভালো খবর",
+      "ভাল খবর"
+    ],
+    "sad": [
+      "মন খারাপ",
+      "দুঃখিত",
+      "খারাপ দিন"
+    ],
+    "worry": [
+      "চিন্তা",
+      "ভয়",
+      "চাপ"
+    ],
+    "tired": [
+      "ক্লান্ত"
+    ],
+    "angry": [
+      "রাগ"
+    ],
+    "lonely": [
+      "একা লাগছে"
+    ],
+    "listen": [
+      "শুধু শোনো"
+    ],
+    "thank": [
+      "ধন্যবাদ"
+    ],
+    "advice": [
+      "কী করব",
+      "কি করব"
+    ],
+    "bored": [
+      "বিরক্ত লাগছে"
+    ],
+    "danger": [
+      "মরতে চাই",
+      "আত্মহত্যা"
+    ]
+  },
+  "gu": {
+    "hello": [
+      "હાય! રમીએ?",
+      "આજની વાર્તા શું છે?",
+      "હું અહીં છું. આરામથી."
+    ],
+    "hi": [
+      "કેમ છો",
+      "નમસ્તે",
+      "હાય",
+      "હેલો"
+    ],
+    "happy": [
+      "ખુશ છું",
+      "સારા સમાચાર"
+    ],
+    "sad": [
+      "દુઃખી છું",
+      "ઉદાસ છું",
+      "મન ખરાબ"
+    ],
+    "worry": [
+      "ચિંતા",
+      "ડર લાગે છે",
+      "તણાવ"
+    ],
+    "tired": [
+      "થાકી",
+      "થાક્યો"
+    ],
+    "angry": [
+      "ગુસ્સો"
+    ],
+    "lonely": [
+      "એકલું લાગે છે"
+    ],
+    "listen": [
+      "ફક્ત સાંભળો"
+    ],
+    "thank": [
+      "આભાર"
+    ],
+    "advice": [
+      "શું કરું"
+    ],
+    "bored": [
+      "કંટાળો"
+    ],
+    "danger": [
+      "મરવું છે",
+      "આત્મહત્યા"
+    ]
+  },
+  "kn": {
+    "hello": [
+      "ಹಾಯ್! ಆಡೋಣವೇ?",
+      "ಇವತ್ತಿನ ಕಥೆ ಏನು?",
+      "ನಾನು ಇಲ್ಲಿದ್ದೇನೆ. ನಿಧಾನವಾಗಿ."
+    ],
+    "hi": [
+      "ನಮಸ್ಕಾರ",
+      "ಹೇಗಿದ್ದೀಯ",
+      "ಹಾಯ್"
+    ],
+    "happy": [
+      "ಖುಷಿಯಾಗಿದೆ",
+      "ಒಳ್ಳೆಯ ಸುದ್ದಿ"
+    ],
+    "sad": [
+      "ಬೇಸರವಾಗಿದೆ",
+      "ದುಃಖವಾಗಿದೆ"
+    ],
+    "worry": [
+      "ಚಿಂತೆ",
+      "ಭಯ",
+      "ಒತ್ತಡ"
+    ],
+    "tired": [
+      "ದಣಿದಿದ್ದೇನೆ",
+      "ಸುಸ್ತಾಗಿದೆ"
+    ],
+    "angry": [
+      "ಕೋಪ"
+    ],
+    "lonely": [
+      "ಒಂಟಿ"
+    ],
+    "listen": [
+      "ಸುಮ್ಮನೆ ಕೇಳು"
+    ],
+    "thank": [
+      "ಧನ್ಯವಾದ"
+    ],
+    "advice": [
+      "ಏನು ಮಾಡಲಿ"
+    ],
+    "bored": [
+      "ಬೋರ್"
+    ],
+    "danger": [
+      "ಸಾಯಬೇಕು",
+      "ಆತ್ಮಹತ್ಯೆ"
+    ]
+  },
+  "ml": {
+    "hello": [
+      "ഹായ്! കളിക്കാം?",
+      "ഇന്നത്തെ കഥ എന്താണ്?",
+      "ഞാൻ ഇവിടെയുണ്ട്. പതുക്കെ മതി."
+    ],
+    "hi": [
+      "ഹായ്",
+      "നമസ്കാരം",
+      "സുഖമാണോ"
+    ],
+    "happy": [
+      "സന്തോഷം",
+      "നല്ല വാർത്ത"
+    ],
+    "sad": [
+      "സങ്കടം",
+      "വിഷമം",
+      "ദുഃഖം"
+    ],
+    "worry": [
+      "ആശങ്ക",
+      "പേടി",
+      "സമ്മർദ്ദം"
+    ],
+    "tired": [
+      "ക്ഷീണം",
+      "തളർന്നു"
+    ],
+    "angry": [
+      "ദേഷ്യം"
+    ],
+    "lonely": [
+      "ഒറ്റയ്ക്ക്",
+      "ഏകാന്തത"
+    ],
+    "listen": [
+      "കേട്ടാൽ മതി"
+    ],
+    "thank": [
+      "നന്ദി"
+    ],
+    "advice": [
+      "എന്ത് ചെയ്യണം"
+    ],
+    "bored": [
+      "ബോറടിക്കുന്നു"
+    ],
+    "danger": [
+      "മരിക്കണം",
+      "ആത്മഹത്യ"
+    ]
+  },
+  "mr": {
+    "hello": [
+      "हाय! खेळूया?",
+      "आजची गोष्ट काय आहे?",
+      "मी इथेच आहे. हळूहळू बोल."
+    ],
+    "hi": [
+      "नमस्कार",
+      "कसा आहेस",
+      "कशी आहेस",
+      "हाय"
+    ],
+    "happy": [
+      "आनंदी आहे",
+      "छान बातमी"
+    ],
+    "sad": [
+      "उदास आहे",
+      "वाईट वाटतंय",
+      "दुःखी आहे"
+    ],
+    "worry": [
+      "काळजी",
+      "भीती",
+      "ताण"
+    ],
+    "tired": [
+      "थकलो",
+      "थकले"
+    ],
+    "angry": [
+      "राग"
+    ],
+    "lonely": [
+      "एकटं वाटतंय"
+    ],
+    "listen": [
+      "फक्त ऐक"
+    ],
+    "thank": [
+      "धन्यवाद",
+      "आभार"
+    ],
+    "advice": [
+      "काय करू"
+    ],
+    "bored": [
+      "कंटाळा"
+    ],
+    "danger": [
+      "मरायचं आहे",
+      "आत्महत्या"
+    ]
+  },
+  "od": {
+    "hello": [
+      "ହାଏ! ଖେଳିବା?",
+      "ଆଜିର କାହାଣୀ କଣ?",
+      "ମୁଁ ଏଠି ଅଛି। ଧୀରେ କୁହ।"
+    ],
+    "hi": [
+      "ନମସ୍କାର",
+      "କେମିତି ଅଛ",
+      "ହାଏ"
+    ],
+    "happy": [
+      "ଖୁସି",
+      "ଭଲ ଖବର"
+    ],
+    "sad": [
+      "ମନ ଖରାପ",
+      "ଦୁଃଖ"
+    ],
+    "worry": [
+      "ଚିନ୍ତା",
+      "ଭୟ"
+    ],
+    "tired": [
+      "ଥକି"
+    ],
+    "angry": [
+      "ରାଗ"
+    ],
+    "lonely": [
+      "ଏକୁଟିଆ"
+    ],
+    "listen": [
+      "କେବଳ ଶୁଣ"
+    ],
+    "thank": [
+      "ଧନ୍ୟବାଦ"
+    ],
+    "advice": [
+      "କଣ କରିବି"
+    ],
+    "bored": [
+      "ବୋର୍"
+    ],
+    "danger": [
+      "ମରିବାକୁ ଚାହୁଁଛି",
+      "ଆତ୍ମହତ୍ୟା"
+    ]
+  },
+  "pa": {
+    "hello": [
+      "ਹੈਲੋ! ਖੇਡੀਏ?",
+      "ਅੱਜ ਦੀ ਕਹਾਣੀ ਕੀ ਹੈ?",
+      "ਮੈਂ ਇੱਥੇ ਹਾਂ। ਆਰਾਮ ਨਾਲ।"
+    ],
+    "hi": [
+      "ਸਤ ਸ੍ਰੀ ਅਕਾਲ",
+      "ਹੈਲੋ",
+      "ਕੀ ਹਾਲ ਹੈ"
+    ],
+    "happy": [
+      "ਖੁਸ਼ ਹਾਂ",
+      "ਚੰਗੀ ਖ਼ਬਰ"
+    ],
+    "sad": [
+      "ਉਦਾਸ ਹਾਂ",
+      "ਦੁਖੀ ਹਾਂ",
+      "ਮਨ ਖਰਾਬ"
+    ],
+    "worry": [
+      "ਚਿੰਤਾ",
+      "ਡਰ",
+      "ਤਣਾਅ"
+    ],
+    "tired": [
+      "ਥੱਕ ਗਿਆ",
+      "ਥੱਕ ਗਈ"
+    ],
+    "angry": [
+      "ਗੁੱਸਾ"
+    ],
+    "lonely": [
+      "ਇਕੱਲਾ",
+      "ਇਕੱਲੀ"
+    ],
+    "listen": [
+      "ਬਸ ਸੁਣੋ"
+    ],
+    "thank": [
+      "ਧੰਨਵਾਦ",
+      "ਸ਼ੁਕਰੀਆ"
+    ],
+    "advice": [
+      "ਕੀ ਕਰਾਂ"
+    ],
+    "bored": [
+      "ਬੋਰ"
+    ],
+    "danger": [
+      "ਮਰਨਾ ਚਾਹੁੰਦਾ",
+      "ਮਰਨਾ ਚਾਹੁੰਦੀ"
+    ]
+  },
+  "ta": {
+    "hello": [
+      "வணக்கம்! விளையாடலாமா?",
+      "இன்றைய கதை என்ன?",
+      "நான் இங்கே இருக்கிறேன். மெதுவாகப் பேசலாம்."
+    ],
+    "hi": [
+      "வணக்கம்",
+      "ஹாய்",
+      "எப்படி இருக்கிறாய்"
+    ],
+    "happy": [
+      "மகிழ்ச்சி",
+      "சந்தோஷம்",
+      "நல்ல செய்தி"
+    ],
+    "sad": [
+      "சோகமாக",
+      "வருத்தமாக",
+      "கவலையாக",
+      "மனம் சரியில்லை"
+    ],
+    "worry": [
+      "பயம்",
+      "பதட்டம்",
+      "மன அழுத்தம்"
+    ],
+    "tired": [
+      "சோர்வாக",
+      "களைப்பாக"
+    ],
+    "angry": [
+      "கோபம்"
+    ],
+    "lonely": [
+      "தனிமை",
+      "தனியாக"
+    ],
+    "listen": [
+      "கேட்டால் போதும்"
+    ],
+    "thank": [
+      "நன்றி"
+    ],
+    "advice": [
+      "என்ன செய்வது"
+    ],
+    "bored": [
+      "போர் அடிக்கிறது"
+    ],
+    "danger": [
+      "சாக வேண்டும்",
+      "தற்கொலை"
+    ]
+  },
+  "te": {
+    "hello": [
+      "హాయ్! ఆడుకుందామా?",
+      "ఈ రోజు కథ ఏంటి?",
+      "నేను ఇక్కడే ఉన్నాను. నెమ్మదిగా చెప్పు."
+    ],
+    "hi": [
+      "నమస్కారం",
+      "ఎలా ఉన్నావు",
+      "హాయ్"
+    ],
+    "happy": [
+      "సంతోషంగా",
+      "మంచి వార్త"
+    ],
+    "sad": [
+      "బాధగా",
+      "విచారంగా"
+    ],
+    "worry": [
+      "భయం",
+      "ఆందోళన",
+      "ఒత్తిడి"
+    ],
+    "tired": [
+      "అలసిపోయాను"
+    ],
+    "angry": [
+      "కోపం"
+    ],
+    "lonely": [
+      "ఒంటరిగా"
+    ],
+    "listen": [
+      "విను చాలు"
+    ],
+    "thank": [
+      "ధన్యవాదాలు"
+    ],
+    "advice": [
+      "ఏం చేయాలి"
+    ],
+    "bored": [
+      "బోర్"
+    ],
+    "danger": [
+      "చనిపోవాలని",
+      "ఆత్మహత్య"
+    ]
+  },
+  "es": {
+    "hello": [
+      "¡Hola! ¿Jugamos?",
+      "¿Qué historia traes hoy?",
+      "Aquí estoy. Sin prisa."
+    ],
+    "hi": [
+      "hola",
+      "buenas",
+      "qué tal",
+      "cómo estás",
+      "buenos días",
+      "buenas tardes"
+    ],
+    "happy": [
+      "estoy feliz",
+      "estoy contento",
+      "estoy contenta",
+      "buenas noticias",
+      "me siento feliz",
+      "estoy muy feliz",
+      "me fue bien"
+    ],
+    "sad": [
+      "triste",
+      "día difícil",
+      "día duro",
+      "me siento mal",
+      "estoy mal",
+      "mal día"
+    ],
+    "worry": [
+      "preocupado",
+      "preocupada",
+      "ansioso",
+      "ansiosa",
+      "nervioso",
+      "nerviosa",
+      "estrés",
+      "estresado",
+      "estresada",
+      "tengo miedo"
+    ],
+    "tired": [
+      "cansado",
+      "cansada",
+      "agotado",
+      "agotada"
+    ],
+    "angry": [
+      "enfadado",
+      "enfadada",
+      "enojado",
+      "enojada",
+      "furioso"
+    ],
+    "lonely": [
+      "me siento solo",
+      "me siento sola",
+      "soledad"
+    ],
+    "listen": [
+      "solo escucha",
+      "escúchame",
+      "solo escúchame"
+    ],
+    "thank": [
+      "gracias",
+      "muchas gracias"
+    ],
+    "advice": [
+      "qué hago",
+      "qué debería hacer",
+      "ayúdame"
+    ],
+    "bored": [
+      "aburrido",
+      "aburrida",
+      "me aburro"
+    ],
+    "danger": [
+      "quiero morir",
+      "quiero matarme",
+      "suicidarme",
+      "hacerme daño"
+    ]
+  },
+  "fr": {
+    "hello": [
+      "Salut ! On joue ?",
+      "Quelle est ton histoire du jour ?",
+      "Je suis là. Prends ton temps."
+    ],
+    "hi": [
+      "bonjour",
+      "salut",
+      "coucou",
+      "ça va",
+      "comment ça va",
+      "bonsoir"
+    ],
+    "happy": [
+      "je suis heureux",
+      "je suis heureuse",
+      "je suis content",
+      "je suis contente",
+      "bonne nouvelle",
+      "super journée"
+    ],
+    "sad": [
+      "triste",
+      "mauvaise journée",
+      "journée difficile",
+      "je vais mal",
+      "ça ne va pas"
+    ],
+    "worry": [
+      "inquiet",
+      "inquiète",
+      "anxieux",
+      "anxieuse",
+      "stressé",
+      "stressée",
+      "peur",
+      "angoissé",
+      "angoissée"
+    ],
+    "tired": [
+      "fatigué",
+      "fatiguée",
+      "épuisé",
+      "épuisée"
+    ],
+    "angry": [
+      "en colère",
+      "énervé",
+      "énervée"
+    ],
+    "lonely": [
+      "je me sens seul",
+      "je me sens seule",
+      "solitude"
+    ],
+    "listen": [
+      "écoute-moi",
+      "écoute juste",
+      "écoute seulement"
+    ],
+    "thank": [
+      "merci",
+      "merci beaucoup"
+    ],
+    "advice": [
+      "que faire",
+      "que dois-je faire",
+      "aide-moi"
+    ],
+    "bored": [
+      "je m'ennuie"
+    ],
+    "danger": [
+      "je veux mourir",
+      "me suicider",
+      "me faire du mal"
+    ]
+  },
+  "pt": {
+    "hello": [
+      "Oi! Vamos brincar?",
+      "Qual é a história de hoje?",
+      "Estou aqui. Sem pressa."
+    ],
+    "hi": [
+      "oi",
+      "olá",
+      "tudo bem",
+      "como vai",
+      "bom dia",
+      "boa noite"
+    ],
+    "happy": [
+      "estou feliz",
+      "muito feliz",
+      "boa notícia",
+      "estou contente"
+    ],
+    "sad": [
+      "triste",
+      "dia difícil",
+      "dia ruim",
+      "estou mal"
+    ],
+    "worry": [
+      "preocupado",
+      "preocupada",
+      "ansioso",
+      "ansiosa",
+      "nervoso",
+      "nervosa",
+      "estressado",
+      "estressada",
+      "com medo"
+    ],
+    "tired": [
+      "cansado",
+      "cansada",
+      "exausto",
+      "exausta"
+    ],
+    "angry": [
+      "com raiva",
+      "irritado",
+      "irritada"
+    ],
+    "lonely": [
+      "me sinto só",
+      "me sinto sozinho",
+      "me sinto sozinha",
+      "solidão"
+    ],
+    "listen": [
+      "só escuta",
+      "só me ouça",
+      "apenas escute"
+    ],
+    "thank": [
+      "obrigado",
+      "obrigada",
+      "valeu"
+    ],
+    "advice": [
+      "o que eu faço",
+      "me ajuda"
+    ],
+    "bored": [
+      "entediado",
+      "entediada",
+      "tédio"
+    ],
+    "danger": [
+      "quero morrer",
+      "me matar",
+      "me machucar"
+    ]
+  },
+  "de": {
+    "hello": [
+      "Hi! Spielen wir?",
+      "Was ist deine Geschichte heute?",
+      "Ich bin da. Lass dir Zeit."
+    ],
+    "hi": [
+      "hallo",
+      "hi",
+      "wie geht es dir",
+      "wie geht's",
+      "guten tag",
+      "hey"
+    ],
+    "happy": [
+      "glücklich",
+      "gute nachrichten",
+      "ich freue mich"
+    ],
+    "sad": [
+      "traurig",
+      "schlechter tag",
+      "schweren tag",
+      "mir geht es schlecht"
+    ],
+    "worry": [
+      "besorgt",
+      "ängstlich",
+      "angst",
+      "gestresst",
+      "nervös",
+      "sorgen"
+    ],
+    "tired": [
+      "müde",
+      "erschöpft"
+    ],
+    "angry": [
+      "wütend",
+      "sauer"
+    ],
+    "lonely": [
+      "einsam",
+      "fühle mich allein"
+    ],
+    "listen": [
+      "hör einfach zu",
+      "hör mir zu"
+    ],
+    "thank": [
+      "danke",
+      "vielen dank"
+    ],
+    "advice": [
+      "was soll ich tun",
+      "hilf mir"
+    ],
+    "bored": [
+      "langweilig",
+      "gelangweilt"
+    ],
+    "danger": [
+      "ich will sterben",
+      "mich umbringen",
+      "mich verletzen"
+    ]
+  },
+  "it": {
+    "hello": [
+      "Ciao! Giochiamo?",
+      "Che storia mi racconti oggi?",
+      "Sono qui. Con calma."
+    ],
+    "hi": [
+      "ciao",
+      "salve",
+      "come stai",
+      "buongiorno"
+    ],
+    "happy": [
+      "felice",
+      "contento",
+      "contenta",
+      "buone notizie"
+    ],
+    "sad": [
+      "triste",
+      "brutta giornata",
+      "giornata difficile",
+      "sto male"
+    ],
+    "worry": [
+      "preoccupato",
+      "preoccupata",
+      "ansia",
+      "ansioso",
+      "ansiosa",
+      "nervoso",
+      "nervosa",
+      "stressato",
+      "stressata",
+      "paura"
+    ],
+    "tired": [
+      "stanco",
+      "stanca",
+      "esausto",
+      "esausta"
+    ],
+    "angry": [
+      "arrabbiato",
+      "arrabbiata"
+    ],
+    "lonely": [
+      "mi sento solo",
+      "mi sento sola",
+      "solitudine"
+    ],
+    "listen": [
+      "ascoltami",
+      "ascolta e basta"
+    ],
+    "thank": [
+      "grazie",
+      "grazie mille"
+    ],
+    "advice": [
+      "che faccio",
+      "cosa devo fare",
+      "aiutami"
+    ],
+    "bored": [
+      "mi annoio",
+      "annoiato",
+      "annoiata"
+    ],
+    "danger": [
+      "voglio morire",
+      "uccidermi",
+      "farmi del male"
+    ]
+  },
+  "nl": {
+    "hello": [
+      "Hoi! Zullen we spelen?",
+      "Wat is je verhaal vandaag?",
+      "Ik ben er. Neem je tijd."
+    ],
+    "hi": [
+      "hoi",
+      "hallo",
+      "hoe gaat het",
+      "goedemorgen"
+    ],
+    "happy": [
+      "blij",
+      "gelukkig",
+      "goed nieuws"
+    ],
+    "sad": [
+      "verdrietig",
+      "rot dag",
+      "moeilijke dag",
+      "verdriet"
+    ],
+    "worry": [
+      "bezorgd",
+      "bang",
+      "gestrest",
+      "zenuwachtig"
+    ],
+    "tired": [
+      "moe",
+      "uitgeput"
+    ],
+    "angry": [
+      "boos",
+      "woedend"
+    ],
+    "lonely": [
+      "eenzaam",
+      "voel me alleen"
+    ],
+    "listen": [
+      "luister gewoon",
+      "luister naar me"
+    ],
+    "thank": [
+      "bedankt",
+      "dank je"
+    ],
+    "advice": [
+      "wat moet ik doen",
+      "help me"
+    ],
+    "bored": [
+      "verveel me",
+      "verveeld"
+    ],
+    "danger": [
+      "ik wil dood",
+      "ik wil sterven",
+      "zelfmoord"
+    ]
+  },
+  "pl": {
+    "hello": [
+      "Hej! Gramy?",
+      "Co dziś opowiesz?",
+      "Jestem tu. Bez pośpiechu."
+    ],
+    "hi": [
+      "cześć",
+      "hej",
+      "dzień dobry",
+      "co słychać"
+    ],
+    "happy": [
+      "szczęśliwy",
+      "szczęśliwa",
+      "dobre wieści",
+      "cieszę się"
+    ],
+    "sad": [
+      "smutno",
+      "smutny",
+      "smutna",
+      "trudny dzień"
+    ],
+    "worry": [
+      "martwię się",
+      "boję się",
+      "stresuję się",
+      "zestresowany",
+      "zestresowana"
+    ],
+    "tired": [
+      "zmęczony",
+      "zmęczona"
+    ],
+    "angry": [
+      "zły",
+      "zła",
+      "wściekły"
+    ],
+    "lonely": [
+      "samotny",
+      "samotna"
+    ],
+    "listen": [
+      "tylko słuchaj",
+      "posłuchaj"
+    ],
+    "thank": [
+      "dziękuję",
+      "dzięki"
+    ],
+    "advice": [
+      "co mam zrobić",
+      "pomóż mi"
+    ],
+    "bored": [
+      "nudzę się",
+      "nudno"
+    ],
+    "danger": [
+      "chcę umrzeć",
+      "zabić się"
+    ]
+  },
+  "ru": {
+    "hello": [
+      "Привет! Сыграем?",
+      "Что сегодня расскажешь?",
+      "Я здесь. Не спеши."
+    ],
+    "hi": [
+      "привет",
+      "здравствуй",
+      "как дела",
+      "добрый день"
+    ],
+    "happy": [
+      "я счастлив",
+      "я счастлива",
+      "радостно",
+      "хорошие новости",
+      "я рад",
+      "я рада"
+    ],
+    "sad": [
+      "грустно",
+      "мне плохо",
+      "тяжёлый день",
+      "плохой день",
+      "я грущу"
+    ],
+    "worry": [
+      "боюсь",
+      "волнуюсь",
+      "тревожно",
+      "нервничаю",
+      "стресс"
+    ],
+    "tired": [
+      "устал",
+      "устала"
+    ],
+    "angry": [
+      "злюсь",
+      "сердит",
+      "сердита"
+    ],
+    "lonely": [
+      "одиноко"
+    ],
+    "listen": [
+      "просто послушай",
+      "просто слушай"
+    ],
+    "thank": [
+      "спасибо"
+    ],
+    "advice": [
+      "что делать",
+      "помоги"
+    ],
+    "bored": [
+      "скучно"
+    ],
+    "danger": [
+      "хочу умереть",
+      "убить себя",
+      "покончить с собой"
+    ]
+  },
+  "uk": {
+    "hello": [
+      "Привіт! Зіграємо?",
+      "Що сьогодні розкажеш?",
+      "Я тут. Не поспішай."
+    ],
+    "hi": [
+      "привіт",
+      "вітаю",
+      "як справи"
+    ],
+    "happy": [
+      "щасливий",
+      "щаслива",
+      "добрі новини",
+      "радію"
+    ],
+    "sad": [
+      "сумно",
+      "важкий день",
+      "мені погано"
+    ],
+    "worry": [
+      "боюся",
+      "хвилююся",
+      "тривожно",
+      "стрес"
+    ],
+    "tired": [
+      "втомився",
+      "втомилася"
+    ],
+    "angry": [
+      "злюся",
+      "серджуся"
+    ],
+    "lonely": [
+      "самотньо"
+    ],
+    "listen": [
+      "просто послухай"
+    ],
+    "thank": [
+      "дякую"
+    ],
+    "advice": [
+      "що робити",
+      "допоможи"
+    ],
+    "bored": [
+      "нудно"
+    ],
+    "danger": [
+      "хочу померти",
+      "вбити себе"
+    ]
+  },
+  "tr": {
+    "hello": [
+      "Selam! Oynayalım mı?",
+      "Bugünün hikâyesi ne?",
+      "Buradayım. Acele etme."
+    ],
+    "hi": [
+      "merhaba",
+      "selam",
+      "nasılsın",
+      "günaydın"
+    ],
+    "happy": [
+      "mutluyum",
+      "iyi haber",
+      "güzel haber"
+    ],
+    "sad": [
+      "üzgünüm",
+      "mutsuzum",
+      "zor bir gündü",
+      "kötü hissediyorum"
+    ],
+    "worry": [
+      "endişeliyim",
+      "kaygılıyım",
+      "stresliyim",
+      "korkuyorum"
+    ],
+    "tired": [
+      "yorgunum"
+    ],
+    "angry": [
+      "kızgınım",
+      "sinirliyim"
+    ],
+    "lonely": [
+      "yalnızım",
+      "yalnız hissediyorum"
+    ],
+    "listen": [
+      "sadece dinle"
+    ],
+    "thank": [
+      "teşekkürler",
+      "teşekkür ederim"
+    ],
+    "advice": [
+      "ne yapmalıyım",
+      "bana yardım et"
+    ],
+    "bored": [
+      "sıkıldım",
+      "canım sıkılıyor"
+    ],
+    "danger": [
+      "ölmek istiyorum",
+      "kendimi öldürmek"
+    ]
+  },
+  "ar": {
+    "hello": [
+      "مرحبًا! نلعب؟",
+      "ما قصة اليوم؟",
+      "أنا هنا. خذ وقتك."
+    ],
+    "hi": [
+      "مرحبا",
+      "أهلا",
+      "السلام عليكم",
+      "كيف حالك",
+      "هاي",
+      "صباح الخير"
+    ],
+    "happy": [
+      "سعيد",
+      "سعيدة",
+      "مبسوط",
+      "مبسوطة",
+      "خبر جميل",
+      "خبر حلو"
+    ],
+    "sad": [
+      "حزين",
+      "حزينة",
+      "زعلان",
+      "زعلانة",
+      "يوم صعب",
+      "يوم سيء"
+    ],
+    "worry": [
+      "قلق",
+      "قلقة",
+      "متوتر",
+      "متوترة",
+      "خايف",
+      "خائفة",
+      "خائف"
+    ],
+    "tired": [
+      "تعبان",
+      "تعبانة",
+      "مرهق",
+      "مرهقة"
+    ],
+    "angry": [
+      "غاضب",
+      "غاضبة",
+      "معصب"
+    ],
+    "lonely": [
+      "وحيد",
+      "وحيدة",
+      "بالوحدة"
+    ],
+    "listen": [
+      "فقط استمع",
+      "اسمعني",
+      "استمع فقط"
+    ],
+    "thank": [
+      "شكرا",
+      "شكرا لك"
+    ],
+    "advice": [
+      "ماذا أفعل",
+      "ساعدني"
+    ],
+    "bored": [
+      "ملل",
+      "طفشان"
+    ],
+    "danger": [
+      "أريد أن أموت",
+      "انتحر",
+      "أؤذي نفسي"
+    ]
+  },
+  "he": {
+    "hello": [
+      "היי! נשחק?",
+      "מה הסיפור של היום?",
+      "אני כאן. לאט לאט."
+    ],
+    "hi": [
+      "שלום",
+      "היי",
+      "מה נשמע",
+      "מה שלומך"
+    ],
+    "happy": [
+      "שמח",
+      "שמחה",
+      "חדשות טובות"
+    ],
+    "sad": [
+      "עצוב",
+      "עצובה",
+      "יום קשה"
+    ],
+    "worry": [
+      "מודאג",
+      "מודאגת",
+      "לחוץ",
+      "לחוצה",
+      "מפחד",
+      "מפחדת"
+    ],
+    "tired": [
+      "עייף",
+      "עייפה"
+    ],
+    "angry": [
+      "כועס",
+      "כועסת"
+    ],
+    "lonely": [
+      "בודד",
+      "בודדה",
+      "לבד"
+    ],
+    "listen": [
+      "רק תקשיב",
+      "רק תקשיבי"
+    ],
+    "thank": [
+      "תודה"
+    ],
+    "advice": [
+      "מה לעשות",
+      "עזור לי"
+    ],
+    "bored": [
+      "משעמם"
+    ],
+    "danger": [
+      "רוצה למות",
+      "להתאבד"
+    ]
+  },
+  "fa": {
+    "hello": [
+      "سلام! بازی کنیم؟",
+      "داستان امروز چیه؟",
+      "من اینجام. عجله نکن."
+    ],
+    "hi": [
+      "سلام",
+      "چطوری",
+      "خوبی"
+    ],
+    "happy": [
+      "خوشحالم",
+      "خبر خوب"
+    ],
+    "sad": [
+      "غمگینم",
+      "ناراحتم",
+      "دلم گرفته",
+      "روز سختی"
+    ],
+    "worry": [
+      "نگرانم",
+      "اضطراب",
+      "استرس",
+      "میترسم"
+    ],
+    "tired": [
+      "خسته ام",
+      "خستم"
+    ],
+    "angry": [
+      "عصبانیم",
+      "عصبانی ام"
+    ],
+    "lonely": [
+      "تنهام",
+      "احساس تنهایی"
+    ],
+    "listen": [
+      "فقط گوش کن"
+    ],
+    "thank": [
+      "ممنون",
+      "مرسی"
+    ],
+    "advice": [
+      "چیکار کنم",
+      "کمکم کن"
+    ],
+    "bored": [
+      "حوصله ام سر رفته"
+    ],
+    "danger": [
+      "میخوام بمیرم",
+      "خودکشی"
+    ]
+  },
+  "ur": {
+    "hello": [
+      "سلام! کھیلیں؟",
+      "آج کی کہانی کیا ہے؟",
+      "میں یہیں ہوں۔ آرام سے۔"
+    ],
+    "hi": [
+      "سلام",
+      "السلام علیکم",
+      "کیسے ہو",
+      "ہیلو"
+    ],
+    "happy": [
+      "خوش ہوں",
+      "اچھی خبر"
+    ],
+    "sad": [
+      "اداس ہوں",
+      "دکھی ہوں",
+      "برا دن"
+    ],
+    "worry": [
+      "پریشان ہوں",
+      "ڈر لگ رہا",
+      "گھبراہٹ"
+    ],
+    "tired": [
+      "تھک گیا",
+      "تھک گئی"
+    ],
+    "angry": [
+      "غصہ"
+    ],
+    "lonely": [
+      "اکیلا",
+      "اکیلی",
+      "تنہا"
+    ],
+    "listen": [
+      "بس سنو",
+      "صرف سنو"
+    ],
+    "thank": [
+      "شکریہ"
+    ],
+    "advice": [
+      "کیا کروں",
+      "مدد کرو"
+    ],
+    "bored": [
+      "بور"
+    ],
+    "danger": [
+      "مرنا چاہتا",
+      "مرنا چاہتی",
+      "خودکشی"
+    ]
+  },
+  "zh": {
+    "hello": [
+      "嗨！一起玩吗？",
+      "今天有什么故事？",
+      "我在。慢慢说。"
+    ],
+    "hi": [
+      "你好",
+      "嗨",
+      "哈喽",
+      "您好",
+      "你好吗",
+      "在吗",
+      "早上好"
+    ],
+    "happy": [
+      "开心",
+      "高兴",
+      "好消息",
+      "太棒了"
+    ],
+    "sad": [
+      "难过",
+      "伤心",
+      "不开心",
+      "不高兴",
+      "心情不好",
+      "糟糕",
+      "很难受"
+    ],
+    "worry": [
+      "担心",
+      "紧张",
+      "焦虑",
+      "压力",
+      "害怕"
+    ],
+    "tired": [
+      "很累",
+      "好累",
+      "累了",
+      "疲惫"
+    ],
+    "angry": [
+      "生气",
+      "愤怒"
+    ],
+    "lonely": [
+      "孤独",
+      "寂寞"
+    ],
+    "listen": [
+      "听我说",
+      "只想说说"
+    ],
+    "thank": [
+      "谢谢",
+      "多谢"
+    ],
+    "advice": [
+      "怎么办",
+      "帮我想想"
+    ],
+    "bored": [
+      "无聊"
+    ],
+    "danger": [
+      "想死",
+      "自杀",
+      "伤害自己"
+    ]
+  },
+  "ja": {
+    "hello": [
+      "やっほー！遊ぼう？",
+      "今日はどんなお話？",
+      "ここにいるよ。ゆっくりね。"
+    ],
+    "hi": [
+      "こんにちは",
+      "やあ",
+      "おはよう",
+      "こんばんは",
+      "元気",
+      "元気ですか"
+    ],
+    "happy": [
+      "嬉しい",
+      "うれしい",
+      "楽しい",
+      "いい知らせ",
+      "やった"
+    ],
+    "sad": [
+      "悲しい",
+      "かなしい",
+      "つらい",
+      "辛い",
+      "落ち込んで"
+    ],
+    "worry": [
+      "心配",
+      "不安",
+      "緊張",
+      "ストレス",
+      "怖い"
+    ],
+    "tired": [
+      "疲れた",
+      "つかれた"
+    ],
+    "angry": [
+      "怒って",
+      "腹が立つ",
+      "むかつく"
+    ],
+    "lonely": [
+      "寂しい",
+      "さびしい",
+      "孤独"
+    ],
+    "listen": [
+      "聞いてほしい",
+      "聞いて",
+      "聞くだけ"
+    ],
+    "thank": [
+      "ありがとう",
+      "ありがとうございます"
+    ],
+    "advice": [
+      "どうしたら",
+      "どうしよう",
+      "助けて"
+    ],
+    "bored": [
+      "暇",
+      "退屈"
+    ],
+    "danger": [
+      "死にたい",
+      "自殺",
+      "自分を傷つけ"
+    ]
+  },
+  "ko": {
+    "hello": [
+      "안녕! 같이 놀까?",
+      "오늘은 어떤 이야기야?",
+      "여기 있어. 천천히 말해."
+    ],
+    "hi": [
+      "안녕",
+      "안녕하세요",
+      "잘 지내",
+      "반가워"
+    ],
+    "happy": [
+      "행복해",
+      "기뻐",
+      "좋은 소식",
+      "신나"
+    ],
+    "sad": [
+      "슬퍼",
+      "슬프다",
+      "우울해",
+      "힘들어",
+      "힘든 하루"
+    ],
+    "worry": [
+      "걱정",
+      "불안",
+      "긴장",
+      "스트레스",
+      "무서워"
+    ],
+    "tired": [
+      "피곤해",
+      "지쳤어"
+    ],
+    "angry": [
+      "화가 나",
+      "화났어",
+      "짜증나"
+    ],
+    "lonely": [
+      "외로워",
+      "혼자야"
+    ],
+    "listen": [
+      "그냥 들어줘",
+      "들어 줘"
+    ],
+    "thank": [
+      "고마워",
+      "감사합니다"
+    ],
+    "advice": [
+      "어떡해",
+      "도와줘"
+    ],
+    "bored": [
+      "심심해",
+      "지루해"
+    ],
+    "danger": [
+      "죽고 싶어",
+      "자살",
+      "자해"
+    ]
+  },
+  "id": {
+    "hello": [
+      "Hai! Mau main?",
+      "Apa cerita hari ini?",
+      "Aku di sini. Pelan saja."
+    ],
+    "hi": [
+      "halo",
+      "hai",
+      "apa kabar",
+      "selamat pagi"
+    ],
+    "happy": [
+      "senang",
+      "bahagia",
+      "kabar baik"
+    ],
+    "sad": [
+      "sedih",
+      "hari yang berat",
+      "hari yang buruk",
+      "tidak senang"
+    ],
+    "worry": [
+      "cemas",
+      "khawatir",
+      "takut",
+      "stres",
+      "gugup"
+    ],
+    "tired": [
+      "capek",
+      "lelah"
+    ],
+    "angry": [
+      "marah",
+      "kesal"
+    ],
+    "lonely": [
+      "kesepian",
+      "sendirian"
+    ],
+    "listen": [
+      "dengarkan saja",
+      "dengarkan aku"
+    ],
+    "thank": [
+      "terima kasih",
+      "makasih"
+    ],
+    "advice": [
+      "harus bagaimana",
+      "bantu aku"
+    ],
+    "bored": [
+      "bosan"
+    ],
+    "danger": [
+      "ingin mati",
+      "bunuh diri"
+    ]
+  },
+  "th": {
+    "hello": [
+      "หวัดดี! เล่นกันไหม",
+      "วันนี้มีเรื่องอะไร",
+      "อยู่ตรงนี้นะ ค่อย ๆ เล่า"
+    ],
+    "hi": [
+      "สวัสดี",
+      "หวัดดี",
+      "เป็นไงบ้าง",
+      "สบายดีไหม"
+    ],
+    "happy": [
+      "ดีใจ",
+      "มีความสุข",
+      "ข่าวดี"
+    ],
+    "sad": [
+      "เศร้า",
+      "เสียใจ",
+      "แย่",
+      "ไม่มีความสุข"
+    ],
+    "worry": [
+      "กังวล",
+      "เครียด",
+      "กลัว"
+    ],
+    "tired": [
+      "เหนื่อย",
+      "เพลีย"
+    ],
+    "angry": [
+      "โกรธ",
+      "โมโห"
+    ],
+    "lonely": [
+      "เหงา",
+      "โดดเดี่ยว"
+    ],
+    "listen": [
+      "แค่ฟัง",
+      "ฟังหน่อย"
+    ],
+    "thank": [
+      "ขอบคุณ"
+    ],
+    "advice": [
+      "ทำยังไงดี",
+      "ช่วยหน่อย"
+    ],
+    "bored": [
+      "เบื่อ"
+    ],
+    "danger": [
+      "อยากตาย",
+      "ฆ่าตัวตาย"
+    ]
+  },
+  "vi": {
+    "hello": [
+      "Chào bạn! Chơi nhé?",
+      "Hôm nay có chuyện gì?",
+      "Mình đây. Cứ từ từ."
+    ],
+    "hi": [
+      "xin chào",
+      "chào bạn",
+      "chào",
+      "khỏe không"
+    ],
+    "happy": [
+      "vui",
+      "hạnh phúc",
+      "tin vui"
+    ],
+    "sad": [
+      "buồn",
+      "ngày tồi tệ",
+      "không vui"
+    ],
+    "worry": [
+      "lo lắng",
+      "căng thẳng",
+      "sợ",
+      "hồi hộp"
+    ],
+    "tired": [
+      "mệt",
+      "kiệt sức"
+    ],
+    "angry": [
+      "tức giận",
+      "giận"
+    ],
+    "lonely": [
+      "cô đơn",
+      "một mình"
+    ],
+    "listen": [
+      "chỉ cần lắng nghe",
+      "nghe mình nói"
+    ],
+    "thank": [
+      "cảm ơn"
+    ],
+    "advice": [
+      "làm sao đây",
+      "giúp mình"
+    ],
+    "bored": [
+      "chán"
+    ],
+    "danger": [
+      "muốn chết",
+      "tự tử"
+    ]
+  },
+  "fil": {
+    "hello": [
+      "Hi! Laro tayo?",
+      "Anong kuwento mo ngayon?",
+      "Nandito ako. Dahan-dahan lang."
+    ],
+    "hi": [
+      "kumusta",
+      "kamusta",
+      "hello",
+      "musta"
+    ],
+    "happy": [
+      "masaya",
+      "magandang balita"
+    ],
+    "sad": [
+      "malungkot",
+      "mabigat ang araw",
+      "hindi masaya"
+    ],
+    "worry": [
+      "nag-aalala",
+      "kinakabahan",
+      "natatakot",
+      "stress"
+    ],
+    "tired": [
+      "pagod"
+    ],
+    "angry": [
+      "galit"
+    ],
+    "lonely": [
+      "nag-iisa",
+      "mag-isa"
+    ],
+    "listen": [
+      "makinig ka lang"
+    ],
+    "thank": [
+      "salamat"
+    ],
+    "advice": [
+      "anong gagawin",
+      "tulungan mo"
+    ],
+    "bored": [
+      "naiinip"
+    ],
+    "danger": [
+      "gusto kong mamatay",
+      "magpakamatay"
+    ]
+  },
+  "sw": {
+    "hello": [
+      "Habari! Tucheze?",
+      "Hadithi ya leo ni gani?",
+      "Niko hapa. Polepole."
+    ],
+    "hi": [
+      "habari",
+      "hujambo",
+      "mambo",
+      "habari yako",
+      "jambo"
+    ],
+    "happy": [
+      "furaha",
+      "nimefurahi",
+      "habari njema"
+    ],
+    "sad": [
+      "huzuni",
+      "nina huzuni",
+      "siku ngumu",
+      "nimesikitika"
+    ],
+    "worry": [
+      "wasiwasi",
+      "naogopa",
+      "msongo"
+    ],
+    "tired": [
+      "nimechoka"
+    ],
+    "angry": [
+      "hasira",
+      "nimekasirika"
+    ],
+    "lonely": [
+      "mpweke",
+      "upweke"
+    ],
+    "listen": [
+      "nisikilize tu"
+    ],
+    "thank": [
+      "asante"
+    ],
+    "advice": [
+      "nifanye nini",
+      "nisaidie"
+    ],
+    "bored": [
+      "nimechoshwa"
+    ],
+    "danger": [
+      "nataka kufa",
+      "kujiua"
+    ]
+  },
+  "ms": {
+    "hello": [
+      "Hai! Jom main?",
+      "Apa cerita hari ini?",
+      "Saya di sini. Perlahan-lahan."
+    ],
+    "hi": [
+      "hai",
+      "helo",
+      "apa khabar",
+      "selamat pagi"
+    ],
+    "happy": [
+      "gembira",
+      "berita baik",
+      "bahagia"
+    ],
+    "sad": [
+      "sedih",
+      "hari yang sukar",
+      "hari yang berat"
+    ],
+    "worry": [
+      "risau",
+      "bimbang",
+      "tertekan",
+      "takut"
+    ],
+    "tired": [
+      "penat",
+      "letih"
+    ],
+    "angry": [
+      "marah"
+    ],
+    "lonely": [
+      "sunyi",
+      "kesepian"
+    ],
+    "listen": [
+      "dengar saja",
+      "dengar sahaja"
+    ],
+    "thank": [
+      "terima kasih"
+    ],
+    "advice": [
+      "apa patut saya buat",
+      "tolong saya"
+    ],
+    "bored": [
+      "bosan"
+    ],
+    "danger": [
+      "mahu mati",
+      "bunuh diri"
+    ]
+  },
+  "el": {
+    "hello": [
+      "Γεια! Παίζουμε;",
+      "Ποια είναι η ιστορία σου σήμερα;",
+      "Εδώ είμαι. Με την ησυχία σου."
+    ],
+    "hi": [
+      "γεια",
+      "γεια σου",
+      "καλημέρα",
+      "τι κάνεις"
+    ],
+    "happy": [
+      "χαρούμενος",
+      "χαρούμενη",
+      "καλά νέα"
+    ],
+    "sad": [
+      "λυπημένος",
+      "λυπημένη",
+      "στενοχωρημένος",
+      "στενοχωρημένη",
+      "δύσκολη μέρα"
+    ],
+    "worry": [
+      "άγχος",
+      "φοβάμαι",
+      "ανησυχώ",
+      "αγχωμένος",
+      "αγχωμένη"
+    ],
+    "tired": [
+      "κουρασμένος",
+      "κουρασμένη"
+    ],
+    "angry": [
+      "θυμωμένος",
+      "θυμωμένη"
+    ],
+    "lonely": [
+      "μόνος",
+      "μόνη",
+      "μοναξιά"
+    ],
+    "listen": [
+      "απλά άκου",
+      "άκουσέ με"
+    ],
+    "thank": [
+      "ευχαριστώ"
+    ],
+    "advice": [
+      "τι να κάνω",
+      "βοήθησέ με"
+    ],
+    "bored": [
+      "βαριέμαι"
+    ],
+    "danger": [
+      "θέλω να πεθάνω",
+      "αυτοκτονία"
+    ]
+  }
+}

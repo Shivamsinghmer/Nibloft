@@ -1,0 +1,493 @@
+import * as Haptics from 'expo-haptics'
+import LottieView from 'lottie-react-native'
+import React, { createContext, useContext, useEffect, useRef } from 'react'
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextProps,
+  type ViewStyle,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SvgXml } from 'react-native-svg'
+import { motions } from './assets'
+import glyphs from './data/hugeicons.json'
+import { names } from './model'
+export const ink = '#2C204A',
+  purple = '#6945D6',
+  sub = '#736888',
+  paper = '#FCFAFF',
+  line = '#E9E4F3',
+  mint = '#6AE5CC'
+export const accents = ['#FFCF58', mint, '#C2ACFF'],
+  tints = ['#FFF1C6', '#D7F9F0', '#EAE3FF'],
+  inks = ['#8C5300', '#096756', '#533899']
+export const rooms = [
+  require('../assets/room-sky.png'),
+  require('../assets/room-tree.png'),
+  require('../assets/room-moon.png'),
+]
+export const loft = require('../assets/loft.png')
+export const Theme = createContext({ t: (text: string) => text, rtl: false, still: false })
+export const useTheme = () => useContext(Theme)
+export function Icon({
+  n,
+  size = 22,
+  color = ink,
+  fill = 'none',
+  weight = 1.9,
+}: {
+  n: string
+  size?: number
+  color?: string
+  fill?: string
+  weight?: number
+}) {
+  const { rtl } = useTheme()
+  const data = glyphs[n as keyof typeof glyphs]
+  const xml =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="' +
+    color +
+    '" fill="' +
+    fill +
+    '" stroke="' +
+    color +
+    '" stroke-linecap="round" stroke-linejoin="round" stroke-width="' +
+    weight +
+    '">' +
+    data +
+    '</svg>'
+  return (
+    <SvgXml
+      xml={xml}
+      width={size}
+      height={size}
+      style={rtl && ['arrow', 'back', 'next'].includes(n) ? { transform: [{ scaleX: -1 }] } : undefined}
+    />
+  )
+}
+export function Txt({
+  children,
+  size = 16,
+  color = ink,
+  font = 'Body',
+  center = false,
+  style,
+  ...props
+}: TextProps & { size?: number; color?: string; font?: string; center?: boolean }) {
+  const { rtl } = useTheme()
+  return (
+    <Text
+      {...props}
+      maxFontSizeMultiplier={1.45}
+      style={[
+        {
+          fontFamily: font,
+          fontSize: size,
+          color,
+          includeFontPadding: false,
+          textAlign: center ? 'center' : rtl ? 'right' : 'left',
+          writingDirection: rtl ? 'rtl' : 'auto',
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  )
+}
+type TapProps = {
+  children: React.ReactNode
+  onPress: () => void
+  long?: () => void
+  style?: StyleProp<ViewStyle>
+  label?: string
+  disabled?: boolean
+  selected?: boolean
+  id?: string
+}
+export function Tap({ children, style, onPress, long, label, disabled, selected, id }: TapProps) {
+  const scale = useRef(new Animated.Value(1)).current
+  const { still } = useTheme()
+  function move(toValue: number) {
+    if (!still) Animated.spring(scale, { toValue, speed: 42, bounciness: 4, useNativeDriver: true }).start()
+  }
+  return (
+    <Pressable
+      testID={id}
+      accessibilityRole="button"
+      accessibilityState={{ disabled, selected }}
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPressIn={() => move(0.955)}
+      onPressOut={() => move(1)}
+      onPress={() => {
+        void Haptics.selectionAsync().catch(() => {})
+        onPress()
+      }}
+      onLongPress={long}
+      style={[style, disabled && { opacity: 0.5 }]}
+    >
+      <Animated.View
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'row',
+          transform: [{ scale }],
+        }}
+      >
+        {children}
+      </Animated.View>
+    </Pressable>
+  )
+}
+export function Action({
+  onPress,
+  text,
+  icon = 'arrow',
+  soft,
+  disabled,
+  id,
+}: {
+  onPress: () => void
+  text: string
+  icon?: string
+  soft?: boolean
+  disabled?: boolean
+  id?: string
+}) {
+  const color = soft ? purple : '#fff'
+  return (
+    <Tap
+      id={id}
+      onPress={onPress}
+      disabled={disabled}
+      style={[styles.action, soft && { backgroundColor: '#EFEAFF', borderBottomColor: '#DDD2FA' }]}
+    >
+      <Txt center color={color} size={17} font="Bold" style={{ flexShrink: 1 }}>
+        {text}
+      </Txt>
+      <View style={{ width: 10 }} />
+      <Icon n={icon} color={color} />
+    </Tap>
+  )
+}
+export function Round({
+  icon,
+  onPress,
+  label,
+  glass = false,
+  active = false,
+  size = 44,
+}: {
+  icon: string
+  onPress: () => void
+  label: string
+  glass?: boolean
+  active?: boolean
+  size?: number
+}) {
+  return (
+    <Tap
+      onPress={onPress}
+      label={label}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        justifyContent: 'center',
+        backgroundColor: glass ? '#26184B95' : active ? purple : '#F0EBFE',
+        borderWidth: glass ? 1 : 0,
+        borderColor: '#FFFFFF65',
+      }}
+    >
+      <Icon n={icon} size={size * 0.49} color={glass || active ? 'white' : purple} />
+    </Tap>
+  )
+}
+export function Row({
+  title,
+  subtext,
+  icon,
+  onPress,
+  chosen = false,
+  tone = 2,
+  lead,
+  end,
+}: {
+  title: string
+  subtext?: string
+  icon?: string
+  onPress: () => void
+  chosen?: boolean
+  tone?: number
+  lead?: React.ReactNode
+  end?: React.ReactNode
+}) {
+  return (
+    <Tap
+      onPress={onPress}
+      selected={chosen}
+      style={[styles.row, chosen && { borderColor: '#9274E7', backgroundColor: '#F8F4FF' }]}
+    >
+      {lead ??
+        (icon && (
+          <View style={[styles.tile, { backgroundColor: tints[tone] }]}>
+            <Icon n={icon} color={inks[tone]} size={24} />
+          </View>
+        ))}
+      <View style={{ flex: 1, marginHorizontal: 12, gap: 3 }}>
+        <Txt font="Bold" size={16}>
+          {title}
+        </Txt>
+        {!!subtext && (
+          <Txt size={13} color={sub}>
+            {subtext}
+          </Txt>
+        )}
+      </View>
+      {end ?? <Icon n={chosen ? 'check' : 'next'} color={chosen ? purple : '#8B7CA7'} size={19} />}
+    </Tap>
+  )
+}
+export function Mascot({
+  who,
+  size,
+  motion = 0,
+  beat = 0,
+  still: freeze = false,
+}: {
+  who: number
+  size: number
+  motion?: number
+  beat?: number
+  still?: boolean
+}) {
+  const { still } = useTheme()
+  const frozen = still || freeze
+  const anim = useRef<LottieView>(null)
+  const bounce = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (frozen) {
+      anim.current?.reset()
+      bounce.setValue(0)
+      return
+    }
+    anim.current?.play()
+    if (beat || motion) {
+      bounce.setValue(0)
+      Animated.sequence([
+        Animated.timing(bounce, { toValue: 1, duration: [125, 200, 330][who], useNativeDriver: true }),
+        Animated.spring(bounce, { toValue: 0, speed: 14, bounciness: 10, useNativeDriver: true }),
+      ]).start()
+    }
+  }, [frozen, motion, beat, who])
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        width: size,
+        height: size,
+        transform: [
+          { translateY: Animated.multiply(bounce, -size * [0.09, 0.035, 0.055][who]) },
+          {
+            rotate: bounce.interpolate({
+              inputRange: [0, 1],
+              outputRange: ['0deg', ['9deg', '-7deg', '4deg'][who]],
+            }),
+          },
+        ],
+      }}
+    >
+      <LottieView
+        ref={anim}
+        key={who + '-' + motion + '-' + beat + '-' + frozen}
+        source={motions[5 * who + motion]}
+        autoPlay={!frozen}
+        progress={frozen ? 0.27 : undefined}
+        speed={who === 2 ? 0.85 : 1}
+        loop
+        renderMode="SOFTWARE"
+        style={{ width: size, height: size }}
+      />
+    </Animated.View>
+  )
+}
+export function Cast({ width, onPick }: { width: number; onPick: (i: number) => void }) {
+  const w = Math.min(width, 525)
+  return (
+    <View
+      style={{
+        width: w,
+        flexDirection: 'row',
+        direction: 'ltr',
+        alignSelf: 'center',
+        alignItems: 'flex-end',
+        justifyContent: 'center',
+      }}
+    >
+      {names.map((n, i) => (
+        <Tap
+          label={n}
+          onPress={() => onPick(i)}
+          key={n}
+          style={{ width: w * 0.322, justifyContent: 'flex-end' }}
+        >
+          <Mascot who={i} size={w * (i === 1 ? 0.44 : 0.384)} />
+        </Tap>
+      ))}
+    </View>
+  )
+}
+export function Enter({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const y = useRef(new Animated.Value(0)).current,
+    { still } = useTheme()
+  useEffect(() => {
+    if (!still) Animated.timing(y, { toValue: 1, duration: 270, useNativeDriver: true }).start()
+  }, [still])
+  return (
+    <Animated.View
+      style={[
+        style,
+        !still && {
+          opacity: y.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }),
+          transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  )
+}
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  children,
+}: {
+  visible: boolean
+  onClose: () => void
+  title: string
+  children: React.ReactNode
+}) {
+  const { t, rtl, still } = useTheme(),
+    insets = useSafeAreaInsets()
+  return (
+    <Modal
+      transparent
+      visible={visible}
+      onRequestClose={onClose}
+      animationType={still ? 'none' : 'fade'}
+      statusBarTranslucent
+    >
+      <KeyboardAvoidingView
+        style={{
+          flex: 1,
+          backgroundColor: '#1C123677',
+          justifyContent: 'flex-end',
+          direction: rtl ? 'rtl' : 'ltr',
+        }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <Pressable accessibilityLabel={t('Close')} onPress={onClose} style={StyleSheet.absoluteFill} />
+        <Enter
+          style={{
+            alignSelf: 'center',
+            backgroundColor: paper,
+            width: '100%',
+            maxWidth: 610,
+            maxHeight: '89%',
+            borderTopLeftRadius: 34,
+            borderTopRightRadius: 34,
+            paddingHorizontal: 20,
+            paddingBottom: Math.max(18, insets.bottom + 8),
+          }}
+        >
+          <View
+            style={{
+              height: 5,
+              width: 40,
+              borderRadius: 6,
+              backgroundColor: '#D9D0EA',
+              alignSelf: 'center',
+              marginVertical: 12,
+            }}
+          />
+          <View style={[styles.between, { marginBottom: 16 }]}>
+            <Txt font="Round" size={26} style={{ flex: 1 }}>
+              {title}
+            </Txt>
+            <Round label={t('Close')} icon="close" onPress={onClose} />
+          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        </Enter>
+      </KeyboardAvoidingView>
+    </Modal>
+  )
+}
+export const styles = StyleSheet.create({
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  tile: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
+  row: {
+    borderRadius: 21,
+    backgroundColor: 'white',
+    borderColor: line,
+    borderWidth: 1.4,
+    borderBottomWidth: 3,
+    padding: 12,
+    justifyContent: 'center',
+    minHeight: 68,
+  },
+  action: {
+    borderRadius: 22,
+    backgroundColor: purple,
+    borderBottomWidth: 4,
+    borderBottomColor: '#4D26AE',
+    minHeight: 59,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    justifyContent: 'center',
+  },
+  wrap: { width: '100%', alignSelf: 'center', maxWidth: 610, paddingHorizontal: 21 },
+  logo: { width: 130, height: 34, resizeMode: 'contain' },
+  chip: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: 1.3,
+    borderColor: '#E0D7F7',
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+  },
+  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  input: { fontFamily: 'Body', fontSize: 16, padding: 14, flex: 1, color: ink, minHeight: 50 },
+  card: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: line,
+    borderRadius: 24,
+    padding: 16,
+    gap: 10,
+  },
+  paper: { backgroundColor: paper, borderTopLeftRadius: 34, borderTopRightRadius: 34 },
+  shadow: {
+    shadowColor: '#281545',
+    shadowOpacity: 0.13,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 12,
+    elevation: 5,
+  },
+})

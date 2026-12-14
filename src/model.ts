@@ -1,0 +1,175 @@
+export type Preferences = {
+  lang: number
+  who: number
+  level: number
+  year: number
+  paused: boolean
+  sound: boolean
+  ready: boolean
+}
+export const initial: Preferences = {
+  lang: 1,
+  who: 1,
+  level: -1,
+  year: 0,
+  paused: false,
+  sound: true,
+  ready: false,
+}
+export type Task = { id: string; name: string; done: boolean; alarm?: string; due?: number }
+export type Message = { text: string; mine: boolean; scene?: number }
+export const names = ['Zippy', 'Folio', 'Inky']
+export const moods = [
+  'Happy',
+  'Okay',
+  'Sad',
+  'Worried',
+  'Angry',
+  'Proud',
+  'Tired',
+  'Shy',
+  'Relieved',
+  'Mixed',
+]
+export const colours = [
+  '#FFDA6B',
+  '#91E5CF',
+  '#A0CEFF',
+  '#C9B2FF',
+  '#FF9979',
+  '#FFBE76',
+  '#BDCBFF',
+  '#FDB5CF',
+  '#9BE6CC',
+  '#FFD0AA',
+]
+export const voices = ['Playful and energetic', 'Curious storyteller', 'Gentle listener']
+export function voiceIndex(who: number, lang: number, scene: number) {
+  return (who * 36 + lang - 1) * 3 + scene
+}
+export function dueTime(now: number, minutes: number) {
+  if (minutes > 0) return now + minutes * 60000
+  const date = new Date(now)
+  date.setDate(date.getDate() + 1)
+  date.setHours(9, 0, 0, 0)
+  return +date
+}
+export function schoolClass(level: number, index: number) {
+  return [0, 1, 6, 9, 11][level] + index
+}
+export function acceptPiece(who: number, picked: number[], order: number[], hit: number) {
+  if (hit < 0 || hit >= 3 || picked.includes(hit) || picked.length === 3) return picked
+  if (who === 1 && order[hit] !== picked.length + 1) return picked
+  return [...picked, hit]
+}
+const en: Record<string, string[]> = {
+  danger: ['hurt myself', 'kill myself', 'suicide', 'self harm', 'want to die', 'end my life'],
+  happy: ['excited', 'happy', 'great', 'amazing', 'proud', 'good news', 'won', 'good day'],
+  tired: ['tired', 'long day', 'drained', 'exhausted'],
+  sad: ['sad', 'unhappy', 'upset', 'bad day', 'crying', 'left out', 'overwhelmed'],
+  lonely: ['alone', 'lonely'],
+  angry: ['angry', 'mad', 'frustrated'],
+  worry: ['worried', 'scared', 'stress', 'stressed', 'anxious', 'nervous'],
+  hi: ['hi', 'hey', 'hello'],
+  listen: ['just listen', 'vent'],
+  bored: ['play', 'bored'],
+  thank: ['thanks', 'thank you'],
+}
+export function intentOf(input: string, dictionary: Record<string, string[]> = {}) {
+  const normalize = (s: string) =>
+    s
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\s.,!?…'’“”¡¿।。！،؟:;()"-]+/g, ' ')
+      .trim()
+  const text = normalize(input)
+  if (!text) return ''
+  for (const key of [
+    'danger',
+    'listen',
+    'lonely',
+    'angry',
+    'worry',
+    'tired',
+    'sad',
+    'happy',
+    'bored',
+    'hi',
+    'thank',
+  ]) {
+    for (const phrase of [...(dictionary[key] || []), ...(en[key] || [])]) {
+      const test = normalize(phrase)
+      if (!test) continue
+      const found =
+        (' ' + text + ' ').includes(' ' + test + ' ') ||
+        (/[\u3040-\u9fff\u0e00-\u0e7f\uac00-\ud7af]/.test(test) && text.includes(test))
+      if (found) {
+        if (key === 'happy' && /\b(not|no|isn t|wasn t)\b/.test(text)) return 'sad'
+        return key
+      }
+    }
+  }
+  return ''
+}
+export function responseFor(intent: string, who: number, count: number, listen: boolean) {
+  if (intent === 'danger')
+    return 'Please tell a trusted adult or someone nearby right now. If you are in immediate danger, contact local emergency services.'
+  if (intent === 'listen' || listen)
+    return [
+      'I’m listening. A few words at a time is fine.',
+      'Tell me more when you’re ready.',
+      'I’m listening.',
+    ][(count + who) % 3]
+  if (intent === 'bored') return 'Play with me'
+  if (intent === 'thank') return 'Tell me more when you’re ready.'
+  const replies = [
+    ['What happened next?', 'Let’s think it through together.', 'What would help?'],
+    ['What would you name this place?', 'Tell me more.', 'What happened next?'],
+    ['Tell me more when you’re ready.', 'I’m listening.', 'You don’t have to figure it all out at once.'],
+  ]
+  return replies[who][count % 3]
+}
+
+export const games = ['bolt', 'page', 'star']
+
+// Read only the fields the app persists. A malformed profile should never replace
+// a saved profile with defaults on the next render.
+export function decodeProfile(raw: string | null) {
+  if (raw === null) return { prefs: initial, tasks: [] as Task[] }
+  const { prefs, tasks } = JSON.parse(raw)
+  const yearsByStage = [3, 5, 3, 2, 2, 1, 1, 1]
+  if (
+    !prefs ||
+    !Number.isInteger(prefs.lang) ||
+    prefs.lang < 1 ||
+    prefs.lang > 36 ||
+    ![0, 1, 2].includes(prefs.who) ||
+    !Number.isInteger(prefs.level) ||
+    prefs.level < (prefs.ready ? 0 : -1) ||
+    prefs.level >= yearsByStage.length ||
+    !Number.isInteger(prefs.year) ||
+    prefs.year < 0 ||
+    prefs.year >= (yearsByStage[prefs.level] ?? 1) ||
+    ![prefs.ready, prefs.paused, prefs.sound].every((v) => typeof v === 'boolean')
+  ) {
+    throw new Error('Invalid profile')
+  }
+  const { lang, who, level, year, sound, paused, ready } = prefs
+  const preferences: Preferences = { lang, who, level, year, sound, paused, ready }
+  const savedTasks: Task[] = []
+  if (Array.isArray(tasks))
+    for (const task of tasks) {
+      if (
+        !task ||
+        typeof task.id !== 'string' ||
+        typeof task.name !== 'string' ||
+        typeof task.done !== 'boolean'
+      )
+        continue
+      const { id, name, done, alarm, due } = task
+      const saved: Task = { id, name, done }
+      if (typeof alarm === 'string' && Number.isFinite(due)) Object.assign(saved, { alarm, due })
+      savedTasks.push(saved)
+    }
+  return { prefs: preferences, tasks: savedTasks }
+}

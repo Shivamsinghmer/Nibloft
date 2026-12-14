@@ -1,0 +1,65 @@
+# Nibloft
+
+Nibloft is a student companion for Android and iOS. Choose Zippy, Folio or Inky, check in about your day, plan a task, play a short game or work through a study prompt.
+
+<p align="center">
+  <img width="29%" alt="Nibloft welcome screen with the three companions" src="docs/welcome.png" />
+  <img width="29%" alt="Companion picker showing Folio in the library" src="docs/companions.png" />
+  <img width="29%" alt="Inky’s home screen with mood check-in" src="docs/home.png" />
+</p>
+
+## Try it locally
+
+Use Node.js 24, npm and an Expo Go client compatible with Expo SDK 54. The mobile app works without an account or API keys.
+
+```sh
+git clone https://github.com/Shivamsinghmer/Nibloft.git
+cd Nibloft
+npm ci
+npm start
+```
+
+Scan the development QR code on the same network or press **a** to open an Android emulator. With native SDKs installed, use `npm run android` for a local Android build or `npm run ios` on macOS.
+
+Try selecting a mood, using **Just listen**, then playing another companion’s game. Return to Chat to continue the same conversation. In **My day**, add a task and tap its bell to schedule a local reminder.
+
+## Features and limits
+
+- **Companions** have 15 animations, three mini-games and 324 prerecorded greeting and reply clips across 36 language choices. Other read-aloud lines use speech voices installed on the device.
+- **Chat** uses local examples and phrase matching by default. The two youngest stages have guided replies. Optional live text chat requires the [local API](server/README.md), a college or higher profile and adult confirmation.
+- **Study** has eight stages from early years through doctoral research, with grade-specific questions and project prompts. Translations and phrasing still need review by native speakers.
+- **Reminders** use device notifications. Permission is requested when scheduling one. Alerts omit task names. Delivery depends on Android or iOS notification settings and power management.
+
+The mobile client has no microphone recording or live voice calls. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
+
+## Data on the device
+
+Preferences and tasks use local, unencrypted AsyncStorage. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. Keep private information out of messages.
+
+## Code guide
+
+| Location                                                      | Responsibility                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [App.tsx](App.tsx)                                            | Fonts, safe areas, session, navigation and sheets                   |
+| [src/screens](src/screens)                                    | Onboarding, home, chat, planning, games, study and settings         |
+| [src/components](src/components) and [src/ui.tsx](src/ui.tsx) | Shared controls, mascot rendering, motion and styling               |
+| [src/hooks](src/hooks)                                        | Session, conversations, audio and task updates                      |
+| [src/services](src/services)                                  | Storage, local notifications, language selection and the API client |
+| [src/model.ts](src/model.ts) and [src/data](src/data)         | App rules, types and localized catalog content                      |
+| [assets](assets) and [src/assets.ts](src/assets.ts)           | Artwork, Lottie files, audio and static Metro asset references      |
+| [server](server)                                              | Optional Node.js API and simulated provider tests                   |
+| [plugins](plugins)                                            | Expo configuration for shorter Windows native build paths           |
+
+## Development checks
+
+Install the API dependencies once for the complete test suite. Tests use simulated providers and need no keys.
+
+```sh
+npm ci --prefix server
+npm run check
+npm run bundle
+```
+
+`npm run check` runs formatting checks, strict TypeScript, app tests and API tests. Use `npm run format` to apply formatting. The bundle command exports Android and iOS assets to `dist/`. For installation packages and a device test checklist, see [Building and testing](docs/building.md).
+
+See [Credits](docs/credits.md) for third-party notices and asset origins.
