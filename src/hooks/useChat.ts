@@ -10,7 +10,15 @@ import {
   type Message,
   type Preferences,
 } from '../model'
-import { canKeep, explicitMemory, isPersonal, recallQuery, matchMemories, prune } from '../services/recall'
+import {
+  nextStep,
+  canKeep,
+  explicitMemory,
+  isPersonal,
+  recallQuery,
+  matchMemories,
+  prune,
+} from '../services/recall'
 import type { useRecall } from './useRecall'
 import { agentReply } from '../services/api'
 import {
@@ -160,14 +168,12 @@ export function useChat(
         recalled: !!selected.length,
         action: selected.length ? undefined : { type: 'memory' },
       }
+    } else if (!live && available && !intent && isPersonal(text) && canKeep(text, intent, false)) {
+      answer = { mine: false, text: nextStep({ text, at: Date.now() }, who, prefs.lang, t) }
     } else if (localRecall && !isPersonal(text)) {
       answer = {
         mine: false,
-        text:
-          '“' +
-          selected[0].text +
-          '”\n' +
-          t(['What’s next?', 'What happened next?', 'Want to talk about it?'][who]),
+        text: '“' + selected[0].text + '”\n' + nextStep(selected[0], who, prefs.lang, t),
         recalled: true,
       }
     } else if (live && level >= 5 && intent !== 'danger') {

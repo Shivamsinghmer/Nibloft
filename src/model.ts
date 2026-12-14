@@ -211,7 +211,7 @@ export function responseFor(intent: string, who: number, count: number, listen: 
   if (intent === 'thank') return 'Tell me more when you’re ready.'
   const replies = [
     ['What happened next?', 'Let’s think it through together.', 'What would help?'],
-    ['What would you name this place?', 'Tell me more.', 'What happened next?'],
+    ['What would help?', 'Tell me more.', 'What happened next?'],
     ['Tell me more when you’re ready.', 'I’m listening.', 'You don’t have to figure it all out at once.'],
   ]
   return replies[who][count % 3]

@@ -144,7 +144,7 @@ export function checkIn(book: Book, now: number) {
       e.text,
     ),
   )
-  return goal ?? entries[0]
+  return goal ?? entries.find((e) => !/^(?:my name is|call me|मेरा नाम) /iu.test(e.text))
 }
 export function nextStep(
   entry: MemoryItem,
@@ -154,7 +154,7 @@ export function nextStep(
   now = Date.now(),
 ) {
   const text = entry.text
-  const fallback = t(['What’s next?', 'What happened next?', 'Want to talk about it?'][who])
+  const fallback = t(['What’s next?', 'Tell me more.', 'Want to talk about it?'][who])
   if (lang !== 1 && lang !== 2) return fallback
   if (
     new Date(entry.at).toDateString() !== new Date(now).toDateString() &&

@@ -205,7 +205,7 @@ export function Chat() {
         )}
         {!typing && !capturing && !waiting && !planning && (
           <View style={[s.chips, { marginTop: 9 }]}>
-            {level >= 5 && !listening && (
+            {level >= 5 && !listening && !recall.focus && (
               <Tap
                 style={[s.chip, { backgroundColor: purple }]}
                 onPress={() => {
