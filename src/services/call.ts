@@ -65,6 +65,9 @@ export function startCall(
     if (signal.aborted) return
     await output.initialize(16000)
     if (signal.aborted) return
+    // Absorb brief bursts of audio while the UI thread is busy animating.
+    await output.configureBuffering(4, 1, 4, 32)
+    if (signal.aborted) return
     await output.startPlayback()
     if (signal.aborted) return
     const ws = new WebSocket(info.url)
