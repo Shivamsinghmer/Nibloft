@@ -114,7 +114,19 @@ export function Chat() {
             justifyContent: 'center',
           }}
         >
-          <Mascot model who={who} size={sceneHeight * 1.055} motion={motion} beat={messages.length} />
+          {/* Android keeps the initial GL buffer size. Scale the whole surface
+              when the keyboard opens so the face stays centred and intact. */}
+          <View
+            collapsable={false}
+            style={{
+              width: 190,
+              height: 190,
+              flexShrink: 0,
+              transform: [{ scale: (sceneHeight * 1.055) / 190 }],
+            }}
+          >
+            <Mascot model who={who} size={190} motion={motion} beat={messages.length} />
+          </View>
           <VoiceMeter who={who} stop={stop} />
         </ImageBackground>
       </View>
