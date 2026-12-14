@@ -45,7 +45,7 @@ The phone receives a temporary signed WebSocket URL and streams microphone audio
 
 ## Data flow and limits
 
-- Local replies do not need the API. In a live session the app sends the current text, up to five earlier live exchanges, language, stage, companion and listening preference. A local-only safety response does not enter later live history.
+- Local replies do not need the API. In a live session the app sends the current text, up to five earlier live exchanges, language, stage, companion and listening preference. A local-only safety response does not enter later live history. If a student separately enables memory sharing during this session, normal chat may also send up to two earlier excerpts of at most 180 characters each in `memories`. The API validates these as quoted user data. Listen mode, task drafting and voice calls do not use this field. The server does not maintain a memory database.
 - Voice input sends the clip to the API for transcription only after confirmation. The transcript becomes a draft. Speech synthesis sends the assistant reply to the selected provider. Provider usage can consume credits.
 - The server does not log message bodies or save audio files. The app uses temporary device files for voice and attempts to remove them after use. Review the provider’s own data handling before entering sensitive information.
 - The health check reports configured providers. It does not validate keys, quotas or availability. Live mode stays off if the selected provider has no key. Switching profile, companion or language requires fresh consent.

@@ -1,3 +1,4 @@
+import { Bookmark, RecallChip, FollowUp } from '../components/Recollections'
 import { AgentCard } from '../components/AgentCard'
 import { VoiceMeter } from '../components/VoiceMeter'
 import { VoiceInput } from '../components/VoiceInput'
@@ -33,6 +34,7 @@ import { useSession } from '../hooks/useSession'
 export function Chat() {
   const {
     prefs,
+    recall,
     reduce,
     typing,
     level,
@@ -163,6 +165,7 @@ export function Chat() {
               <Txt color={m.mine ? 'white' : ink} style={{ flexShrink: 1, lineHeight: 23 }}>
                 {m.text}
               </Txt>
+              {m.keepsake && recall.ready && <Bookmark text={m.keepsake} />}
               {!m.mine && (
                 <Round
                   icon="hear"
@@ -178,9 +181,19 @@ export function Chat() {
                 />
               )}
             </Enter>
+            {m.recalled && (
+              <Tap style={{ alignSelf: 'flex-start', padding: 5 }} onPress={() => open('memory')}>
+                <Icon n="bookmark" size={15} color={purple} />
+                <Txt color={purple} size={13}>
+                  {' '}
+                  {t('My memory book')}
+                </Txt>
+              </Tap>
+            )}
             {m.action && <AgentCard action={m.action} />}
           </React.Fragment>
         ))}
+        {!waiting && !listening && <FollowUp />}
         {waiting && (
           <View style={[s.between, { backgroundColor: '#EDE7FF', borderRadius: 20, padding: 12 }]}>
             <ActivityIndicator color={purple} />
@@ -218,6 +231,7 @@ export function Chat() {
                 </Txt>
               </Tap>
             ))}
+            {!listening && <RecallChip />}
             {listening && (
               <Tap style={s.chip} onPress={() => listen(false)}>
                 <Txt color={purple} font="Bold" size={14}>

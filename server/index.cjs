@@ -100,7 +100,15 @@ function server(
         history.some((t) => typeof t !== 'string' || t.length > 3000)
       )
         return end(400, {})
-      const messages = buildMessages({ who, level, mode, language, history, text }, globalRoute)
+      const memories = input.memories ?? []
+      if (
+        !Array.isArray(memories) ||
+        memories.length > 2 ||
+        (memories.length && mode !== 'auto') ||
+        memories.some((m) => typeof m !== 'string' || !m.trim() || m.length > 180 || /[\r\n]/.test(m))
+      )
+        return end(400, {})
+      const messages = buildMessages({ who, level, mode, language, history, text, memories }, globalRoute)
       if (mode === 'think' && input.draft === true) {
         messages[0].content +=
           ' The user has approved preparing work for a task list. Produce a useful artifact for this particular step now, in the selected language. Use earlier steps only for context. Write the actual short draft, example, practice questions or concrete checklist in under 100 words. If the task requires a physical or external action give preparation only. Never claim to have done anything externally, sent messages, or verified current facts. Do not request personal data. No preamble or follow-up question.'

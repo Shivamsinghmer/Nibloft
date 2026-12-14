@@ -2,6 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient'
 import React, { useEffect, useState } from 'react'
 import { Image, ImageBackground, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSession } from '../hooks/useSession'
+import { followPrompt } from '../services/recall'
 import { names } from '../model'
 import {
   accents,
@@ -85,8 +87,11 @@ export function Home({
   const { t } = useTheme(),
     inset = useSafeAreaInsets(),
     { height, width } = useWindowDimensions()
-  const { who } = prefs
   const [beat, setBeat] = useState(0)
+  const { who } = prefs
+  const { recall, resumeMemory, listening, waiting, lang } = useSession()
+  const follow = !listening && !waiting && !beat && height > 610 ? recall.suggestion : undefined
+  const prompt = follow ? followPrompt(follow, who, lang, t) : ''
   const [space, setSpace] = useState(height * 0.36)
   const small = height < 760
   const line = beat
@@ -123,8 +128,8 @@ export function Home({
       </View>
       <Bubble
         who={who}
-        text={line ? t(line) : greeting}
-        onSound={() => (line ? talk(t(line)) : speak(who, 2))}
+        text={line ? t(line) : prompt || greeting}
+        onSound={() => (line ? talk(t(line)) : prompt ? talk(prompt) : speak(who, 2))}
       />
       <View
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
@@ -135,7 +140,7 @@ export function Home({
           who={who}
           size={size}
           beat={beat}
-          motion={beat ? [1, 3, 4][(beat - 1) % 3] : 0}
+          motion={beat ? [1, 3, 4][(beat - 1) % 3] : follow ? 5 : 0}
           controls={{
             label: t('Tap to say hello'),
             tap: () => setBeat((v) => v + 1),
@@ -143,29 +148,55 @@ export function Home({
           }}
         />
       </View>
-      <Tap
-        style={[
-          s.shadow,
-          {
-            alignSelf: 'center',
-            marginBottom: small ? 13 : 19,
-            paddingHorizontal: 17,
-            minHeight: 43,
-            justifyContent: 'center',
-            borderRadius: 23,
-            backgroundColor: '#FFFCF3',
-            borderBottomWidth: 3,
-            borderBottomColor: '#E6D7F0',
-          },
-        ]}
-        onPress={() => go('game')}
-      >
-        <Icon n={['bolt', 'page', 'star'][who]} fill={accents[who]} size={20} />
-        <Txt font="Bold" size={14} style={{ marginHorizontal: 8 }}>
-          {game}
-        </Txt>
-        <Icon n="next" size={16} />
-      </Tap>
+      {follow ? (
+        <View style={[s.wrap, { marginBottom: small ? 10 : 16 }]}>
+          <View
+            style={[
+              s.shadow,
+              s.between,
+              { backgroundColor: '#FFFDF8', borderRadius: 22, padding: 10, gap: 8 },
+            ]}
+          >
+            <Tap style={{ flex: 1, paddingHorizontal: 4 }} onPress={() => resumeMemory(follow.at)}>
+              <Icon n="bookmark" size={20} color={inks[who]} />
+              <View style={{ flex: 1, marginHorizontal: 10, gap: 2 }}>
+                <Txt color={inks[who]} size={13} font="Bold">
+                  {t('A quick check-in')}
+                </Txt>
+                <Txt font="Bold" size={15} numberOfLines={2}>
+                  {follow.text}
+                </Txt>
+              </View>
+              <Icon n="next" size={17} color={purple} />
+            </Tap>
+            <Round icon="close" size={35} label={t('Cancel') + ' · ' + t('Today')} onPress={recall.dismiss} />
+          </View>
+        </View>
+      ) : (
+        <Tap
+          style={[
+            s.shadow,
+            {
+              alignSelf: 'center',
+              marginBottom: small ? 13 : 19,
+              paddingHorizontal: 17,
+              minHeight: 43,
+              justifyContent: 'center',
+              borderRadius: 23,
+              backgroundColor: '#FFFCF3',
+              borderBottomWidth: 3,
+              borderBottomColor: '#E6D7F0',
+            },
+          ]}
+          onPress={() => go('game')}
+        >
+          <Icon n={['bolt', 'page', 'star'][who]} fill={accents[who]} size={20} />
+          <Txt font="Bold" size={14} style={{ marginHorizontal: 8 }}>
+            {game}
+          </Txt>
+          <Icon n="next" size={16} />
+        </Tap>
+      )}
       <View style={[s.paper, { paddingTop: small ? 14 : 20, paddingBottom: small ? 10 : 16 }]}>
         <View style={[s.wrap, { gap: small ? 12 : 16 }]}>
           <View style={s.between}>

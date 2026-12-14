@@ -1,3 +1,4 @@
+import { useRecall } from './useRecall'
 import { useAgentWork } from './useAgentWork'
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Alert, BackHandler, Keyboard } from 'react-native'
@@ -27,6 +28,7 @@ export function useSessionState() {
   const { t } = language
   const playback = useSpeech(prefs, language)
   const { stop, speak } = playback
+  const recall = useRecall(prefs, t)
   const chat = useChat(
     prefs,
     language,
@@ -36,6 +38,7 @@ export function useSessionState() {
       route('chat')
     },
     screen === 'chat',
+    recall,
   )
   const { clearChat, connect, messages, draft } = chat
   const workspace = useAgentWork(
@@ -179,6 +182,14 @@ export function useSessionState() {
     ...chat,
     ...planner,
     ...workspace,
+    recall,
+    resumeMemory: (at: number) => {
+      recall.select(at)
+      recall.dismiss()
+      chat.listen(false)
+      chat.planMode(false)
+      go('chat')
+    },
   }
 }
 export const SessionContext = createContext<ReturnType<typeof useSessionState> | null>(null)

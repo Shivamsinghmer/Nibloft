@@ -32,6 +32,8 @@ export type Message = {
   mine: boolean
   scene?: number
   remote?: boolean
+  keepsake?: string
+  recalled?: boolean
   motion?: number
   action?: Action
 }

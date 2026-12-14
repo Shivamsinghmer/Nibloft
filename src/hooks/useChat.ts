@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import {
+  dueTime,
   intentOf,
   moods,
   responseFor,
@@ -9,6 +10,8 @@ import {
   type Message,
   type Preferences,
 } from '../model'
+import { canKeep, explicitMemory, isPersonal, recallQuery, matchMemories, prune } from '../services/recall'
+import type { useRecall } from './useRecall'
 import { agentReply } from '../services/api'
 import {
   activityNames,
@@ -27,6 +30,7 @@ export function useChat(
   { speak, stop, speakReply }: ReturnType<typeof useSpeech>,
   showChat: () => void,
   chatVisible: boolean,
+  recall: ReturnType<typeof useRecall>,
 ) {
   const { who, level } = prefs
   const audible = useRef(false)
@@ -52,6 +56,8 @@ export function useChat(
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
   function clearChat() {
+    recall.select(undefined)
+    recall.share(false)
     planMode(false)
     job.current?.abort()
     job.current = null
@@ -74,6 +80,7 @@ export function useChat(
       forced === 0 || text === example(0) ? 'happy' : forced === 1 || text === example(1) ? 'sad' : ''
     const expression = conversationMotion(intent || mood, quiet, text)
     const mine: Message = { text, mine: true, motion: expression }
+    if (quiet || intent === 'danger') recall.select(undefined)
     if (quiet) {
       listen(true)
       planMode(false)
@@ -101,8 +108,68 @@ export function useChat(
         return
       }
     }
+    if (
+      level >= 5 &&
+      !quiet &&
+      /^(?:forget (?:it|this|that|everything|my .+)|delete (?:all |my )?memories|मेरी यादें हटाओ)[.!]?$/iu.test(
+        text,
+      )
+    )
+      local = { type: 'memory' }
+    const requested = recallQuery(text)
+    const explicit = requested ? undefined : explicitMemory(text)
+    const available =
+      recall.ready &&
+      !quiet &&
+      intent !== 'danger' &&
+      forced === undefined &&
+      text !== example(0) &&
+      text !== example(1)
+    const memories = available ? prune(recall.book, Date.now()).entries : []
+    const selected = available && !local && !explicit ? matchMemories(memories, text, recall.focus?.at) : []
+    const attached = recall.sharing ? selected.map((v) => v.text) : []
+    const localRecall =
+      selected.length &&
+      !live &&
+      !quiet &&
+      !wantsPlan &&
+      !['angry', 'sad', 'worry', 'tired', 'lonely'].includes(intent)
     if (local) {
       answer = { mine: false, text: actionLabel(local), action: local }
+    } else if (
+      available &&
+      explicit &&
+      !wantsPlan &&
+      canKeep(text, intent, quiet) &&
+      canKeep(explicit, intent, quiet)
+    ) {
+      answer = {
+        mine: false,
+        text: recall.book.auto
+          ? t('My memory book') + ' · ' + t('On')
+          : language[0] === 'en-IN'
+            ? 'Tap the bookmark on your message to save this on your phone.'
+            : language[0] === 'hi-IN'
+              ? 'इसे फ़ोन में सहेजने के लिए अपने संदेश पर बुकमार्क दबाएं।'
+              : t('Remember on this device') + ' · ' + t('Save'),
+      }
+    } else if (available && requested && !wantsPlan) {
+      answer = {
+        mine: false,
+        text: selected.length ? selected.map((v) => '“' + v.text + '”').join('\n') : t('My memory book'),
+        recalled: !!selected.length,
+        action: selected.length ? undefined : { type: 'memory' },
+      }
+    } else if (localRecall && !isPersonal(text)) {
+      answer = {
+        mine: false,
+        text:
+          '“' +
+          selected[0].text +
+          '”\n' +
+          t(['What’s next?', 'What happened next?', 'Want to talk about it?'][who]),
+        recalled: true,
+      }
     } else if (live && level >= 5 && intent !== 'danger') {
       mine.remote = true
       const controller = new AbortController()
@@ -120,13 +187,20 @@ export function useChat(
           controller.signal,
           localTime(new Date()),
           wantsPlan,
+          attached,
         )
         if (job.current !== controller) return
         if (controller.signal.aborted) throw Error('cancelled')
         const action = quiet ? undefined : parseAction(result.action, Date.now())
         const reply = typeof result.reply === 'string' ? result.reply.trim() : ''
         if (!reply && !action) throw Error('reply')
-        answer = { mine: false, text: reply || (action ? actionLabel(action) : ''), remote: true, action }
+        answer = {
+          mine: false,
+          text: reply || (action ? actionLabel(action) : ''),
+          remote: true,
+          action,
+          recalled: !!attached.length,
+        }
       } catch {
         if (job.current !== controller) return
         setMessages((current) => current.filter((m) => m !== mine))
@@ -155,16 +229,46 @@ export function useChat(
           ? { mine: false, text: side === 2 ? greeting : example(side, true), scene: side }
           : { mine: false, text: t(responseFor(intent, who, messages.length / 2, quiet)) }
     }
+    const snippet = explicit || text
+    if (
+      available &&
+      !requested &&
+      !wantsPlan &&
+      !answer.action &&
+      canKeep(snippet, intent, quiet) &&
+      canKeep(text, intent, quiet)
+    ) {
+      mine.keepsake = snippet
+      if (recall.book.auto && (!!explicit || isPersonal(text))) recall.keep(snippet)
+    }
+    if (available) recall.select(undefined)
     if (fromDraft) planMode(false)
     answer.motion = answer.action ? 5 : expression
     setMessages((current) => [...current.filter((m) => m !== mine), mine, answer])
     if (answer.remote && audible.current) void speakReply(answer.text, answer.motion)
     if (prefs.sound && answer.scene !== undefined) speak(who, answer.scene, expression)
   }
+  function prepareReminder(value: string) {
+    if (level < 5 || waiting || listening || job.current || recall.focus?.text !== value) return
+    const now = Date.now()
+    const action: Plan = {
+      type: 'plan',
+      id: 'run-' + now,
+      steps: [{ title: value.slice(0, 110), due: dueTime(now, 0) }],
+    }
+    setMessages((old) => [
+      ...old,
+      { mine: true, text: t('Tomorrow morning') },
+      { mine: false, motion: 5, text: t('My little plan'), action },
+    ])
+    recall.select(undefined)
+    planMode(false)
+  }
   const choose = (i: number) => {
     if (!waiting) void send(t(moods[i]), [0, 5].includes(i) ? 0 : [2, 3, 4, 6].includes(i) ? 1 : -1)
   }
   return {
+    prepareReminder,
     planning,
     planMode,
     stopRun,

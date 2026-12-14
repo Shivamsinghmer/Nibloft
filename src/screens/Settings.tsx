@@ -26,6 +26,7 @@ export function Settings() {
     live,
     connect,
     clearChat,
+    recall,
     choose,
     chosen,
     busy,
@@ -132,7 +133,7 @@ export function Settings() {
             <Row
               icon="book"
               title={t('My memory book')}
-              subtext={t('Remember on this device')}
+              subtext={t('Remember on this device') + ' · ' + recall.book.entries.length}
               onPress={() => open('memory')}
             />
           )}
@@ -169,7 +170,9 @@ export function Settings() {
             />
           )}
           <Txt size={14} color={sub} center>
-            {t('Messages disappear when you close the app or change companions.')}
+            {recall.book.entries.length || recall.book.auto
+              ? t('My memory book') + ' · ' + t('Remember on this device')
+              : t('Messages disappear when you close the app or change companions.')}
           </Txt>
         </>
       )

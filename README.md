@@ -12,6 +12,18 @@ Nibloft is a student companion for Android and iOS. Choose Zippy, Folio or Inky,
 
 Drag the 3D characters to turn them and tap for a signature gesture. Chat keeps the companion visible during speech. In eligible profiles, try “Remind me to stretch in 10 minutes”, or open **Plan my day** to create a task list. [See the agent walkthrough and interaction review](docs/agent-design.md).
 
+## Remember a conversation
+
+On a college, postgraduate or doctoral profile, open **Chat → My memory book**. The three options are independent and start off.
+
+- **Automatic saving** keeps short personal statements such as “I have a job interview tomorrow”. You can also tap the bookmark beside an eligible message and confirm **Save**. Ask “What do you remember about my interview?” to see matching words on your device.
+- **Home follow-ups** bring back a recent topic with a question or practice suggestion. Tap the card to continue, prepare a plan or review a reminder for 9 am tomorrow. Close it to skip the rest of the day. A reminder needs your approval before it can send a notification.
+- **Live sharing** appears during a live text chat. If you enable it, a reply can use up to two matching excerpts. It switches off when you clear chat, change profiles, disconnect or restart. Choosing a memory for a plan copies it into an editable message that you can send yourself.
+
+Each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full chat transcripts and direct voice calls are excluded from saved memory. A reviewed microphone message counts as text when you send it.
+
+**Clear conversation** removes the current chat. To forget saved excerpts, delete one or all in **My memory book**. Deletion also clears the current chat and live sharing. Saved plans and the separate handwritten note are managed independently. Anyone using the same phone and profile can see the collection.
+
 ## Try it locally
 
 Use Node.js 24, npm and an Expo Go client compatible with Expo SDK 54. The mobile app works without an account or API keys.

@@ -1,3 +1,4 @@
+import { RecallSettings } from './Recollections'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { Alert, TextInput, View } from 'react-native'
@@ -45,6 +46,7 @@ export function Memory() {
       <Txt font="Bold">
         {name} · {t('Remember on this device')}
       </Txt>
+      <RecallSettings />
       <View style={s.card}>
         <TextInput
           accessibilityLabel={t('My memory book')}

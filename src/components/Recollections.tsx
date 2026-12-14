@@ -1,0 +1,232 @@
+import React from 'react'
+import { Alert, View } from 'react-native'
+import { useSession } from '../hooks/useSession'
+import { Icon, Round, Row, Tap, Txt, inks, purple, styles as s, sub, tints } from '../ui'
+import copy from '../data/memory-copy.json'
+import { nextStep, type MemoryItem } from '../services/recall'
+
+export function RecallSettings() {
+  const { recall, live, language, t, provider, who, locale, clearChat, waiting, resumeMemory } = useSession()
+  const { book, ready, sharing, share, forget, update } = recall
+  const [automatic, home, send] = (copy as Record<string, string[]>)[language[0].split('-')[0]] ?? copy.en
+  function remove(item?: MemoryItem) {
+    Alert.alert(
+      t('Delete') + ' · ' + t('My memory book'),
+      (item?.text ?? book.entries.map((e) => e.text).join('\n')) + '\n\n' + t('Clear conversation'),
+      [
+        { text: t('Cancel') },
+        {
+          text: t('Delete'),
+          style: 'destructive',
+          onPress: () => {
+            clearChat()
+            forget(item?.at)
+          },
+        },
+      ],
+    )
+  }
+  const state = (v: boolean) => (
+    <Txt font="Bold" color={v ? purple : sub}>
+      {t(v ? 'On' : 'Off')}
+    </Txt>
+  )
+  if (!ready) return null
+  return (
+    <>
+      <Row
+        icon="bookmark"
+        tone={who}
+        title={automatic}
+        end={state(book.auto)}
+        chosen={book.auto}
+        onPress={() => update((v) => ({ ...v, auto: !v.auto }))}
+      />
+      <Row
+        icon="sun"
+        tone={who}
+        title={home}
+        end={state(book.prompts)}
+        chosen={book.prompts}
+        onPress={() => update((v) => ({ ...v, prompts: !v.prompts, dismissed: undefined }))}
+      />
+      {live && (
+        <Row
+          icon="cloud"
+          title={send + ' ' + provider}
+          chosen={sharing}
+          end={state(sharing)}
+          onPress={() => {
+            if (sharing) {
+              Alert.alert(t('Clear conversation'), send + ' ' + provider + ' · ' + t('Off'), [
+                { text: t('Cancel') },
+                { text: t('Clear conversation'), onPress: () => clearChat() },
+              ])
+              return
+            }
+            Alert.alert(
+              provider,
+              send +
+                ' ' +
+                provider +
+                '?\n\n' +
+                t(
+                  'Live chat is for adults. Your messages and recent conversation will be sent to the AI provider. Do not include personal details.',
+                ),
+              [{ text: t('Cancel') }, { text: t('On'), onPress: () => share(true) }],
+            )
+          }}
+        />
+      )}
+      {!!book.entries.length && (
+        <>
+          <View style={s.between}>
+            <Txt font="Bold" color={purple}>
+              {t('Chat')} · {book.entries.length}/8
+            </Txt>
+            <Tap onPress={() => remove()} style={{ padding: 9 }}>
+              <Txt color={sub} font="Bold" size={14}>
+                {t('Delete')} · {book.entries.length}
+              </Txt>
+            </Tap>
+          </View>
+          {book.entries.map((item) => (
+            <View key={item.at} style={[s.card, { gap: 7, padding: 14 }]}>
+              <View style={s.between}>
+                <Txt size={13} color={sub}>
+                  {new Date(item.at).toLocaleDateString(locale, {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </Txt>
+                <Round icon="delete" size={34} label={t('Delete')} onPress={() => remove(item)} />
+              </View>
+              <Txt selectable>{item.text}</Txt>
+              <Tap
+                style={[s.chip, { alignSelf: 'flex-start' }]}
+                disabled={waiting}
+                onPress={() => resumeMemory(item.at)}
+              >
+                <Icon n="chat" size={17} color={purple} />
+                <Txt size={14} color={purple} font="Bold">
+                  {' '}
+                  {t('Keep chatting')}
+                </Txt>
+              </Tap>
+            </View>
+          ))}
+        </>
+      )}
+      <Txt size={14} font="Bold" color={sub}>
+        {t('Your notes')}
+      </Txt>
+    </>
+  )
+}
+
+export function Bookmark({ text }: { text: string }) {
+  const { recall, t, open } = useSession()
+  const saved = recall.book.entries.find((e) => e.text === text)
+  return (
+    <Round
+      icon={saved ? 'check' : 'bookmark'}
+      size={33}
+      active={!!saved}
+      label={t(saved ? 'My memory book' : 'Remember on this device')}
+      onPress={() => {
+        if (saved) {
+          open('memory')
+          return
+        }
+        Alert.alert(t('Remember on this device'), text, [
+          { text: t('Cancel') },
+          { text: t('Save'), onPress: () => recall.keep(text) },
+        ])
+      }}
+    />
+  )
+}
+
+export function RecallChip() {
+  const { recall, open, t, live, provider } = useSession()
+  const { book, ready, sharing } = recall
+  if (!ready) return null
+  return (
+    <Tap
+      style={[s.chip, { backgroundColor: book.auto ? '#EEE8FF' : 'white' }]}
+      onPress={() => open('memory')}
+    >
+      <Icon n="book" color={purple} size={16} />
+      <Txt font="Bold" size={14} color={purple} style={{ marginStart: 6, flexShrink: 1 }}>
+        {t('My memory book')}
+        {book.entries.length ? ' · ' + book.entries.length : ''}
+        {live && sharing ? ' · ' + provider : ''}
+      </Txt>
+    </Tap>
+  )
+}
+
+export function FollowUp() {
+  const {
+    recall,
+    t,
+    who,
+    lang,
+    planning,
+    planMode,
+    write,
+    draft,
+    waiting,
+    open,
+    live,
+    provider,
+    prepareReminder,
+  } = useSession()
+  const item = recall.focus
+  if (!item) return null
+  return (
+    <View style={{ gap: 9, borderRadius: 19, padding: 15, backgroundColor: tints[who] }}>
+      <View style={s.between}>
+        <Txt font="Bold" color={inks[who]} style={{ flex: 1 }}>
+          {t('A quick check-in')}
+        </Txt>
+        <Round label={t('Cancel')} icon="close" size={34} onPress={() => recall.select(undefined)} />
+      </View>
+      <Txt>“{item.text}”</Txt>
+      <Txt size={15}>{nextStep(item, who, lang, t)}</Txt>
+      <View style={s.chips}>
+        <Tap
+          style={s.chip}
+          disabled={!!draft || waiting || planning}
+          onPress={() => {
+            write(live && provider === 'Sarvam' ? item.text : item.text.slice(0, 110))
+            planMode(true)
+          }}
+        >
+          <Icon n="plan" size={16} color={purple} />
+          <Txt color={purple} size={14}>
+            {' '}
+            {t('Plan my day')}
+          </Txt>
+        </Tap>
+        <Tap style={s.chip} disabled={waiting} onPress={() => prepareReminder(item.text)}>
+          <Icon n="bell" size={16} color={purple} />
+          <Txt color={purple} size={14}>
+            {' '}
+            {t('Tomorrow morning')}
+          </Txt>
+        </Tap>
+      </View>
+      {live && (
+        <Tap style={{ alignSelf: 'flex-start', paddingVertical: 5 }} onPress={() => open('memory')}>
+          <Icon n="cloud" size={16} color={purple} />
+          <Txt color={purple} size={14}>
+            {' '}
+            {provider} · {t('Memory book')} · {t(recall.sharing ? 'On' : 'Off')}
+          </Txt>
+        </Tap>
+      )}
+    </View>
+  )
+}

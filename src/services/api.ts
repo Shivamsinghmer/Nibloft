@@ -78,6 +78,7 @@ export async function agentReply(
   signal: AbortSignal,
   localTime: string,
   plan: boolean,
+  memories: string[] = [],
 ): Promise<{ reply?: string; action?: unknown }> {
   const response = await post(
     '/chat',
@@ -88,6 +89,7 @@ export async function agentReply(
       mode: listen ? 'listen' : 'auto',
       provider,
       ...(listen ? {} : { localTime, plan }),
+      ...(!listen && memories.length ? { memories: memories.slice(0, 2) } : {}),
     },
     signal,
   )
