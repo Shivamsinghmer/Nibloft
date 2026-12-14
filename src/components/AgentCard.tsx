@@ -1,0 +1,362 @@
+import React, { useState } from 'react'
+import { ActivityIndicator, Alert, TextInput, View } from 'react-native'
+import { useSession } from '../hooks/useSession'
+import { activityNames, type Action, type Plan } from '../services/actions'
+import { Icon, Round, Tap, Txt, ink, line, purple, sub, styles as s, tints, inks } from '../ui'
+
+const dailyLabels = [
+  '',
+  'Daily until done',
+  'पूरा होने तक रोज़',
+  'Poora hone tak roz',
+  'শেষ হওয়া পর্যন্ত প্রতিদিন',
+  'પૂર્ણ થાય ત્યાં સુધી દરરોજ',
+  'ಮುಗಿಯುವವರೆಗೆ ಪ್ರತಿದಿನ',
+  'പൂർത്തിയാകുന്നതുവരെ ദിവസവും',
+  'पूर्ण होईपर्यंत रोज',
+  'ସରିବା ପର୍ଯ୍ୟନ୍ତ ପ୍ରତିଦିନ',
+  'ਪੂਰਾ ਹੋਣ ਤੱਕ ਰੋਜ਼',
+  'முடியும் வரை தினமும்',
+  'పూర్తయ్యే వరకు రోజూ',
+  'A diario hasta completar',
+  'Chaque jour jusqu’à la fin',
+  'Diariamente até concluir',
+  'Täglich bis erledigt',
+  'Ogni giorno fino al completamento',
+  'Dagelijks tot voltooid',
+  'Codziennie do ukończenia',
+  'Ежедневно до выполнения',
+  'Щодня до виконання',
+  'Bitene kadar her gün',
+  'يوميًا حتى الإكمال',
+  'כל יום עד לסיום',
+  'هر روز تا تکمیل',
+  'مکمل ہونے تک روزانہ',
+  '每天，直到完成',
+  '完了まで毎日',
+  '완료할 때까지 매일',
+  'Setiap hari sampai selesai',
+  'ทุกวันจนเสร็จ',
+  'Hằng ngày cho đến khi xong',
+  'Araw-araw hanggang matapos',
+  'Kila siku hadi ikamilike',
+  'Setiap hari sehingga selesai',
+  'Καθημερινά μέχρι την ολοκλήρωση',
+]
+export function Due({ due, daily }: { due: number; daily?: boolean }) {
+  const { lang, locale } = useSession()
+  return (
+    <Txt size={12} font="Bold" color={purple}>
+      {daily ? dailyLabels[lang] + ' · ' : ''}
+      {new Date(due).toLocaleString(locale, {
+        ...(!daily ? { month: 'short', day: 'numeric' } : {}),
+        hour: 'numeric',
+        minute: '2-digit',
+      })}
+    </Txt>
+  )
+}
+export function AgentCard({ action }: { action: Action }) {
+  const { go, t, tasks, open, who } = useSession()
+  if (action.type === 'plan') return <Review plan={action} />
+  const type = action.type
+  const next = tasks.find((task) => !task.done)
+  return (
+    <Tap
+      style={[s.card, { backgroundColor: tints[who], padding: 13 }]}
+      onPress={() => (type === 'memory' || type === 'moods' ? open(type) : go(type))}
+    >
+      <Icon
+        n={
+          type === 'day'
+            ? 'plan'
+            : type === 'study'
+              ? 'cap'
+              : type === 'game'
+                ? 'game'
+                : type === 'memory'
+                  ? 'bookmark'
+                  : 'smile'
+        }
+        color={inks[who]}
+      />
+      <View style={{ flex: 1, marginHorizontal: 12, gap: 3 }}>
+        <Txt font="Bold" color={inks[who]}>
+          {t(activityNames[type])}
+        </Txt>
+        {type === 'day' && (
+          <Txt size={14} numberOfLines={2}>
+            {next
+              ? t('Next') + ' · ' + next.name
+              : t(tasks.length ? 'All done for today' : 'Nothing planned yet')}
+          </Txt>
+        )}
+      </View>
+      <Icon n="next" color={inks[who]} />
+    </Tap>
+  )
+}
+
+function Review({ plan }: { plan: Plan }) {
+  const { t, who, approvePlan, closePlan, tasks, go, busy, waiting } = useSession()
+  const [steps, set] = useState(plan.steps)
+  const [editing, edit] = useState(false)
+  const [running, run] = useState(false)
+  const saved = tasks.filter((task) => task.run === plan.id)
+  if (saved.length) return <RunSummary id={plan.id} onPress={() => go('day')} />
+  if (plan.status) return null
+  async function confirm() {
+    if (busy || running || waiting) return
+    run(true)
+    try {
+      if (await approvePlan(plan, steps)) closePlan(plan.id, 'saved')
+    } finally {
+      run(false)
+    }
+  }
+  return (
+    <View
+      style={{
+        borderColor: line,
+        borderWidth: 1.2,
+        borderRadius: 22,
+        backgroundColor: 'white',
+        overflow: 'hidden',
+      }}
+    >
+      <View style={[s.between, { backgroundColor: tints[who], padding: 12 }]}>
+        <Icon n="spark" color={inks[who]} size={19} />
+        <Txt style={{ flex: 1 }} font="Bold" color={inks[who]} size={15}>
+          {t('My little plan')} · {steps.length}
+        </Txt>
+        <Tap disabled={running} onPress={() => edit(!editing)} style={{ padding: 6 }}>
+          <Txt color={inks[who]} font="Bold" size={14}>
+            {t(editing ? 'Done' : 'Change')}
+          </Txt>
+        </Tap>
+      </View>
+      {steps.map((item, i) => (
+        <View
+          key={i}
+          style={[
+            s.between,
+            { paddingHorizontal: 14, paddingVertical: 11, borderBottomColor: line, borderBottomWidth: 1 },
+          ]}
+        >
+          <View
+            style={{
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              backgroundColor: '#F2EEFF',
+            }}
+          >
+            <Txt font="Bold" color={purple} size={14}>
+              {i + 1}
+            </Txt>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            {editing ? (
+              <TextInput
+                multiline
+                value={item.title}
+                maxLength={110}
+                style={{
+                  fontFamily: 'Body',
+                  fontSize: 16,
+                  color: ink,
+                  backgroundColor: '#F7F5FC',
+                  padding: 8,
+                  borderRadius: 9,
+                }}
+                onChangeText={(title) => set((prev) => prev.map((v, k) => (k === i ? { ...v, title } : v)))}
+              />
+            ) : (
+              <Txt size={15}>{item.title}</Txt>
+            )}
+            {!!item.due && <Due due={item.due} daily={item.daily} />}
+            {editing && (
+              <View style={[s.chips, { gap: 5 }]}>
+                {[
+                  [0, 'No reminder'],
+                  [10, 'In 10 minutes'],
+                  [60, 'In 1 hour'],
+                ].map(([mins, label]) => (
+                  <Tap
+                    key={mins}
+                    style={[s.chip, { padding: 6 }]}
+                    onPress={() =>
+                      set((prev) =>
+                        prev.map((v, k) =>
+                          k === i
+                            ? {
+                                ...v,
+                                daily: false,
+                                due: mins ? Date.now() + Number(mins) * 60000 : undefined,
+                              }
+                            : v,
+                        ),
+                      )
+                    }
+                  >
+                    <Txt size={12} color={purple}>
+                      {t(String(label))}
+                    </Txt>
+                  </Tap>
+                ))}
+              </View>
+            )}
+          </View>
+          {editing && steps.length > 1 ? (
+            <Round
+              icon="close"
+              size={31}
+              label={t('Delete')}
+              onPress={() => set((prev) => prev.filter((_, k) => i !== k))}
+            />
+          ) : (
+            !!item.due && <Icon n={item.daily ? 'refresh' : 'alarm'} color={purple} size={19} />
+          )}
+        </View>
+      ))}
+      <View style={[s.between, { padding: 12 }]}>
+        <Tap disabled={running} style={{ padding: 8 }} onPress={() => closePlan(plan.id, 'dismissed')}>
+          <Txt color={sub} size={14}>
+            {t('Cancel')}
+          </Txt>
+        </Tap>
+        <Tap
+          style={{ backgroundColor: purple, borderRadius: 16, flex: 1, padding: 13 }}
+          onPress={confirm}
+          disabled={waiting || busy || running || steps.some((s) => !s.title.trim())}
+        >
+          {running ? (
+            <ActivityIndicator color="white" />
+          ) : (
+            <>
+              <Icon n="plus" size={17} color="white" />
+              <Txt font="Bold" style={{ marginStart: 6, flexShrink: 1 }} size={14} color="white">
+                {t('Add to My day')}
+              </Txt>
+            </>
+          )}
+        </Tap>
+      </View>
+    </View>
+  )
+}
+
+export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }) {
+  const {
+    tasks,
+    undoRun,
+    t,
+    busy,
+    work,
+    reviewWork,
+    cancelWork,
+    canWork,
+    level,
+    say,
+    speakReply,
+    live,
+    lang,
+  } = useSession()
+  const [expanded, expand] = useState(false)
+  const items = tasks.filter((v) => v.run === id)
+  const done = items.filter((v) => v.done).length
+  const output = items.filter((v) => v.result)
+  const pending = items.filter((v) => !v.done && !v.result)
+  const active = work?.run === id
+  const draftLabel = lang === 1 ? 'Prepare drafts' : lang === 2 ? 'मसौदे बनाएं' : t('Start')
+  function undo() {
+    Alert.alert(t('Delete') + ' · ' + items.length, items.map((v) => v.name).join('\n'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Delete'), style: 'destructive', onPress: () => void undoRun(id) },
+    ])
+  }
+  return (
+    <View style={{ gap: 8, backgroundColor: '#F1F8F7', borderRadius: 20, padding: 5 }}>
+      <View style={[s.between, { padding: 12, borderRadius: 18, backgroundColor: '#DDF8EE' }]}>
+        <Tap style={{ flex: 1 }} onPress={onPress || (() => expand(!expanded))}>
+          <Icon n="check" color="#096756" size={19} />
+          <View style={{ flex: 1, marginStart: 10 }}>
+            <Txt font="Bold" size={14} color="#096756">
+              {t(onPress ? 'My day' : 'My little plan')} · {done}/{items.length}
+            </Txt>
+            <Txt size={13} numberOfLines={2}>
+              {items.find((v) => !v.done)?.name ?? t('All done for today')}
+            </Txt>
+          </View>
+        </Tap>
+        <Round
+          icon="delete"
+          disabled={busy || active}
+          size={36}
+          label={t('Delete') + ' · ' + t('My little plan')}
+          onPress={undo}
+        />
+      </View>
+      {level >= 5 && (
+        <>
+          {(active || output.length > 0 || (canWork && pending.length > 0)) && (
+            <View style={[s.between, { paddingHorizontal: 8, paddingBottom: 6, flexWrap: 'wrap' }]}>
+              {active ? (
+                <>
+                  <ActivityIndicator color={purple} />
+                  <Txt size={14} numberOfLines={2} style={{ flex: 1 }}>
+                    {items.find((v) => v.id === work.task)?.name}
+                  </Txt>
+                  <Round icon="stop" label={t('Stop')} size={36} active onPress={cancelWork} />
+                </>
+              ) : (
+                canWork &&
+                pending.length > 0 && (
+                  <Tap
+                    disabled={!!work || busy}
+                    style={[s.chip, { backgroundColor: purple }]}
+                    onPress={() => reviewWork(id)}
+                  >
+                    <Icon n="spark" size={16} color="white" />
+                    <Txt font="Bold" color="white" size={14} style={{ marginStart: 6 }}>
+                      {draftLabel + ' · ' + pending.length}
+                    </Txt>
+                  </Tap>
+                )
+              )}
+              {!!output.length && (
+                <Tap style={s.chip} onPress={() => expand(!expanded)}>
+                  <Txt font="Bold" color={purple} size={14}>
+                    {t('Your notes')} · {output.length}
+                  </Txt>
+                  <Icon n={expanded ? 'close' : 'down'} size={17} color={purple} />
+                </Tap>
+              )}
+            </View>
+          )}
+          {expanded &&
+            output.map((v) => (
+              <View key={v.id} style={[s.card, { padding: 13, gap: 6 }]}>
+                <View style={s.between}>
+                  <Txt font="Bold" color={purple} size={15} style={{ flex: 1 }}>
+                    {v.name}
+                  </Txt>
+                  <Round
+                    icon="hear"
+                    label={t('Read aloud')}
+                    size={34}
+                    onPress={() => (live ? void speakReply(v.result!, 1) : say(v.result!, 1))}
+                  />
+                </View>
+                <Txt selectable size={15} style={{ lineHeight: 22 }}>
+                  {v.result}
+                </Txt>
+              </View>
+            ))}
+        </>
+      )}
+    </View>
+  )
+}

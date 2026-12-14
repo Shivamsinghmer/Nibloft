@@ -1,3 +1,4 @@
+import type { Action } from './services/actions'
 export type Preferences = {
   lang: number
   who: number
@@ -16,8 +17,24 @@ export const initial: Preferences = {
   sound: true,
   ready: false,
 }
-export type Task = { id: string; name: string; done: boolean; alarm?: string; due?: number }
-export type Message = { text: string; mine: boolean; scene?: number; remote?: boolean; motion?: number }
+export type Task = {
+  id: string
+  name: string
+  done: boolean
+  alarm?: string
+  due?: number
+  result?: string
+  run?: string
+  daily?: boolean
+}
+export type Message = {
+  text: string
+  mine: boolean
+  scene?: number
+  remote?: boolean
+  motion?: number
+  action?: Action
+}
 // Only completed turns from this opt-in session belong in provider context.
 // Local safety replies, unsent drafts, tasks and saved notes are excluded.
 export function recentChat(messages: Message[]) {
@@ -35,6 +52,31 @@ export function reaction(intent: string, quiet: boolean) {
   if (intent === 'happy') return 4
   if (['tired', 'lonely', 'sad', 'worry', 'angry'].includes(intent)) return 3
   return 1
+}
+// The rig shares the original reaction numbers with the small 2D avatars.
+// Additional states distinguish looking up to think and winding down to rest.
+export function conversationMotion(intent: string, quiet: boolean, text: string) {
+  if (intent === 'danger' || intent === 'listen' || quiet) return 2
+  const words = text.toLowerCase().replace(/’/g, "'")
+  if (
+    ['sad', 'angry', 'worry', 'lonely'].includes(intent) ||
+    /😔|😢|😭|😟|💔|😡|😰|😞|😥|परेशान|उदास|चिंता|\b(?:not (?:okay|ok|doing well)|didn't (?:win|pass)|failed|anxiety|rough day|missed my|let down|heartbroken|messed up|rejected|tension|dukhi|pareshan)\b/u.test(
+      words,
+    )
+  )
+    return 3
+  if (intent === 'tired' || /😴|🥱|थक|\b(?:sleepy|exhausted|burnt out|burned out|thak)\b/u.test(words))
+    return 6
+  if (
+    intent === 'happy' ||
+    intent === 'thank' ||
+    /🎉|🥳|😄|🤩|👏|जीत|\b(?:aced|awesome|celebrating|got the job|made the team|got an a|so proud|jeet|khush)\b/u.test(
+      words,
+    )
+  )
+    return 4
+  if (/[?？؟]|🤔/u.test(words) || intent === 'bored') return 5
+  return reaction(intent, false)
 }
 export const names = ['Zippy', 'Folio', 'Inky']
 export const moods = [
@@ -82,9 +124,34 @@ export function acceptPiece(who: number, picked: number[], order: number[], hit:
 }
 const en: Record<string, string[]> = {
   danger: ['hurt myself', 'kill myself', 'suicide', 'self harm', 'want to die', 'end my life'],
-  happy: ['excited', 'happy', 'great', 'amazing', 'proud', 'good news', 'won', 'good day'],
+  happy: [
+    'excited',
+    'happy',
+    'great',
+    'amazing',
+    'proud',
+    'good news',
+    'won',
+    'good day',
+    'passed',
+    'celebrate',
+    'nailed it',
+    'got accepted',
+  ],
   tired: ['tired', 'long day', 'drained', 'exhausted'],
-  sad: ['sad', 'unhappy', 'upset', 'bad day', 'crying', 'left out', 'overwhelmed'],
+  sad: [
+    'sad',
+    'unhappy',
+    'upset',
+    'bad day',
+    'crying',
+    'left out',
+    'overwhelmed',
+    'failed',
+    'terrible',
+    'disappointed',
+    'miss them',
+  ],
   lonely: ['alone', 'lonely'],
   angry: ['angry', 'mad', 'frustrated'],
   worry: ['worried', 'scared', 'stress', 'stressed', 'anxious', 'nervous'],
@@ -187,6 +254,10 @@ export function decodeProfile(raw: string | null) {
       const { id, name, done, alarm, due } = task
       const saved: Task = { id, name, done }
       if (typeof alarm === 'string' && Number.isFinite(due)) Object.assign(saved, { alarm, due })
+      if (typeof task.run === 'string' && /^run-\d+$/.test(task.run)) saved.run = task.run
+      if (saved.run && typeof task.result === 'string' && task.result.length <= 3000)
+        saved.result = task.result
+      if (task.daily === true && saved.alarm) saved.daily = true
       savedTasks.push(saved)
     }
   return { prefs: preferences, tasks: savedTasks }

@@ -1,18 +1,54 @@
 'use strict'
 const languages = require('../src/data/languages.json')
+const { tools, proposal } = require('./tools.cjs')
 const model = 'sarvam-105b-conversations'
 const base = 'https://api.sarvam.ai'
 const auth = (key) => ({ 'api-subscription-key': key })
 
-async function chat(key, request, messages, signal) {
+async function chat(key, request, messages, signal, localTime, plan = false) {
+  const enabled = typeof localTime === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(localTime)
+  const choosingPlan =
+    enabled &&
+    (plan ||
+      /^(?:please |can you |help me )?(?:make (?:me )?(?:a |an )?(?:\d+[- ]step )?(?:plan|checklist)|plan (?:my|a|the)|break .+ (?:down|into)|add .+ (?:to my day|to my tasks))/i.test(
+        messages.at(-1).content.trim(),
+      ))
+  if (enabled)
+    messages[0].content +=
+      ' The device local time is ' +
+      localTime +
+      '. Use tools for explicit requests to plan, add tasks, show the agenda, open an activity or set reminders. Include times only when requested. Ask a question for a missing or ambiguous reminder time. Never claim an action is done. Offer no tools during emotional support or casual chat. Keep titles in the selected language.'
   const result = await request(base + '/v2/chat/completions', {
     method: 'POST',
     headers: { ...auth(key), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages, max_tokens: 280 }),
+    body: JSON.stringify({
+      model,
+      messages,
+      max_tokens: enabled ? 640 : 280,
+      ...(enabled
+        ? {
+            tools,
+            tool_choice: choosingPlan ? { type: 'function', function: { name: 'propose_plan' } } : 'auto',
+          }
+        : {}),
+    }),
     signal,
   })
+  if (enabled && [400, 422].includes(result.status)) return chat(key, request, messages, signal)
   if (!result.ok) return null
-  const content = (await result.json()).choices?.[0]?.message?.content
+  const message = (await result.json()).choices?.[0]?.message
+  if (enabled && message?.tool_calls?.length) {
+    const action = proposal(message)
+    if (
+      choosingPlan &&
+      action?.action.type === 'plan' &&
+      !/(remind|alert|notif|alarm|schedule|every day|daily|याद|रोज़)/i.test(messages.at(-1).content)
+    ) {
+      for (const step of action.action.steps) step.when = 'none'
+    }
+    return action
+  }
+  const content = message?.content
   return typeof content === 'string' ? content.trim().slice(0, 3000) : null
 }
 

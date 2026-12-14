@@ -1,5 +1,5 @@
 import { Platform } from 'react-native'
-export async function schedule(due: number, text: string, who: string, id: string) {
+export async function schedule(due: number, text: string, who: string, id: string, daily = false) {
   const n = await import('expo-notifications')
   if (Platform.OS === 'android')
     await n.setNotificationChannelAsync('reminders', {
@@ -11,7 +11,14 @@ export async function schedule(due: number, text: string, who: string, id: strin
   if (!grant.granted) throw Error('permission')
   return await n.scheduleNotificationAsync({
     content: { title: who + ' · Nibloft', body: text, data: { task: id }, sound: 'default' },
-    trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(due), channelId: 'reminders' },
+    trigger: daily
+      ? {
+          type: n.SchedulableTriggerInputTypes.DAILY,
+          hour: new Date(due).getHours(),
+          minute: new Date(due).getMinutes(),
+          channelId: 'reminders',
+        }
+      : { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(due), channelId: 'reminders' },
   })
 }
 export async function cancel(id?: string) {

@@ -8,6 +8,10 @@ Nibloft is a student companion for Android and iOS. Choose Zippy, Folio or Inky,
   <img width="29%" alt="Inky’s home screen with mood check-in" src="docs/home.png" />
 </p>
 
+## Interactive companions
+
+Drag the 3D characters to turn them and tap for a signature gesture. Chat keeps the companion visible during speech. In eligible profiles, try “Remind me to stretch in 10 minutes”, or open **Plan my day** to create a task list. [See the agent walkthrough and interaction review](docs/agent-design.md).
+
 ## Try it locally
 
 Use Node.js 24, npm and an Expo Go client compatible with Expo SDK 54. The mobile app works without an account or API keys.
@@ -40,7 +44,7 @@ The [Android preview](server/README.md) works over Wi-Fi or mobile data with a p
 
 ## Data on the device
 
-Preferences, tasks and optional Memory book notes use local, unencrypted AsyncStorage. Each adult-stage note is scoped to the selected stage, companion and language. You can copy a note into the composer for review or delete it. The app never includes it in chat automatically. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. An approved recording goes to Sarvam for transcription. The resulting draft stays on the device until you send it to chat. Keep private information out of messages and voice recordings.
+Preferences, saved plan drafts, tasks and optional Memory book notes use local, unencrypted AsyncStorage. Each adult-stage note is scoped to the selected stage, companion and language. You can copy a note into the composer for review or delete it. The app never includes it in chat automatically. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. An approved recording goes to Sarvam for transcription. The resulting draft stays on the device until you send it to chat. Keep private information out of messages and voice recordings.
 
 ## Code guide
 

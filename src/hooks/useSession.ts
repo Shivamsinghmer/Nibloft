@@ -1,3 +1,4 @@
+import { useAgentWork } from './useAgentWork'
 import { useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Alert, BackHandler, Keyboard } from 'react-native'
 import { initial, type Preferences, type Task } from '../model'
@@ -37,7 +38,16 @@ export function useSessionState() {
     screen === 'chat',
   )
   const { clearChat, connect, messages, draft } = chat
-  const planner = usePlanner(tasks, setTasks, allowSave, language, sheet, () => go('day'))
+  const workspace = useAgentWork(
+    prefs,
+    chat.live,
+    language.provider,
+    language.language[0],
+    t,
+    tasks,
+    setTasks,
+  )
+  const planner = usePlanner(prefs, tasks, setTasks, allowSave, language, sheet, () => go('day'))
   function update(delta: Partial<Preferences>) {
     save((v) => ({ ...v, ...delta }))
   }
@@ -168,6 +178,7 @@ export function useSessionState() {
     ...playback,
     ...chat,
     ...planner,
+    ...workspace,
   }
 }
 export const SessionContext = createContext<ReturnType<typeof useSessionState> | null>(null)

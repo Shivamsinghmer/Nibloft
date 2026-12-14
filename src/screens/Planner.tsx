@@ -1,3 +1,4 @@
+import { Due, RunSummary } from '../components/AgentCard'
 import { LinearGradient } from 'expo-linear-gradient'
 import React from 'react'
 import { TextInput, View } from 'react-native'
@@ -83,58 +84,52 @@ export function Planner() {
           </Tap>
         ))}
       </View>
-      {tasks.map((v) => (
-        <View key={v.id} style={[s.card, s.between, { flexDirection: 'row', padding: 10, gap: 6 }]}>
-          <Tap
-            selected={v.done}
-            label={v.name}
-            onPress={() => edit(v, 'check')}
-            style={{ flex: 1, paddingVertical: 8 }}
-          >
-            <View
-              style={{
-                borderWidth: 2,
-                borderColor: v.done ? '#14876D' : '#CBC1E2',
-                borderRadius: 12,
-                backgroundColor: v.done ? '#14876D' : 'white',
-                height: 24,
-                width: 24,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+      {tasks.map((v, i) => (
+        <React.Fragment key={v.id}>
+          {v.run && v.run !== tasks[i - 1]?.run && <RunSummary id={v.run} />}
+          <View style={[s.card, s.between, { flexDirection: 'row', padding: 10, gap: 6 }]}>
+            <Tap
+              selected={v.done}
+              label={v.name}
+              onPress={() => edit(v, 'check')}
+              style={{ flex: 1, paddingVertical: 8 }}
             >
-              {v.done && <Icon n="check" size={18} color="white" />}
-            </View>
-            <View style={{ flex: 1, marginStart: 10 }}>
-              <Txt font="Bold" style={v.done ? { textDecorationLine: 'line-through', color: sub } : {}}>
-                {v.name}
-              </Txt>
-              {v.due && (
-                <Txt size={12} color={purple}>
-                  {new Date(v.due).toLocaleString(locale, {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
+              <View
+                style={{
+                  borderWidth: 2,
+                  borderColor: v.done ? '#14876D' : '#CBC1E2',
+                  borderRadius: 12,
+                  backgroundColor: v.done ? '#14876D' : 'white',
+                  height: 24,
+                  width: 24,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {v.done && <Icon n="check" size={18} color="white" />}
+              </View>
+              <View style={{ flex: 1, marginStart: 10 }}>
+                <Txt font="Bold" style={v.done ? { textDecorationLine: 'line-through', color: sub } : {}}>
+                  {v.name}
                 </Txt>
-              )}
-            </View>
-          </Tap>
-          {!v.done && (
-            <Round
-              icon="bell"
-              size={41}
-              active={!!v.due}
-              label={t('Remind me')}
-              onPress={() => {
-                select(v.id)
-                open('reminder')
-              }}
-            />
-          )}
-          <Round icon="delete" size={41} label={t('Delete')} onPress={() => edit(v, 'delete')} />
-        </View>
+                {!!v.due && <Due due={v.due} daily={v.daily} />}
+              </View>
+            </Tap>
+            {!v.done && (
+              <Round
+                icon="bell"
+                size={41}
+                active={!!v.due}
+                label={t('Remind me')}
+                onPress={() => {
+                  select(v.id)
+                  open('reminder')
+                }}
+              />
+            )}
+            <Round icon="delete" size={41} label={t('Delete')} onPress={() => edit(v, 'delete')} />
+          </View>
+        </React.Fragment>
       ))}
       <Txt color={sub} center size={13}>
         {t('Your tasks stay on this device.')}

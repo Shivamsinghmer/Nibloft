@@ -1,0 +1,34 @@
+# How Nibloft helps with a goal
+
+Imagine a student saying “I’m nervous about tomorrow’s presentation.” Start by listening. If they choose **Plan my day** and ask for a practice session, offer an editable set of steps. With permission, prepare a first draft of their opening, likely questions and a rehearsal checklist. Leave the student in charge of deciding when they have practised.
+
+## Try the Android preview
+
+1. With a college or higher profile, open **Chat**. Try “Remind me to stretch every day at 8 am” or “Show my tasks”. These English examples work locally. For a local list, tap **Plan my day** and separate short tasks with semicolons.
+2. To have Sarvam break a goal down, enable live chat with an eligible adult profile, select a Sarvam language and use **Plan my day**. Try “Help me prepare for my first job interview”. Review up to six steps, adjust titles, remove steps or change alerts. Choose **Add to My day** to save. Dismissing the proposal leaves the planner untouched.
+3. For the saved group, **Prepare drafts** asks permission to send the outstanding titles to Sarvam. The app requests one short draft or checklist at a time. Each request can include earlier titles and generated results from the same run. Tap **Stop** or background the app to pause. Start again to prepare remaining work. Completed drafts appear in **Your notes**. Check off the actual tasks yourself.
+4. Review the local date and time before approving a reminder. The operating system delivers scheduled notifications with permission. Daily alerts repeat until the task is checked off or deleted. The trash button on the group removes the whole plan and its drafts after confirmation.
+
+The app stores saved tasks and drafts in unencrypted local storage across profiles. Avoid sensitive details on a shared phone. The planner, private notes and device calendar are never automatically attached to a model request. Typed chat and reviewed microphone transcripts can request actions. A live call is conversational only. The preview does not connect external accounts, send messages, make purchases, or run a cloud agent while the app is closed.
+
+## Interaction decisions
+
+I grouped the 103 listings in [Affect UI’s agent catalog](https://www.affectui.com/category/agents) by their main purpose on a phone. Positions count from the first listing in the December 2026 review. These are design references. The Expo components are implemented locally.
+
+| Theme                                        | Listings | Catalog positions                                                                                  | Design decision                                                                                                        |
+| -------------------------------------------- | -------: | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Plans, checkpoints and comparing progress    |        9 | 2, 4, 24, 26, 27, 36, 51, 77, 88                                                                   | Show editable steps and the next open task. Keep saved results when drafting stops.                                    |
+| Permission and review                        |       15 | 14, 31, 37, 38, 39, 42, 52, 55, 60, 65, 68, 75, 84, 98, 100                                        | Require approval for a plan and a separate decision before sharing titles for drafting. Offer correction or dismissal. |
+| Activity, scheduled work and voice           |       13 | 1, 18, 21, 25, 34, 40, 83, 87, 89, 90, 91, 99, 103                                                 | Keep the companion, progress, stop button and next task in view. Use local reminders.                                  |
+| Context and provenance                       |       12 | 9, 41, 43, 47, 48, 49, 63, 71, 72, 78, 80, 93                                                      | Keep notes and task results on device. Don’t pull private notes into chat.                                             |
+| Collaboration, routing and multiple attempts |       26 | 3, 5, 6, 7, 8, 11, 12, 13, 16, 19, 20, 22, 23, 28, 35, 44, 46, 58, 62, 66, 67, 69, 73, 74, 85, 101 | Keep one selected companion. Defer parallel agents and handoffs until a real task needs them.                          |
+| Workflows, reasoning and research            |       13 | 29, 30, 53, 54, 56, 57, 61, 64, 76, 81, 82, 86, 92                                                 | Limit execution to known app actions and a sequential drafting loop. No autonomous research or arbitrary workflows.    |
+| Diagnostics, security, usage and cost        |       15 | 10, 15, 17, 32, 33, 45, 50, 59, 70, 79, 94, 95, 96, 97, 102                                        | Keep operational monitoring outside the student interface.                                                             |
+
+[ChatGPT dots](https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/) informed the visible activity and results. [Grok Bot routines](https://docs.grok.com/grok-bot/routine-triggers) informed explicit schedules. [Muse](https://about.fb.com/news/2026/11/muse-is-rolling-out-to-more-people-around-the-world-muse-does-the-work-you-stay-in-control/) informed the approval step. A future background worker would need its own permissions, durable job state and a way to revoke access.
+
+## Character performance
+
+Tap Zippy for a wave, Folio for a peek and Inky for a spin. Drag to turn them. Conversation cues select a listening, concerned, happy, curious or tired expression using local text and emoji rules. A listening request takes priority. Expressions can misread ambiguous messages.
+
+For recordings and Sarvam speech, 25 ms windows of sound control mouth opening and shape. Android calls follow the native playback position. Interruptions clear the performance. System speech uses an approximation based on words. Rebuild the native client after changing the playback plugin. To regenerate the models or bundled speech cues, run `npm run models` or `npm run voice-cues` with FFmpeg available.

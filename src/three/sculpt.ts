@@ -9,17 +9,33 @@ import {
   Vector3,
 } from 'three'
 export type Point = [number, number, number]
-export type Part = 'body' | 'eyes' | 'hand' | 'accent'
+export type Part =
+  | 'body'
+  | 'eyes'
+  | 'hand'
+  | 'accent'
+  | 'mouth'
+  | 'tongue'
+  | 'brows'
+  | 'pupils'
+  | 'left'
+  | 'book'
 export type Batch = { positions: number[]; indices: number[] }
 const sphere = new SphereGeometry(1, 32, 20)
 
-// Bake the little pieces together so the GPU draws just four articulated parts.
+// Batch by joint so a whole expression can animate without rebuilding meshes.
 export function sculpt() {
   const batches: Record<Part, Batch> = {
     body: { positions: [], indices: [] },
     eyes: { positions: [], indices: [] },
     hand: { positions: [], indices: [] },
     accent: { positions: [], indices: [] },
+    mouth: { positions: [], indices: [] },
+    tongue: { positions: [], indices: [] },
+    brows: { positions: [], indices: [] },
+    pupils: { positions: [], indices: [] },
+    left: { positions: [], indices: [] },
+    book: { positions: [], indices: [] },
   }
   let group: Part = 'body'
   function part(name: Part) {

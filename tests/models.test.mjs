@@ -12,7 +12,11 @@ for (const [who, name] of ['Zippy', 'Folio', 'Inky'].entries()) {
     const doc = JSON.parse(file.toString('utf8', 20, 20 + length))
     const base = 28 + length
     assert.equal(doc.buffers[0].byteLength, file.length - base)
-    assert.ok(['body', 'hand', 'eyes'].every((part) => doc.nodes.some((n) => n.name === part)))
+    assert.ok(
+      ['body', 'hand', 'eyes', 'pupils', 'brows', 'mouth', 'tongue'].every((part) =>
+        doc.nodes.some((n) => n.name === part),
+      ),
+    )
     for (const {
       primitives: [{ attributes, indices }],
     } of doc.meshes) {

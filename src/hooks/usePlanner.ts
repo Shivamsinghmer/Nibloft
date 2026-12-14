@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { runPlan, type Plan, type Step } from '../services/actions'
+import { persist } from '../services/storage'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Keyboard, Linking } from 'react-native'
-import { dueTime, type Task } from '../model'
+import { dueTime, type Task, type Preferences } from '../model'
 import { cancel, onReminder, schedule } from '../services/reminders'
 
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { type Language } from '../services/language'
 export function usePlanner(
+  prefs: Preferences,
   tasks: Task[],
   setTasks: Dispatch<SetStateAction<Task[]>>,
   allowSave: RefObject<boolean>,
@@ -16,6 +19,60 @@ export function usePlanner(
   const [newTask, taskText] = useState('')
   const [selected, select] = useState('')
   const [busy, working] = useState(false)
+  const locked = useRef(false)
+  const current = useRef({ tasks, prefs })
+  current.current = { tasks, prefs }
+  async function approvePlan(plan: Plan, items: Step[]) {
+    if (
+      locked.current ||
+      busy ||
+      !allowSave.current ||
+      prefs.level < 5 ||
+      tasks.some((task) => task.run === plan.id)
+    )
+      return false
+    locked.current = true
+    working(true)
+    try {
+      await runPlan(
+        plan,
+        items,
+        (item, id) => schedule(item.due!, t('Your companion has a reminder for you.'), name, id, item.daily),
+        cancel,
+        async (added) => {
+          if (current.current.prefs !== prefs || current.current.tasks !== tasks) throw Error('changed')
+          await persist(prefs, [...tasks, ...added])
+          setTasks((prev) => [...prev, ...added])
+        },
+      )
+      return true
+    } catch (e) {
+      const problem = e instanceof Error ? e.message : ''
+      if (problem === 'permission')
+        Alert.alert(t('Notifications'), t('Allow notifications in your device settings to get reminders.'))
+      else Alert.alert(t(problem === 'expired' ? 'Choose a time' : 'Could not save changes.'))
+      return false
+    } finally {
+      working(false)
+      locked.current = false
+    }
+  }
+  async function undoRun(id: string) {
+    if (locked.current || busy || !allowSave.current) return
+    locked.current = true
+    working(true)
+    try {
+      for (const item of tasks.filter((task) => task.run === id)) {
+        await cancel(item.alarm)
+        setTasks((prev) => prev.filter((task) => task.id !== item.id))
+      }
+    } catch {
+      Alert.alert(t('Could not save changes.'))
+    } finally {
+      working(false)
+      locked.current = false
+    }
+  }
   const chosen = tasks.find((task) => task.id === selected)
   const reminders = tasks.some((x) => !!x.alarm)
   useEffect(() => {
@@ -36,13 +93,13 @@ export function usePlanner(
     }
   }, [reminders])
   const add = (title: string) => {
-    if (!title.trim()) return
+    if (!title.trim() || locked.current) return
     setTasks((prev) => [...prev, { id: Date.now().toString(), name: title.trim(), done: false }])
     taskText('')
     Keyboard.dismiss()
   }
   async function edit(task: Task, kind: 'delete' | 'check' | 'remove' | number) {
-    if (busy || !allowSave.current) return
+    if (busy || locked.current || !allowSave.current) return
     working(true)
     try {
       let due: number | undefined, alarm: string | undefined
@@ -60,7 +117,9 @@ export function usePlanner(
         kind === 'delete'
           ? prev.filter((v) => v.id !== task.id)
           : prev.map((v) =>
-              v.id !== task.id ? v : { ...v, alarm, due, done: kind === 'check' ? !v.done : v.done },
+              v.id !== task.id
+                ? v
+                : { ...v, alarm, due, daily: false, done: kind === 'check' ? !v.done : v.done },
             ),
       )
       sheet('')
@@ -73,5 +132,5 @@ export function usePlanner(
       working(false)
     }
   }
-  return { newTask, taskText, select, chosen, busy, add, edit }
+  return { approvePlan, undoRun, newTask, taskText, select, chosen, busy, add, edit }
 }

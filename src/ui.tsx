@@ -316,7 +316,7 @@ export function Mascot({
       <LottieView
         ref={anim}
         key={who + '-' + motion + '-' + beat + '-' + frozen}
-        source={motions[5 * who + motion]}
+        source={motions[5 * who + (motion > 4 ? 2 : motion)]}
         autoPlay={!frozen}
         progress={frozen ? 0.27 : undefined}
         speed={who === 2 ? 0.85 : 1}

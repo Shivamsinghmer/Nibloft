@@ -5,6 +5,7 @@ import { File } from 'expo-file-system'
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, PanResponder, StyleSheet, View } from 'react-native'
+import { voiceFrame } from '../services/articulation'
 import { createStage } from '../three/stage'
 const assets = [
   require('../../assets/models/Zippy.glb'),
@@ -27,7 +28,7 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
   const actions = useRef(controls)
   actions.current = controls
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const anim = useRef({ still, motion, action: 0 }).current
+  const anim = useRef({ still, motion, action: 0, touched: 0, home: false }).current
   const frame = useRef(0)
   const alive = useRef(true)
   const active = useRef(true)
@@ -36,6 +37,7 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
     anim.motion = motion
     anim.action = beat || motion ? Date.now() : 0
     camera.dirty = true
+    if (!camera.dragging) anim.home = true
   }, [beat, motion, still, anim, camera])
   useEffect(() => {
     alive.current = true
@@ -69,6 +71,7 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
         clearTimeout(timer.current)
         x = camera.yaw
         y = camera.pitch
+        anim.home = false
         camera.dragging = true
         camera.speed = 0
         moved = false
@@ -89,7 +92,8 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
         if (!moved && !held) {
           if (actions.current) void Haptics.selectionAsync().catch(() => {})
           actions.current?.tap()
-          anim.action = Date.now()
+          anim.touched = anim.action = Date.now()
+          anim.home = true
         } else if (moved && !anim.still) {
           camera.speed = Math.max(-0.005, Math.min(0.005, g.vx * 0.002))
         }
@@ -109,13 +113,26 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
       if (!alive.current) return
       const draw = createStage(gl, bytes, who)
       let last = 0,
-        first = true
+        first = true,
+        voiced = false
       function loop() {
         if (!alive.current) return
         const now = Date.now()
         const dt = Math.min(75, now - last)
         if (active.current && (camera.dirty || (!anim.still && dt >= 32))) {
+          const voice = anim.still ? undefined : voiceFrame(who, now)
+          const activeVoice = !!voice && 'motion' in voice
+          if (activeVoice && !voiced && !camera.dragging) anim.home = true
+          voiced = activeVoice
           if (!camera.dragging && !anim.still) {
+            if (anim.home) {
+              camera.speed = 0
+              const delta = Math.atan2(Math.sin(camera.yaw), Math.cos(camera.yaw))
+              const ease = 1 - Math.exp(-dt / 114)
+              camera.yaw -= delta * ease
+              camera.pitch *= 1 - ease
+              if (Math.abs(delta) + Math.abs(camera.pitch) < 0.008) anim.home = false
+            }
             camera.yaw += camera.speed * dt
             camera.speed *= Math.exp(-dt / 190)
           }
@@ -128,6 +145,8 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
               camera.pitch,
               anim.still ? 0 : Math.min(1, (now - anim.action) / 870),
               anim.motion,
+              voice,
+              anim.still || activeVoice ? 1 : Math.min(1, (now - anim.touched) / 1100),
             )
             if (first) {
               setReady(true)

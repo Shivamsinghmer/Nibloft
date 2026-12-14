@@ -1,3 +1,4 @@
+import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
@@ -16,12 +17,44 @@ export function startCall(
   identity: Identity,
   state: (phase: CallPhase) => void,
   ended: (failed: boolean) => void,
+  onTurn: (text: string) => void,
 ) {
   const controller = new AbortController()
   const { signal } = controller
   let socket: WebSocket | undefined
   let subscription: { remove: () => void } | undefined
-  let speaking: ReturnType<typeof setTimeout> | undefined
+  let clock: ReturnType<typeof setInterval> | undefined
+  let timeline = callTimeline()
+  let polling = false,
+    lastVoice = 0,
+    speaking = false
+  const releaseFace = animateVoice(identity.who, (now) => timeline.read(now))
+  async function samplePlayback() {
+    if (polling || signal.aborted) return
+    polling = true
+    const current = timeline
+    try {
+      const playback = await output.getState()
+      if (signal.aborted || current !== timeline) return
+      const now = Date.now()
+      if (!Number.isFinite(playback.playedFrames)) return
+      timeline.sync(
+        playback.playedFrames,
+        playback.hasStartedPlaying && !playback.isBuffering && !playback.isPaused,
+        now,
+      )
+      if (timeline.read(now).open > 0.04) lastVoice = now
+      const audible = now - lastVoice < 285
+      if (audible !== speaking) {
+        speaking = audible
+        state(audible ? 'speaking' : 'listening')
+      }
+    } catch {
+      // A lost animation update must never stop audio playback.
+    } finally {
+      polling = false
+    }
+  }
   let voice = characterVoice(identity.who, 16000)
   let ready = false
   let opened = false
@@ -42,7 +75,8 @@ export function startCall(
     controller.abort()
     clearTimeout(timeout)
     clearTimeout(limit)
-    clearTimeout(speaking)
+    clearInterval(clock)
+    releaseFace()
     clearInterval(watchdog)
     subscription?.remove()
     try {
@@ -66,13 +100,13 @@ export function startCall(
     opened = true
     await input.setVoiceChatMode()
     if (signal.aborted) return
-    await output.initialize(16000)
-    if (signal.aborted) return
-    // Absorb brief bursts of audio while the UI thread is busy animating.
     await output.configureBuffering(4, 1, 4, 32)
+    if (signal.aborted) return
+    await output.initialize(16000)
     if (signal.aborted) return
     await output.startPlayback()
     if (signal.aborted) return
+    clock = setInterval(() => void samplePlayback(), 45)
     const ws = new WebSocket(info.url)
     socket = ws
     ws.onerror = () => finish(true)
@@ -100,8 +134,17 @@ export function startCall(
           case 'server.system.ping':
             send('system.pong', { event_id: msg.event_id })
             break
+          case 'server.event.transcription':
+            if (msg.role === 'user' && typeof msg.content === 'string') onTurn(msg.content)
+            break
+          case 'server.event.user_speech_start':
+            onTurn('')
+            break
           case 'server.event.user_interrupt':
-            clearTimeout(speaking)
+            lastVoice = 0
+            speaking = false
+            timeline = callTimeline()
+            onTurn('')
             voice = characterVoice(identity.who, 16000)
             output.interrupt().catch(() => finish(true))
             state('listening')
@@ -113,13 +156,9 @@ export function startCall(
             // Sarvam sends 8 kHz silence before negotiating 16 kHz PCM.
             if (msg.sample_rate !== 16000 || !msg.audio_base64) break
             const chunk = toByteArray(msg.audio_base64)
-            voice(new Int16Array(chunk.buffer))
+            const samples = voice(new Int16Array(chunk.buffer))
+            timeline.append(samples)
             output.playAudioChunk(fromByteArray(chunk)).catch(() => finish(true))
-            if (!/^A+=*$/.test(msg.audio_base64)) {
-              state('speaking')
-              clearTimeout(speaking)
-              speaking = setTimeout(() => state('listening'), 480)
-            }
           }
         }
       } catch {

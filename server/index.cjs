@@ -101,13 +101,24 @@ function server(
       )
         return end(400, {})
       const messages = buildMessages({ who, level, mode, language, history, text }, globalRoute)
+      if (mode === 'think' && input.draft === true) {
+        messages[0].content +=
+          ' The user has approved preparing work for a task list. Produce a useful artifact for this particular step now, in the selected language. Use earlier steps only for context. Write the actual short draft, example, practice questions or concrete checklist in under 100 words. If the task requires a physical or external action give preparation only. Never claim to have done anything externally, sent messages, or verified current facts. Do not request personal data. No preamble or follow-up question.'
+      }
       try {
         if (globalRoute) {
           const answer = await globalChat(international, request, messages, signal)
           return answer ? end(200, { reply: answer.slice(0, 3000) }) : end(502, {})
         }
-        const reply = await sarvam.chat(key, request, messages, signal)
-        return reply ? end(200, { reply }) : end(502, {})
+        const reply = await sarvam.chat(
+          key,
+          request,
+          messages,
+          signal,
+          mode === 'auto' ? input.localTime : undefined,
+          input.plan === true,
+        )
+        return reply ? end(200, typeof reply === 'string' ? { reply } : reply) : end(502, {})
       } catch {
         return end(502, {})
       }

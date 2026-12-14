@@ -1,5 +1,7 @@
+import { VoiceMeter } from './VoiceMeter'
 import React, { useEffect, useRef, useState } from 'react'
 import { Alert, AppState, ImageBackground, Keyboard, Modal, View } from 'react-native'
+import { intentOf, conversationMotion } from '../model'
 import { useSession } from '../hooks/useSession'
 import { microphoneReady } from '../services/microphone'
 import { canCall, startCall, type CallPhase } from '../services/call'
@@ -32,11 +34,12 @@ const labels = {
   ],
 }
 export function VoiceCall({ disabled }: { disabled: boolean }) {
-  const { name, who, level, language, stop, t, live, open } = useSession()
+  const { name, who, level, language, stop, t, live, open, match } = useSession()
   const code = language[0]
   const [call, info, connecting, listening, speaking, hangup] =
     labels[code === 'hi-IN' ? 'hi' : code === 'hinglish' ? 'mix' : 'en']
   const [phase, setPhase] = useState<CallPhase | null>(null)
+  const [expression, express] = useState(1)
   const [seconds, setSeconds] = useState(0)
   const active = useRef<null | (() => void)>(null)
   const mounted = useRef(false)
@@ -69,13 +72,22 @@ export function VoiceCall({ disabled }: { disabled: boolean }) {
     if (!mounted.current || AppState.currentState !== 'active') return
     if (!ready) return Alert.alert(t('Microphone access was declined. You can still type in Chat.'))
     setSeconds(0)
+    express(1)
     setPhase('connecting')
-    active.current = startCall({ who, level, language: code }, setPhase, (failed) => {
-      active.current = null
-      if (!mounted.current) return
-      setPhase(null)
-      if (failed) Alert.alert(t('Voice unavailable'))
-    })
+    active.current = startCall(
+      { who, level, language: code },
+      setPhase,
+      (failed) => {
+        active.current = null
+        if (!mounted.current) return
+        setPhase(null)
+        if (failed) Alert.alert(t('Voice unavailable'))
+      },
+      (text) => {
+        if (!mounted.current) return
+        express(text ? conversationMotion(intentOf(text, match), false, text) : 2)
+      },
+    )
   }
   if (!canCall) return null
   return (
@@ -138,9 +150,22 @@ export function VoiceCall({ disabled }: { disabled: boolean }) {
               model
               who={who}
               size={245}
-              motion={phase === 'speaking' ? 1 : 2}
+              motion={phase === 'speaking' || expression === 3 || expression === 6 ? expression : 2}
               beat={phase === 'speaking' ? 1 : 0}
             />
+            {running && (
+              <View
+                style={{
+                  position: 'absolute',
+                  bottom: 9,
+                  backgroundColor: '#211342D9',
+                  padding: 7,
+                  borderRadius: 18,
+                }}
+              >
+                <VoiceMeter who={who} />
+              </View>
+            )}
           </ImageBackground>
           <Txt font="Bold" color={purple} accessibilityLiveRegion="polite">
             {phase === 'connecting' ? connecting : phase === 'speaking' ? speaking : listening}

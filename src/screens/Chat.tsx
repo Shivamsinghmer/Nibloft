@@ -1,7 +1,16 @@
+import { AgentCard } from '../components/AgentCard'
+import { VoiceMeter } from '../components/VoiceMeter'
 import { VoiceInput } from '../components/VoiceInput'
 import { VoiceCall } from '../components/VoiceCall'
 import React, { useRef, useState } from 'react'
-import { ActivityIndicator, ImageBackground, ScrollView, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  ImageBackground,
+  useWindowDimensions,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type Message } from '../model'
 import {
@@ -48,12 +57,24 @@ export function Chat() {
     live,
     waiting,
     send,
+    planning,
+    planMode,
+    stopRun,
+    work,
+    stop,
+    busy,
   } = useSession()
   const [capturing, setCapturing] = useState(false)
+  const input = useRef<TextInput>(null)
   const log = useRef<ScrollView>(null)
   const pad = useSafeAreaInsets()
 
-  const motion = waiting || listening ? 2 : (messages.at(-1)?.motion ?? 0)
+  const { height } = useWindowDimensions()
+  const motion =
+    planning || work ? 5 : capturing || listening ? 2 : waiting ? 5 : (messages.at(-1)?.motion ?? 0)
+  const sceneHeight = typing
+    ? Math.max(64, Math.min(94, height * 0.114))
+    : Math.min(messages.length ? 156 : 182, height * 0.225)
   const opening: Message = { text: greeting, mine: false, scene: 2 }
   return (
     <View style={{ flex: 1 }}>
@@ -82,6 +103,21 @@ export function Chat() {
           )}
         <Round icon="more" label={t('Settings')} onPress={() => open('settings')} />
       </View>
+      <View style={s.wrap}>
+        <ImageBackground
+          source={rooms[who]}
+          style={{
+            height: sceneHeight,
+            overflow: 'hidden',
+            borderRadius: 24,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Mascot model who={who} size={sceneHeight * 1.055} motion={motion} beat={messages.length} />
+          <VoiceMeter who={who} stop={stop} />
+        </ImageBackground>
+      </View>
       <ScrollView
         ref={log}
         onLayout={() => {
@@ -92,68 +128,72 @@ export function Chat() {
         onContentSizeChange={() => log.current?.scrollToEnd({ animated: !reduce && !prefs.paused })}
         contentContainerStyle={[s.wrap, { gap: 12, paddingTop: 8, paddingBottom: 18, flexGrow: 1 }]}
       >
-        {!typing && messages.length <= 2 && (
-          <ImageBackground
-            source={rooms[who]}
-            style={{
-              height: messages.length ? 138 : 175,
-              justifyContent: 'center',
-              alignItems: 'center',
-              borderRadius: 26,
-              overflow: 'hidden',
-            }}
-          >
-            <Mascot
-              model
-              who={who}
-              size={messages.length ? 149 : 185}
-              motion={messages.length ? motion : 1}
-              beat={messages.length}
-            />
-          </ImageBackground>
-        )}
         {[opening, ...messages].map((m, i) => (
-          <Enter
-            key={i}
-            style={{
-              backgroundColor: m.mine ? purple : 'white',
-              borderColor: m.mine ? purple : line,
-              borderWidth: 1,
-              alignSelf: m.mine ? 'flex-end' : 'flex-start',
-              maxWidth: '92%',
-              borderRadius: 23,
-              borderBottomStartRadius: m.mine ? 23 : 6,
-              borderBottomEndRadius: m.mine ? 6 : 23,
-              paddingStart: 16,
-              paddingEnd: m.mine ? 16 : 9,
-              paddingVertical: 11,
-              flexDirection: 'row',
-              gap: 8,
-              alignItems: 'center',
-            }}
-          >
-            <Txt color={m.mine ? 'white' : ink} style={{ flexShrink: 1, lineHeight: 23 }}>
-              {m.text}
-            </Txt>
-            {!m.mine && (
-              <Round
-                icon="hear"
-                size={37}
-                label={t('Read aloud')}
-                onPress={() =>
-                  m.scene !== undefined
-                    ? speak(who, m.scene)
-                    : m.remote && live
-                      ? void speakReply(m.text)
-                      : say(m.text)
-                }
-              />
-            )}
-          </Enter>
+          <React.Fragment key={i}>
+            <Enter
+              style={{
+                backgroundColor: m.mine ? purple : 'white',
+                borderColor: m.mine ? purple : line,
+                borderWidth: 1,
+                alignSelf: m.mine ? 'flex-end' : 'flex-start',
+                maxWidth: '92%',
+                borderRadius: 23,
+                borderBottomStartRadius: m.mine ? 23 : 6,
+                borderBottomEndRadius: m.mine ? 6 : 23,
+                paddingStart: 16,
+                paddingEnd: m.mine ? 16 : 9,
+                paddingVertical: 11,
+                flexDirection: 'row',
+                gap: 8,
+                alignItems: 'center',
+              }}
+            >
+              <Txt color={m.mine ? 'white' : ink} style={{ flexShrink: 1, lineHeight: 23 }}>
+                {m.text}
+              </Txt>
+              {!m.mine && (
+                <Round
+                  icon="hear"
+                  size={37}
+                  label={t('Read aloud')}
+                  onPress={() =>
+                    m.scene !== undefined
+                      ? speak(who, m.scene, m.motion)
+                      : m.remote && live
+                        ? void speakReply(m.text, m.motion)
+                        : say(m.text, m.motion)
+                  }
+                />
+              )}
+            </Enter>
+            {m.action && <AgentCard action={m.action} />}
+          </React.Fragment>
         ))}
-        {waiting && <ActivityIndicator color={purple} />}
-        {!typing && !capturing && (
+        {waiting && (
+          <View style={[s.between, { backgroundColor: '#EDE7FF', borderRadius: 20, padding: 12 }]}>
+            <ActivityIndicator color={purple} />
+            <Txt size={14} style={{ flex: 1 }} color={purple} font="Bold">
+              {t(planning ? 'Plan my day' : 'Let’s think it through together.')}
+            </Txt>
+            <Round label={t('Stop')} onPress={stopRun} active icon="stop" size={36} />
+          </View>
+        )}
+        {!typing && !capturing && !waiting && !planning && (
           <View style={[s.chips, { marginTop: 9 }]}>
+            {level >= 5 && !listening && (
+              <Tap
+                style={[s.chip, { backgroundColor: purple }]}
+                onPress={() => {
+                  planMode(true)
+                  input.current?.focus()
+                }}
+              >
+                <Icon n="spark" size={17} color="white" />
+                <Txt font="Bold" style={{ marginStart: 6 }} size={14} color="white">
+                  {t('Plan my day')}
+                </Txt>
+              </Tap>
+            )}
             {[example(0), example(1), t('Just listen')].map((val, i) => (
               <Tap
                 key={i}
@@ -176,6 +216,23 @@ export function Chat() {
           </View>
         )}
       </ScrollView>
+      {planning && (
+        <View style={[s.wrap, s.between, { paddingTop: 5 }]}>
+          <Icon n="plan" color={purple} />
+          <Txt size={14} font="Bold" color={purple} style={{ flex: 1 }}>
+            {t('Plan my day')} · {live && provider === 'Sarvam' ? provider : t('Add a task') + ' 1 ; 2 ; 3'}
+          </Txt>
+          <Round
+            label={t('Cancel')}
+            icon="close"
+            size={33}
+            onPress={() => {
+              if (waiting) stopRun()
+              planMode(false)
+            }}
+          />
+        </View>
+      )}
       <View style={[s.wrap, s.between, { paddingVertical: 10, paddingHorizontal: 12, gap: 6 }]}>
         {!capturing && !typing && (
           <Round disabled={waiting} label={t('Pick a mood')} icon="smile" onPress={() => open('moods')} />
@@ -188,6 +245,7 @@ export function Chat() {
           <>
             {!capturing && (
               <TextInput
+                ref={input}
                 accessibilityLabel={t('Message')}
                 multiline
                 maxLength={700}
@@ -202,7 +260,11 @@ export function Chat() {
                   },
                 ]}
                 value={draft}
-                placeholder={t('Message') + ' ' + name + '…'}
+                placeholder={
+                  planning
+                    ? t(live && provider === 'Sarvam' ? 'What would help?' : 'Add a task') + '…'
+                    : t('Message') + ' ' + name + '…'
+                }
                 placeholderTextColor={sub}
                 onChangeText={write}
                 onFocus={() => log.current?.scrollToEnd({ animated: false })}
@@ -220,7 +282,7 @@ export function Chat() {
               <Tap
                 label={t('Send')}
                 onPress={() => send(draft)}
-                disabled={!draft.trim() || waiting}
+                disabled={!draft.trim() || waiting || busy}
                 style={[
                   s.tile,
                   { borderRadius: 23, backgroundColor: draft.trim() && !waiting ? purple : sub },

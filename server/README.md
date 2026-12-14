@@ -1,5 +1,9 @@
 # Nibloft phone preview
 
+## Agent requests
+
+Eligible Sarvam clients send device local time with normal chat to enable the [tool schemas](tools.cjs). A plan request can force a structured proposal. Listen mode and legacy requests remain text-only. The phone validates proposals again before showing a review card. An approved drafting request uses think mode and sends one title with up to five prior title and draft pairs. The server has no access to device notifications or local storage. [Read the walkthrough](../docs/agent-design.md).
+
 Nibloft uses [Sarvam 105B Conversations](https://docs.sarvam.ai/api/token-factory/chat-completions) for English, Hinglish and the Indian language choices. The same server key enables [Saaras v4 transcription](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) and [Bulbul v4 Flash speech](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/streaming-api/http-stream). A separate OpenAI key is optional for international languages.
 
 ## Hosted Android preview

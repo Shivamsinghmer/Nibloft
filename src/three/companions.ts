@@ -160,6 +160,7 @@ export function companion(who: number) {
       0.075,
       0.021,
     )
+    part('book')
     for (const d of [-1, 1]) {
       // Front book, with tapered pages and raised ink strokes.
       badge(
@@ -219,6 +220,7 @@ export function companion(who: number) {
       0.014,
       0.014,
     )
+    part('body')
     ball(0x078d98, [0, -0.25, -0.63], [0.61, 0.66, 0.25])
     ball(0x13beae, [0, -0.12, -0.77], [0.57, 0.39, 0.17])
     star(gold, [0, -0.27, -0.96], 0.14)
@@ -280,7 +282,7 @@ export function companion(who: number) {
 
   for (const d of [-1, 1]) {
     const arm = zippy ? 0.69 : 0.81
-    part(d === 1 ? 'hand' : 'body')
+    part(d === 1 ? 'hand' : 'left')
     const y = inky ? -0.256 : zippy ? -0.422 : -0.61
     const x = inky ? 1.052 : zippy ? 1.019 : 0.83
     const z = inky ? 0.46 : zippy ? 0.578 : 0.94
@@ -309,14 +311,21 @@ export function companion(who: number) {
     const iris = x * 0.94
     decal(depth, inky ? 0xffc548 : navy, [x, y, 0.009], 0.265 * s, 0.316 * s, 0.018)
     decal(depth, inky ? 0xffed9b : white, [x, y - 0.004, 0.029], 0.241 * s, 0.288 * s, 0.023)
+    part('pupils')
     decal(depth, inky ? 0xc656ba : 0x7660dc, [iris, y - 0.014, 0.054], 0.188 * s, 0.233 * s, 0.016)
     decal(depth, 0x241747, [iris, y + 0.002, 0.072], 0.179 * s, 0.21 * s, 0.031)
     decal(depth, 0x140c35, [iris, y + 0.023, 0.084], 0.159 * s, 0.175 * s, 0.023)
     decal(depth, white, [iris - 0.072 * s, y + 0.1 * s, 0.109], 0.063 * s, 0.069 * s, 0.01)
     decal(depth, 0xf1caff, [iris - 0.063 * s, y - 0.123 * s, 0.106], 0.023 * s, 0.025 * s, 0.007)
     star(white, [iris + 0.072 * s, y - 0.047 * s, depth(iris + 0.072 * s, y - 0.047 * s) + 0.113], 0.055 * s)
-    part('body')
-    if (!inky) {
+    part('brows')
+    if (inky) {
+      const brow = [-0.123, -0.06, 0, 0.06, 0.123].map((dx): Point => {
+        const yy = 0.433 - 2.55 * dx * dx - dx * d * 0.1
+        return [x + dx, yy, depth(x + dx, yy) + 0.022]
+      })
+      cord(0xb8a0ff, 0.022, ...brow)
+    } else {
       const xb = zippy ? -0.137 : x
       const brow = [-0.16, -0.08, 0, 0.08, 0.16].map((dx): Point => {
         const yy = y + 0.435 * s - 2.3 * dx * dx + dx * (zippy ? 0.16 : -0.1 * d)
@@ -325,29 +334,20 @@ export function companion(who: number) {
       cord(navy, 0.031, ...brow)
     }
   }
-  const y = zippy ? -0.286 : inky ? -0.254 : -0.22
-  const length = zippy ? 0.254 : inky ? 0.17 : 0.174
-  if (zippy || inky) {
-    // Crescent grin with a bright lower lip.
-    for (const [i, color] of [inky ? 0x130d36 : navy, coral].entries()) {
-      surface(color, 32, 8, (u, v) => {
-        const a = u * 2 - 1,
-          x = a * length * (i ? 0.58 : 1)
-        const b = 1 - a * a
-        const yy = i ? y - 0.055 + b * (0.043 - v * 0.092) : y + 0.079 - b * (0.043 + v * 0.181)
-        return [x, yy, depth(x, yy) + 0.022 + i * 0.018]
-      })
-    }
-  } else {
-    cord(
-      navy,
-      0.024,
-      ...[-1, -0.5, 0, 0.5, 1].map((t): Point => {
-        const x = t * length,
-          yy = y + 0.063 * t * t
-        return [x, yy, depth(x, yy) + 0.012]
-      }),
-    )
+  // Both lip surfaces share the same resting curve. The renderer can bend
+  // the corners independently from opening the jaw and rounding the lips.
+  const y = zippy ? -0.29 : inky ? -0.248 : -0.208
+  const half = zippy ? 0.24 : inky ? 0.19 : 0.176
+  for (const tongue of [false, true]) {
+    part(tongue ? 'tongue' : 'mouth')
+    surface(tongue ? 0xff7191 : inky ? 0x110928 : navy, 40, 10, (u, v) => {
+      const a = (2 * u - 1) * (tongue ? 0.69 : 1)
+      const radius = Math.sqrt(Math.max(0, 1 - a * a))
+      const h = tongue ? -0.58 + 0.26 * (2 * v - 1) * Math.sin(u * Math.PI) : 2 * v - 1
+      const x = a * half
+      const yy = y + 0.054 * a * a + 0.067 * radius * h
+      return [x, yy, depth(x, yy) + (tongue ? 0.06 : 0.044)]
+    })
   }
   return batches
 }

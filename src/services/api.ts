@@ -58,6 +58,41 @@ export async function agentSession(identity: Identity, signal: AbortSignal) {
     throw Error('agent')
   return { url: url as string, language: language as string }
 }
+export async function draftStep(identity: Identity, text: string, history: string[], signal: AbortSignal) {
+  const response = await post(
+    '/chat',
+    identity,
+    { text, mode: 'think', draft: true, provider: 'Sarvam', history: history.slice(-10) },
+    signal,
+  )
+  const { reply } = await response.json()
+  if (typeof reply !== 'string' || !reply.trim()) throw Error('draft')
+  return reply.trim().slice(0, 3000) as string
+}
+export async function agentReply(
+  identity: Identity,
+  text: string,
+  history: string[],
+  listen: boolean,
+  provider: Provider,
+  signal: AbortSignal,
+  localTime: string,
+  plan: boolean,
+): Promise<{ reply?: string; action?: unknown }> {
+  const response = await post(
+    '/chat',
+    identity,
+    {
+      text,
+      history: history.slice(-10),
+      mode: listen ? 'listen' : 'auto',
+      provider,
+      ...(listen ? {} : { localTime, plan }),
+    },
+    signal,
+  )
+  return response.json()
+}
 export async function ask(
   identity: Identity,
   text: string,
