@@ -17,6 +17,7 @@ const titles: Record<string, string> = {
   moods: 'How are you feeling?',
   reminder: 'Remind me',
   live: 'Live replies',
+  memory: 'My memory book',
 }
 const main = ['home', 'chat', 'day', 'play', 'study']
 const brand = require('./assets/app-icon.png')

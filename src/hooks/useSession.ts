@@ -26,10 +26,16 @@ export function useSessionState() {
   const { t } = language
   const playback = useSpeech(prefs, language)
   const { stop, speak } = playback
-  const chat = useChat(prefs, language, playback, () => {
-    sheet('')
-    route('chat')
-  })
+  const chat = useChat(
+    prefs,
+    language,
+    playback,
+    () => {
+      sheet('')
+      route('chat')
+    },
+    screen === 'chat',
+  )
   const { clearChat, connect, messages, draft } = chat
   const planner = usePlanner(tasks, setTasks, allowSave, language, sheet, () => go('day'))
   function update(delta: Partial<Preferences>) {

@@ -1,9 +1,12 @@
 // Local prototype server. Run with Node 22+ and optionally SARVAM_API_KEY or OPENAI_API_KEY.
+const sarvam = require('./sarvam.cjs')
 const http = require('node:http')
 const { world, globalChat, globalSpeak } = require('./international.cjs')
 const { buildMessages, replyLanguage } = require('./messages.cjs')
 const { attachVoice, speak } = require('./voice.cjs')
 function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, international = '') {
+  key = key?.trim()
+  international = international?.trim()
   const app = http.createServer(async (req, res) => {
     const host = '127.0.0.1:' + req.socket.localPort
     const end = (code, obj) => {
@@ -14,12 +17,27 @@ function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, interna
     res.setHeader('X-Frame-Options', 'DENY')
     if (req.headers.host !== host) return end(403, {})
     if (req.method === 'GET' && req.url === '/health')
-      return end(200, { regional: Boolean(key), international: Boolean(international) })
-    if ((!key && !international) || !['/chat', '/speak'].includes(req.url) || req.method !== 'POST')
-      return end(404, {})
-    if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
-      return end(403, {})
+      return end(200, {
+        service: 'nibloft',
+        regional: Boolean(key),
+        international: Boolean(international),
+        model: key ? sarvam.model : null,
+      })
+    const url = new URL('http://' + host)
+    const path = req.url.split('?')[0]
+    if (req.method !== 'POST' || !['/chat', '/speak', '/transcribe'].includes(path)) return end(404, {})
+    if (req.headers.origin !== 'http://' + host) return end(403, {})
+    const controller = new AbortController()
+    res.on('close', () => controller.abort())
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
     try {
+      if (path === '/transcribe') {
+        url.search = req.url.slice(path.length)
+        return await sarvam.transcribe(req, url, key, request, signal, end)
+      }
+      if (!key && !international) return end(404, {})
+      if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
+        return end(403, {})
       let raw = ''
       req.setEncoding('utf8')
       for await (const chunk of req) {
@@ -27,10 +45,9 @@ function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, interna
         if (raw.length > 28000) return end(413, {})
       }
       const input = JSON.parse(raw)
-      const controller = new AbortController()
-      res.on('close', () => controller.abort())
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
       const globalRoute = world(input.language) || !key
+      if (input.provider !== undefined && input.provider !== (globalRoute ? 'OpenAI' : 'Sarvam'))
+        return end(503, {})
       if (globalRoute && !international) return end(503, {})
       if (req.url === '/speak')
         return globalRoute
@@ -57,15 +74,8 @@ function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, interna
           const answer = await globalChat(international, request, messages, signal)
           return answer ? end(200, { reply: answer.slice(0, 3000) }) : end(502, {})
         }
-        const upstream = await request('https://api.sarvam.ai/v2/chat/completions', {
-          method: 'POST',
-          headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: 'sarvam-105b-conversations', messages, max_tokens: 280 }),
-          signal,
-        })
-        if (!upstream.ok) return end(502, {})
-        const reply = (await upstream.json()).choices[0].message.content.trim()
-        return reply ? end(200, { reply: reply.slice(0, 3000) }) : end(502, {})
+        const reply = await sarvam.chat(key, request, messages, signal)
+        return reply ? end(200, { reply }) : end(502, {})
       } catch {
         return end(502, {})
       }

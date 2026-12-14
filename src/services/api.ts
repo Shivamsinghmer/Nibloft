@@ -1,29 +1,67 @@
-export const api = (process.env.EXPO_PUBLIC_NIBLOFT_API || '').replace(/\/$/, '')
-export async function ask(
-  text: string,
-  history: string[],
-  who: number,
-  level: number,
-  language: string,
-  listen: boolean,
-  signal: AbortSignal,
-) {
-  if (!api || level < 5) throw Error('disabled')
-  const res = await fetch(api + '/chat', {
+export const api = (process.env.EXPO_PUBLIC_NIBLOFT_API || 'http://127.0.0.1:8295').replace(/\/$/, '')
+export type Provider = 'Sarvam' | 'OpenAI'
+export type Identity = { level: number; who: number; language: string }
+export function providerFor(international: boolean): Provider {
+  return international ? 'OpenAI' : 'Sarvam'
+}
+
+// Never send an earlier local conversation as part of the connection check.
+export async function checkProvider(provider: Provider, signal: AbortSignal) {
+  const res = await fetch(api + '/health', { signal })
+  if (!res.ok) throw Error('connection')
+  const health = await res.json()
+  if (health.service !== 'nibloft') throw Error('connection')
+  return provider === 'Sarvam' ? health.regional === true : health.international === true
+}
+
+async function post(path: string, identity: Identity, body: object, signal: AbortSignal) {
+  if (![5, 6, 7].includes(identity.level)) throw Error('disabled')
+  const response = await fetch(api + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: api },
-    body: JSON.stringify({
-      who,
-      level,
-      text,
-      history: history.slice(-10),
-      mode: listen ? 'listen' : 'auto',
-      language,
-    }),
+    headers: { Origin: api, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...identity, ...body }),
     signal,
   })
-  if (!res.ok) throw Error('response')
+  if (!response.ok) throw Error('response')
+  return response
+}
+export async function ask(
+  identity: Identity,
+  text: string,
+  history: string[],
+  listen: boolean,
+  provider: Provider,
+  signal: AbortSignal,
+) {
+  const res = await post(
+    '/chat',
+    identity,
+    { text, provider, history: history.slice(-10), mode: listen ? 'listen' : 'auto' },
+    signal,
+  )
   const data = await res.json()
   if (typeof data.reply !== 'string' || !data.reply.trim()) throw Error('reply')
-  return data.reply as string
+  return data.reply.trim() as string
+}
+export async function synthesize(identity: Identity, text: string, provider: Provider, signal: AbortSignal) {
+  const response = await post('/speak', identity, { text, provider }, signal)
+  if (!response.headers.get('content-type')?.startsWith('audio/pcm')) throw Error('audio')
+  return { pcm: await response.arrayBuffer(), rate: Number(response.headers.get('x-audio-rate')) }
+}
+export async function transcribe(identity: Identity, recording: ArrayBuffer, signal: AbortSignal) {
+  if (![5, 6, 7].includes(identity.level) || recording.byteLength > 1500000) throw Error('disabled')
+  const res = await fetch(
+    api + '/transcribe?level=' + identity.level + '&language=' + encodeURIComponent(identity.language),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'audio/mp4', Origin: api },
+      body: recording,
+      signal,
+    },
+  )
+  if (!res.ok) throw Error('transcribe')
+  const { transcript } = await res.json()
+  if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 700)
+    throw Error('transcript')
+  return transcript.trim() as string
 }

@@ -25,16 +25,16 @@ Try selecting a mood, using **Just listen**, then playing another companion’s 
 
 ## Features and limits
 
-- **Companions** have 15 animations, three mini-games and 324 prerecorded greeting and reply clips across 36 language choices. Other read-aloud lines use speech voices installed on the device.
+- **Companions** have 15 animations, three mini-games and 324 prerecorded greeting and reply clips across 36 language choices. Offline read-aloud lines use speech voices installed on the device.
 - **Chat** uses local examples and phrase matching by default. The two youngest stages have guided replies. Optional live text chat requires the [local API](server/README.md), a college or higher profile and adult confirmation.
 - **Study** has eight stages from early years through doctoral research, with grade-specific questions and project prompts. Translations and phrasing still need review by native speakers.
 - **Reminders** use device notifications. Permission is requested when scheduling one. Alerts omit task names. Delivery depends on Android or iOS notification settings and power management.
 
-The mobile client has no microphone recording or live voice calls. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
+The [Android USB preview](server/README.md) adds **Sarvam 105B Conversations**, editable Saaras voice transcripts and Bulbul spoken replies. Microphone input is opt-in and works one short recording at a time. Continuous calls are not supported. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
 
 ## Data on the device
 
-Preferences and tasks use local, unencrypted AsyncStorage. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. Keep private information out of messages.
+Preferences, tasks and optional Memory book notes use local, unencrypted AsyncStorage. Each adult-stage note is scoped to the selected stage, companion and language. You can copy a note into the composer for review or delete it. The app never includes it in chat automatically. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. An approved recording goes to Sarvam for transcription. The resulting draft stays on the device until you send it to chat. Keep private information out of messages and voice recordings.
 
 ## Code guide
 

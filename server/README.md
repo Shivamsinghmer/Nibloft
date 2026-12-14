@@ -1,24 +1,39 @@
-# Local companion API
+# Nibloft phone preview
 
-The Expo app starts in offline mode. This optional Node.js service adds live replies for adult profiles. It listens on the local computer at `127.0.0.1:8295`. It has no account system or production authentication. Keep it on loopback.
+Nibloft uses [Sarvam 105B Conversations](https://docs.sarvam.ai/api/token-factory/chat-completions) for English, Hinglish and the Indian language choices. The same server key enables [Saaras v4 transcription](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) and [Bulbul v4 Flash speech](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/streaming-api/http-stream). A separate OpenAI key is optional for international languages.
 
-## Run locally
+## Try it on Android
 
-1. From the repository root, run `npm ci --prefix server`.
-2. Set `SARVAM_API_KEY`, `OPENAI_API_KEY` or both in the server process environment. Sarvam handles supported regional choices. The international route uses OpenAI. The server can also run without keys for a health check.
-3. Run `npm run api` in that terminal. Open [the health endpoint](http://127.0.0.1:8295/health) to see which providers are configured.
-4. For an Android emulator or USB-connected development device, run `adb reverse tcp:8295 tcp:8295`. In the project root, create `.env.local` containing only `EXPO_PUBLIC_NIBLOFT_API=http://127.0.0.1:8295`. Restart the Expo development server in a separate terminal.
-5. Choose a college or higher stage, open Settings and select **Live replies**. Confirm adult status before sending messages.
+Use the v1.1.0 preview on your phone. The original v1.0.1 APK was built for offline use. The preview works offline until you choose to connect.
 
-Do not put provider keys in the app, in any `EXPO_PUBLIC_` variable or in Git. The development URL is for a local debug session. A standalone app would need a separately secured HTTPS service and a new build configured for that endpoint.
+1. On your computer, install Node.js 24 and Android Platform Tools. Open the repository root and run `npm ci --prefix server`.
+2. Copy [server/.env.example](.env.example) to `server/.env` if it does not exist. Put your own key after `SARVAM_API_KEY=` in that file. Keep it private. Never include provider credentials in `EXPO_PUBLIC_` variables or the mobile build.
+3. Connect your phone by USB, enable USB debugging and authorize your own computer. Run `adb devices` to confirm that one Android device is connected.
+4. From the repository root, run `npm run phone`. Keep the terminal and USB connection open. Restart the command after changing the key.
+5. Open the app, choose English, Hindi, Hinglish or another regional language and select a college, postgraduate or doctoral profile. In **Settings → Live replies**, check the provider name and confirm adult status. The app starts a fresh conversation.
+6. Send a short message. With sound on, the app requests a spoken version of the reply. The speaker button requests a replay. A speech error can fall back to a device voice.
+7. With an empty composer, tap the microphone. Confirm, record up to 30 seconds, tap Stop and then the arrow to send audio to Sarvam for transcription. Edit the transcript before sending it as a chat message. Cancel before upload to discard the clip. International voice input can use keyboard dictation.
+8. Choose **Return to offline replies** or exit the app to disconnect. Press Ctrl+C to stop the phone server. Disable USB debugging after testing if you no longer need it.
 
-## Routes
+The local server binds to `127.0.0.1:8295`. The phone helper uses `adb reverse` to reach it without exposing it on your Wi-Fi network. No mobile environment file is needed. The command exits if there is no key or forwarding fails. If another process already owns that port, stop that process or check `adb reverse --list` for an existing mapping.
 
-| Route         | Purpose                                                                      |
-| ------------- | ---------------------------------------------------------------------------- |
-| `GET /health` | Provider availability flags                                                  |
-| `POST /chat`  | Validate the request, compose companion instructions and return a text reply |
-| `POST /speak` | Stream provider speech audio for API development                             |
-| `WS /listen`  | Transcription transport for API development                                  |
+## Data flow and limits
 
-The native UI uses `/chat` only. Requests must use the local origin and JSON content type. Server tests exercise origin and stage checks, message limits, language routing and audio transport with mock services. Run them with `npm run test:api` from the repository root.
+- Local replies do not need the API. In a live session the app sends the current text, up to five earlier live exchanges, language, stage, companion and listening preference. A local-only safety response does not enter later live history.
+- Voice input sends the clip to the API for transcription only after confirmation. The transcript becomes a draft. Speech synthesis sends the assistant reply to the selected provider. Provider usage can consume credits.
+- The server does not log message bodies or save audio files. The app uses temporary device files for voice and attempts to remove them after use. Review the provider’s own data handling before entering sensitive information.
+- The health check reports configured providers. It does not validate keys, quotas or availability. Live mode stays off if the selected provider has no key. Switching profile, companion or language requires fresh consent.
+
+## API development
+
+Use `npm run api` without ADB to run the loopback service, then open [the health endpoint](http://127.0.0.1:8295/health). The test suite uses simulated providers. Run `npm run test:api` from the project root.
+
+| Route              | Purpose                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `GET /health`      | Availability flags and configured Sarvam model                                            |
+| `POST /chat`       | Validate the request, apply the companion and language instructions, and generate a reply |
+| `POST /speak`      | Stream the reply as mono 24 kHz PCM for native playback                                   |
+| `POST /transcribe` | Convert a short M4A voice message to an editable draft                                    |
+| `WS /listen`       | Streaming transcription adapter for development                                           |
+
+Only use this prototype with trusted devices. The application checks origin and profile settings but has no production user authentication. Keep the service on loopback. A public deployment requires authenticated HTTPS, consent controls, rate limits and separate security review. `EXPO_PUBLIC_NIBLOFT_API` is a build-time override for a compatible service URL.

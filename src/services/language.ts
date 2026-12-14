@@ -2,6 +2,7 @@ import { languages } from '../data/catalog'
 import labels from '../data/labels.json'
 import phrases from '../data/phrases.json'
 import play from '../data/play-copy.json'
+import { providerFor } from './api'
 import { names } from '../model'
 
 const intros = [
@@ -23,6 +24,7 @@ export function getLanguage(lang: number, who: number) {
     locale = lang === 3 ? 'hi-IN' : code,
     name = names[who]
   const example = (side: number, reply = false) => (samples ?? [])[4 * side + (reply ? 1 + who : 0)]
-  return { t, rtl, match, words, greeting, locale, name, example, language }
+  const provider = providerFor(language[5] === 'world')
+  return { t, rtl, match, words, greeting, locale, name, example, language, provider }
 }
 export type Language = ReturnType<typeof getLanguage>

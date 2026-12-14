@@ -17,7 +17,25 @@ export const initial: Preferences = {
   ready: false,
 }
 export type Task = { id: string; name: string; done: boolean; alarm?: string; due?: number }
-export type Message = { text: string; mine: boolean; scene?: number }
+export type Message = { text: string; mine: boolean; scene?: number; remote?: boolean; motion?: number }
+// Only completed turns from this opt-in session belong in provider context.
+// Local safety replies, unsent drafts, tasks and saved notes are excluded.
+export function recentChat(messages: Message[]) {
+  const history: string[] = []
+  for (let i = 0; i + 1 < messages.length; i += 2) {
+    const user = messages[i],
+      assistant = messages[i + 1]
+    if (user.mine && user.remote && !assistant.mine && assistant.remote)
+      history.push(user.text, assistant.text)
+  }
+  return history.slice(-10)
+}
+export function reaction(intent: string, quiet: boolean) {
+  if (intent === 'danger' || quiet) return 2
+  if (intent === 'happy') return 4
+  if (['tired', 'lonely', 'sad', 'worry', 'angry'].includes(intent)) return 3
+  return 1
+}
 export const names = ['Zippy', 'Folio', 'Inky']
 export const moods = [
   'Happy',

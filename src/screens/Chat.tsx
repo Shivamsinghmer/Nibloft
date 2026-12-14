@@ -1,4 +1,5 @@
-import React, { useRef } from 'react'
+import { VoiceInput } from '../components/VoiceInput'
+import React, { useRef, useState } from 'react'
 import { ActivityIndicator, ImageBackground, ScrollView, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type Message } from '../model'
@@ -35,6 +36,9 @@ export function Chat() {
     language,
     speak,
     say,
+    speakReply,
+    provider,
+    panel,
     messages,
     draft,
     write,
@@ -44,9 +48,11 @@ export function Chat() {
     waiting,
     send,
   } = useSession()
+  const [capturing, setCapturing] = useState(false)
   const log = useRef<ScrollView>(null)
   const pad = useSafeAreaInsets()
 
+  const motion = waiting || listening ? 2 : (messages.at(-1)?.motion ?? 0)
   const opening: Message = { text: greeting, mine: false, scene: 2 }
   return (
     <View style={{ flex: 1 }}>
@@ -56,14 +62,14 @@ export function Chat() {
         </Tap>
         <Tap onPress={() => open('buddy')} style={{ flex: 1 }}>
           <View style={[s.tile, { backgroundColor: tints[who] }]}>
-            <Mascot who={who} size={49} />
+            <Mascot who={who} size={49} motion={motion} beat={messages.length} />
           </View>
           <View style={{ flex: 1, marginStart: 11 }}>
             <Txt font="Round" size={23}>
               {name}
             </Txt>
             <Txt color={sub} numberOfLines={1} size={12}>
-              {t(live ? 'Live replies' : 'Offline replies')} · {language[1]}
+              {live ? provider : t('Offline replies')} · {language[1]}
             </Txt>
           </View>
         </Tap>
@@ -87,7 +93,12 @@ export function Chat() {
               overflow: 'hidden',
             }}
           >
-            <Mascot who={who} size={messages.length ? 159 : 204} motion={messages.length ? 3 : 1} />
+            <Mascot
+              who={who}
+              size={messages.length ? 159 : 204}
+              motion={messages.length ? motion : 1}
+              beat={messages.length}
+            />
           </ImageBackground>
         )}
         {[opening, ...messages].map((m, i) => (
@@ -118,13 +129,19 @@ export function Chat() {
                 icon="hear"
                 size={37}
                 label={t('Read aloud')}
-                onPress={() => (m.scene !== undefined ? speak(who, m.scene) : say(m.text))}
+                onPress={() =>
+                  m.scene !== undefined
+                    ? speak(who, m.scene)
+                    : m.remote && live
+                      ? void speakReply(m.text)
+                      : say(m.text)
+                }
               />
             )}
           </Enter>
         ))}
         {waiting && <ActivityIndicator color={purple} />}
-        {!typing && (
+        {!typing && !capturing && (
           <View style={[s.chips, { marginTop: 9 }]}>
             {[example(0), example(1), t('Just listen')].map((val, i) => (
               <Tap
@@ -156,33 +173,40 @@ export function Chat() {
           </Txt>
         ) : (
           <>
-            <TextInput
-              accessibilityLabel={t('Message')}
-              multiline
-              maxLength={700}
-              style={[
-                s.input,
-                {
-                  backgroundColor: 'white',
-                  borderRadius: 23,
-                  maxHeight: 115,
-                  borderColor: line,
-                  borderWidth: 1.3,
-                },
-              ]}
-              value={draft}
-              placeholder={t('Message') + ' ' + name + '…'}
-              placeholderTextColor={sub}
-              onChangeText={write}
-            />
-            <Tap
-              label={t('Send')}
-              onPress={() => send(draft)}
-              disabled={!draft.trim() || waiting}
-              style={[s.tile, { borderRadius: 23, backgroundColor: purple }]}
-            >
-              <Icon color="white" n="send" />
-            </Tap>
+            {!capturing && (
+              <TextInput
+                accessibilityLabel={t('Message')}
+                multiline
+                maxLength={700}
+                style={[
+                  s.input,
+                  {
+                    backgroundColor: 'white',
+                    borderRadius: 23,
+                    maxHeight: 115,
+                    borderColor: line,
+                    borderWidth: 1.3,
+                  },
+                ]}
+                value={draft}
+                placeholder={t('Message') + ' ' + name + '…'}
+                placeholderTextColor={sub}
+                onChangeText={write}
+                editable={!waiting}
+              />
+            )}
+            {live && provider === 'Sarvam' && !panel && !draft && !waiting ? (
+              <VoiceInput onBusy={setCapturing} key={language[0] + who} />
+            ) : (
+              <Tap
+                label={t('Send')}
+                onPress={() => send(draft)}
+                disabled={!draft.trim() || waiting}
+                style={[s.tile, { borderRadius: 23, backgroundColor: purple }]}
+              >
+                <Icon color="white" n="send" />
+              </Tap>
+            )}
           </>
         )}
       </View>

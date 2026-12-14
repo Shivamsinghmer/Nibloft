@@ -22,6 +22,6 @@ The EAS preview profile in [eas.json](../eas.json) is another way to generate an
 - Choose a stage and check guided and typed chat behavior.
 - Switch tabs and confirm that chat and study drafts stay available during the session.
 - Schedule an alert, background the app and check that the notification opens My day. Try completing another task before its reminder fires.
-- Restart the app. Verify that tasks and preferences remain while the conversation has cleared.
+- Restart the app. Verify that tasks, preferences and any saved Memory book note remain while the conversation has cleared.
 - Try a right-to-left language, large text, sound off and reduced motion.
 - Test live replies separately with a configured provider and an adult test profile.

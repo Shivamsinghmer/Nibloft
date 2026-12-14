@@ -2,7 +2,8 @@ import React from 'react'
 import { Alert } from 'react-native'
 import { BuddyList, MoodRow, Stages } from '../components/Choices'
 import { languages, study } from '../data/catalog'
-import { api } from '../services/api'
+import { LiveConnection } from '../components/LiveConnection'
+import { Memory } from '../components/Memory'
 import { Action, Mascot, Row, Txt, purple, sub } from '../ui'
 
 import { useSession } from '../hooks/useSession'
@@ -16,11 +17,11 @@ export function Settings() {
     who,
     update,
     open,
-    go,
     changeProfile,
     t,
     name,
     language,
+    provider,
     messages,
     live,
     connect,
@@ -80,24 +81,10 @@ export function Settings() {
           </>
         )
       )
+    case 'memory':
+      return level >= 5 ? <Memory /> : null
     case 'live':
-      return (
-        <>
-          <Txt color={sub}>
-            {t(
-              'Live chat is for adults. Your messages and recent conversation will be sent to the AI provider. Do not include personal details.',
-            )}
-          </Txt>
-          <Action
-            text={t('I’m 18 or older. Enable live chat')}
-            onPress={() => {
-              clearChat()
-              connect(true)
-              go('chat')
-            }}
-          />
-        </>
-      )
+      return level >= 5 ? <LiveConnection /> : null
     case 'settings':
       return (
         <>
@@ -141,10 +128,19 @@ export function Settings() {
               </Txt>
             }
           />
-          {level >= 5 && !!api && (
+          {level >= 5 && (
+            <Row
+              icon="book"
+              title={t('My memory book')}
+              subtext={t('Remember on this device')}
+              onPress={() => open('memory')}
+            />
+          )}
+          {level >= 5 && (
             <Row
               title={t(live ? 'Return to offline replies' : 'Live replies')}
               icon="cloud"
+              subtext={provider}
               onPress={() => {
                 if (live) {
                   clearChat()
