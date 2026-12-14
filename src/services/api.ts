@@ -1,4 +1,19 @@
-export const api = (process.env.EXPO_PUBLIC_NIBLOFT_API || 'http://127.0.0.1:8295').replace(/\/$/, '')
+export const api = (
+  process.env.EXPO_PUBLIC_NIBLOFT_API ||
+  (typeof __DEV__ !== 'undefined' && __DEV__
+    ? 'http://127.0.0.1:8295'
+    : 'https://nibloft-api-production.up.railway.app')
+).replace(/\/$/, '')
+export const hosted = api.startsWith('https://')
+let credential = ''
+export function setAccessCode(code: string) {
+  credential = code
+}
+function headers(code = credential): Record<string, string> {
+  if (!hosted) return { Origin: api }
+  if (!code) throw Error('access')
+  return { Authorization: 'Bearer ' + code }
+}
 export type Provider = 'Sarvam' | 'OpenAI'
 export type Identity = { level: number; who: number; language: string }
 export function providerFor(international: boolean): Provider {
@@ -6,8 +21,9 @@ export function providerFor(international: boolean): Provider {
 }
 
 // Never send an earlier local conversation as part of the connection check.
-export async function checkProvider(provider: Provider, signal: AbortSignal) {
-  const res = await fetch(api + '/health', { signal })
+export async function checkProvider(provider: Provider, signal: AbortSignal, code?: string) {
+  const res = await fetch(api + '/health', { signal, headers: headers(code) })
+  if (res.status === 401) throw Error('access')
   if (!res.ok) throw Error('connection')
   const health = await res.json()
   if (health.service !== 'nibloft') throw Error('connection')
@@ -18,7 +34,7 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
   if (![5, 6, 7].includes(identity.level)) throw Error('disabled')
   const response = await fetch(api + path, {
     method: 'POST',
-    headers: { Origin: api, 'Content-Type': 'application/json' },
+    headers: { ...headers(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...identity, ...body }),
     signal,
   })
@@ -26,7 +42,7 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
   return response
 }
 export async function agentAvailable(who: number, signal: AbortSignal) {
-  const response = await fetch(api + '/health', { signal })
+  const response = await fetch(api + '/health', { signal, headers: headers() })
   if (!response.ok) return false
   const health = await response.json()
   return health.service === 'nibloft' && health.agents?.[who] === true
@@ -71,7 +87,7 @@ export async function transcribe(identity: Identity, recording: ArrayBuffer, sig
     api + '/transcribe?level=' + identity.level + '&language=' + encodeURIComponent(identity.language),
     {
       method: 'POST',
-      headers: { 'Content-Type': 'audio/mp4', Origin: api },
+      headers: { 'Content-Type': 'audio/mp4', ...headers() },
       body: recording,
       signal,
     },

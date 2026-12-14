@@ -1,4 +1,4 @@
-// Local prototype server. Run with Node 22+ and optionally SARVAM_API_KEY or OPENAI_API_KEY.
+const { timingSafeEqual } = require('node:crypto')
 const sarvam = require('./sarvam.cjs')
 const { agentConfig, createSession } = require('./agents.cjs')
 const http = require('node:http')
@@ -12,7 +12,13 @@ function server(
   international = '',
   speechToTextKey = '',
   agents = [],
+  accessToken = null,
 ) {
+  const hosted = accessToken !== null
+  if (hosted && !/^[a-zA-Z0-9_-]{32,128}$/.test(accessToken)) throw Error('Set a strong NIBLOFT_ACCESS_TOKEN')
+  const expected = hosted ? Buffer.from('Bearer ' + accessToken) : null
+  let active = 0
+  const recent = []
   key = key?.trim()
   // Existing single-key installations can continue to use one Sarvam subscription.
   const transcriptionKey = speechToTextKey?.trim() || key
@@ -20,12 +26,24 @@ function server(
   const app = http.createServer(async (req, res) => {
     const host = '127.0.0.1:' + req.socket.localPort
     const end = (code, obj) => {
+      if (res.destroyed || res.headersSent) return
       res.writeHead(code, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(obj))
     }
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Frame-Options', 'DENY')
-    if (req.headers.host !== host) return end(403, {})
+    if (!hosted && req.headers.host !== host) return end(403, {})
+    if (hosted) {
+      if (req.method === 'GET' && req.url === '/ready') return end(200, { service: 'nibloft' })
+      const auth = Buffer.from(req.headers.authorization || '')
+      if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return end(401, {})
+      const now = Date.now()
+      while (recent.length && recent[0] <= now - 60000) recent.shift()
+      if (recent.length >= 60 || active >= 5) return end(429, {})
+      recent.push(now)
+      active++
+      res.once('close', () => active--)
+    }
     if (req.method === 'GET' && req.url === '/health')
       return end(200, {
         service: 'nibloft',
@@ -38,7 +56,7 @@ function server(
     const path = req.url.split('?')[0]
     if (req.method !== 'POST' || !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
       return end(404, {})
-    if (req.headers.origin !== 'http://' + host) return end(403, {})
+    if (!hosted && req.headers.origin !== 'http://' + host) return end(403, {})
     const controller = new AbortController()
     res.on('close', () => controller.abort())
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
@@ -54,9 +72,10 @@ function server(
       req.setEncoding('utf8')
       for await (const chunk of req) {
         raw += chunk
-        if (raw.length > 28000) return end(413, {})
+        if (raw.length > 66000) return end(413, {})
       }
       const input = JSON.parse(raw)
+      if (!input || typeof input !== 'object' || Array.isArray(input)) return end(400, {})
       if (path === '/agent-session') return await createSession(agents, input, request, signal, end)
       const globalRoute = world(input.language) || !key
       if (input.provider !== undefined && input.provider !== (globalRoute ? 'OpenAI' : 'Sarvam'))
@@ -97,7 +116,7 @@ function server(
     }
   })
 
-  attachVoice(app, transcriptionKey, dial, international)
+  if (!hosted) attachVoice(app, transcriptionKey, dial, international)
   return app
 }
 module.exports = server
@@ -109,12 +128,12 @@ function fromEnvironment(env = process.env, request = fetch, dial) {
     env.OPENAI_API_KEY,
     env.SARVAM_STT_API_KEY,
     agentConfig(env),
+    env.NIBLOFT_HOSTED === '1' ? env.NIBLOFT_ACCESS_TOKEN?.trim() || '' : null,
   )
 }
 module.exports.fromEnvironment = fromEnvironment
 if (require.main === module) {
   const port = Number(process.env.PORT || 8295)
-  fromEnvironment().listen(port, '127.0.0.1', () =>
-    console.log('Nibloft local API listening on http://127.0.0.1:' + port),
-  )
+  const bind = process.env.NIBLOFT_HOSTED === '1' ? '0.0.0.0' : '127.0.0.1'
+  fromEnvironment().listen(port, bind, () => console.log('Nibloft listening on port ' + port))
 }

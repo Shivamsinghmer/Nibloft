@@ -2,9 +2,21 @@
 
 Nibloft uses [Sarvam 105B Conversations](https://docs.sarvam.ai/api/token-factory/chat-completions) for English, Hinglish and the Indian language choices. The same server key enables [Saaras v4 transcription](https://docs.sarvam.ai/api-reference/speech-to-text/transcribe) and [Bulbul v4 Flash speech](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/streaming-api/http-stream). A separate OpenAI key is optional for international languages.
 
-## Try it on Android
+## Hosted Android preview
 
-Use the v1.2.0 preview for live calls. The v1.1.0 preview supports text and recorded messages. Both work offline until you choose to connect.
+Version 1.3.0 uses an HTTPS backend over Wi-Fi or mobile data. The signed APK works offline without a code. For a college or higher profile, tap **Chat → microphone** or **Settings → Live replies**. Enter the private preview code once and confirm adult eligibility to connect. The app stores the verified code using Expo SecureStore. Each new app session starts offline. The code does not replace microphone permission or call consent. Never paste a provider key in the app.
+
+The microphone adds an editable transcript to the draft. **Call** is available in a native Android build for English, Hindi and Hinglish. In offline mode either control opens Live replies. After connecting, tap it again. The app applies separate pitch and tone settings to the three mascots on the device. Live audio processing affects the companion's output only.
+
+### Host your own preview
+
+1. Deploy the root Dockerfile using a private build context consisting of the Dockerfile, .dockerignore, server package files and CJS sources, and src/data/languages.json. Keep all environment files outside the upload.
+2. In the host's secret settings configure the Sarvam variables described below and a random `NIBLOFT_ACCESS_TOKEN` (generate with `openssl rand -hex 16`). The Docker image sets `NIBLOFT_HOSTED=1`. Route HTTPS to `PORT` and check `GET /ready`. The authenticated health check and all paid routes require the access code as a bearer token. The local transcription socket is disabled.
+3. Set `EXPO_PUBLIC_NIBLOFT_API` to your HTTPS origin at build time. Keep all credentials server-side. Only share the preview code privately with testers. Rotate the server token to revoke access. A single shared code and per-process limit of 60 requests per minute and five concurrent requests are for private testing. Before a wider rollout, add per-user authentication, quotas and revocation.
+
+## Local USB development
+
+Use a development build or the v1.2.0 preview for local live calls. The v1.1.0 preview supports text and recorded messages. Both work offline until you choose to connect.
 
 1. On your computer, install Node.js 24 and Android Platform Tools. Open the repository root and run `npm ci --prefix server`.
 2. Copy [server/.env.example](.env.example) to `server/.env` if it does not exist. Set `SARVAM_API_KEY` for chat and spoken replies. To use a separate key for audio transcription, set `SARVAM_STT_API_KEY` as well. If left empty, both transcription routes use the main key. Never include provider credentials in `EXPO_PUBLIC_` variables or the mobile build.

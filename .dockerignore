@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!server/
+server/*
+!server/package*.json
+!server/*.cjs
+!src/
+src/*
+!src/data/
+src/data/*
+!src/data/languages.json
+

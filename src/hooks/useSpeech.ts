@@ -6,6 +6,7 @@ import { Alert, AppState } from 'react-native'
 import { clips } from '../assets'
 import { voiceIndex, type Preferences } from '../model'
 import { synthesize } from '../services/api'
+import { characterReply } from '../services/characterVoice'
 import { toWave } from '../services/wave'
 import type { Language } from '../services/language'
 
@@ -50,7 +51,7 @@ export function useSpeech({ who, lang, level }: Preferences, { locale, t, provid
     Speech.speak(text, {
       language: locale,
       rate: [1.05, 0.93, 0.88][who],
-      pitch: [1.24, 1.01, 1.13][who],
+      pitch: [1.45, 1.21, 1.32][who],
       onError: () => Alert.alert(t('Voice unavailable')),
     })
   }
@@ -58,6 +59,8 @@ export function useSpeech({ who, lang, level }: Preferences, { locale, t, provid
     stop()
     try {
       player.replace(clips[voiceIndex(i, lang, scene)])
+      player.shouldCorrectPitch = false
+      player.setPlaybackRate([1.18, 1.08, 1.12][i])
       player.play()
     } catch {
       Alert.alert(t('Voice unavailable'))
@@ -80,8 +83,9 @@ export function useSpeech({ who, lang, level }: Preferences, { locale, t, provid
       const file = new File(Paths.cache, 'nibloft-' + Date.now() + '.wav')
       cached.current = file
       file.create()
-      file.write(toWave(pcm, rate))
+      file.write(toWave(characterReply(pcm, rate, who), rate))
       player.replace({ uri: file.uri })
+      player.setPlaybackRate(1)
       player.play()
     } catch {
       if (request.current === job) say(text)

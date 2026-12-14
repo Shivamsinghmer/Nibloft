@@ -1,7 +1,7 @@
 import { RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio'
 import { File } from 'expo-file-system'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, Keyboard, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { transcribe } from '../services/api'
 import { microphoneReady } from '../services/microphone'
@@ -20,7 +20,7 @@ function erase(uri: string | null) {
 
 // Capture one short turn. Nothing is uploaded until the user confirms sending the clip.
 // The returned transcript is editable and is never submitted to chat automatically.
-export function VoiceInput({ onBusy }: { onBusy: (v: boolean) => void }) {
+export function VoiceInput({ disabled, onBusy }: { disabled: boolean; onBusy: (v: boolean) => void }) {
   const { who, level, language, t, write, stop } = useSession()
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, bitRate: 64000 })
   const [phase, setPhase] = useState<'ready' | 'preparing' | 'recording' | 'review' | 'sending'>('ready')
@@ -89,6 +89,7 @@ export function VoiceInput({ onBusy }: { onBusy: (v: boolean) => void }) {
   }
   async function start() {
     if (active.current || !mounted.current || requesting.current) return
+    Keyboard.dismiss()
     requesting.current = true
     const ready = await microphoneReady().catch(() => false)
     requesting.current = false
@@ -143,7 +144,8 @@ export function VoiceInput({ onBusy }: { onBusy: (v: boolean) => void }) {
         new Uint8Array(clip).buffer,
         job.signal,
       )
-      if (active.current === job && !job.signal.aborted) write(text)
+      if (active.current === job && !job.signal.aborted)
+        write((current) => [current.trimEnd(), text].filter(Boolean).join(' ').slice(0, 700))
     } catch {
       if (active.current === job) Alert.alert(t('Unable to transcribe. Check the connection or try again.'))
     } finally {
@@ -155,6 +157,8 @@ export function VoiceInput({ onBusy }: { onBusy: (v: boolean) => void }) {
     return (
       <Round
         icon="mic"
+        active
+        disabled={disabled}
         label={t('Start voice')}
         onPress={() =>
           Alert.alert(

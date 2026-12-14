@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Alert, AppState, ImageBackground, Keyboard, Modal, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
-import { agentAvailable } from '../services/api'
 import { microphoneReady } from '../services/microphone'
 import { canCall, startCall, type CallPhase } from '../services/call'
 import { Icon, Mascot, Tap, Txt, purple, rooms, sub } from '../ui'
@@ -32,12 +31,11 @@ const labels = {
     'Call band karein',
   ],
 }
-export function VoiceCall() {
-  const { name, who, level, language, stop, t } = useSession()
+export function VoiceCall({ disabled }: { disabled: boolean }) {
+  const { name, who, level, language, stop, t, live, open } = useSession()
   const code = language[0]
   const [call, info, connecting, listening, speaking, hangup] =
     labels[code === 'hi-IN' ? 'hi' : code === 'hinglish' ? 'mix' : 'en']
-  const [available, setAvailable] = useState(false)
   const [phase, setPhase] = useState<CallPhase | null>(null)
   const [seconds, setSeconds] = useState(0)
   const active = useRef<null | (() => void)>(null)
@@ -46,18 +44,11 @@ export function VoiceCall() {
   useEffect(() => {
     if (!canCall) return
     mounted.current = true
-    const controller = new AbortController()
-    void agentAvailable(who, controller.signal)
-      .then((ok) => {
-        if (!controller.signal.aborted) setAvailable(ok)
-      })
-      .catch(() => {})
     const watcher = AppState.addEventListener('change', (value) => {
       if (value === 'background') active.current?.()
     })
     return () => {
       mounted.current = false
-      controller.abort()
       watcher.remove()
       active.current?.()
     }
@@ -86,16 +77,19 @@ export function VoiceCall() {
       if (failed) Alert.alert(t('Voice unavailable'))
     })
   }
-  if (!available) return null
+  if (!canCall) return null
   return (
     <>
       <Tap
+        disabled={disabled}
         label={call + ' · ' + name}
         onPress={() =>
-          Alert.alert(name + ' · Sarvam', info, [
-            { text: t('Cancel'), style: 'cancel' },
-            { text: call, onPress: begin },
-          ])
+          !live
+            ? open('live')
+            : Alert.alert(name + ' · Sarvam', info, [
+                { text: t('Cancel'), style: 'cancel' },
+                { text: call, onPress: begin },
+              ])
         }
         style={{
           backgroundColor: '#ECE6FF',

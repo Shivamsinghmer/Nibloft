@@ -26,11 +26,11 @@ Try selecting a mood, using **Just listen**, then playing another companion’s 
 ## Features and limits
 
 - **Companions** have 15 animations, three mini-games and 324 prerecorded greeting and reply clips across 36 language choices. Offline read-aloud lines use speech voices installed on the device.
-- **Chat** uses local examples and phrase matching by default. The two youngest stages have guided replies. Optional live text chat requires the [local API](server/README.md), a college or higher profile and adult confirmation.
+- **Chat** uses local examples and phrase matching by default. The two youngest stages have guided replies. Optional live text chat requires a [hosted or local API](server/README.md), a college or higher profile and adult confirmation.
 - **Study** has eight stages from early years through doctoral research, with grade-specific questions and project prompts. Translations and phrasing still need review by native speakers.
 - **Reminders** use device notifications. Permission is requested when scheduling one. Alerts omit task names. Delivery depends on Android or iOS notification settings and power management.
 
-The [Android USB preview](server/README.md) adds **Sarvam 105B Conversations**, editable Saaras voice transcripts and Bulbul spoken replies. The microphone button records a short message for review. **Call** connects to a dedicated Sarvam agent for the current mascot and streams live audio without transcript review. This option requires a native Android build, separate agent configuration and fresh consent. Sarvam may retain audio and transcripts. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
+The [Android preview](server/README.md) works over Wi-Fi or mobile data with a private access code. The code is saved in secure storage after the first successful connection. The app starts offline and asks before connecting. The preview adds **Sarvam 105B Conversations**, editable Saaras voice transcripts and Bulbul spoken replies. The microphone button records a short message for review. **Call** connects to a dedicated Sarvam agent for the current mascot and streams live audio without transcript review. This option requires a native Android build, separate agent configuration and fresh consent. Sarvam may retain audio and transcripts. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
 
 ## Data on the device
 

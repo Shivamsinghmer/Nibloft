@@ -5,7 +5,6 @@ import {
   Animated,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -183,6 +182,7 @@ export function Round({
   icon,
   onPress,
   label,
+  disabled = false,
   glass = false,
   active = false,
   size = 44,
@@ -190,6 +190,7 @@ export function Round({
   icon: string
   onPress: () => void
   label: string
+  disabled?: boolean
   glass?: boolean
   active?: boolean
   size?: number
@@ -197,6 +198,7 @@ export function Round({
   return (
     <Tap
       onPress={onPress}
+      disabled={disabled}
       label={label}
       style={{
         width: size,
@@ -394,7 +396,7 @@ export function Sheet({
           justifyContent: 'flex-end',
           direction: rtl ? 'rtl' : 'ltr',
         }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <Pressable accessibilityLabel={t('Close')} onPress={onClose} style={StyleSheet.absoluteFill} />
         <Enter

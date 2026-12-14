@@ -1,3 +1,5 @@
+import { fromByteArray, toByteArray } from 'base64-js'
+import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
 import { agentSession, type Identity } from './api'
 
@@ -20,6 +22,7 @@ export function startCall(
   let socket: WebSocket | undefined
   let subscription: { remove: () => void } | undefined
   let speaking: ReturnType<typeof setTimeout> | undefined
+  let voice = characterVoice(identity.who, 16000)
   let ready = false
   let opened = false
   let lastAudio = Date.now()
@@ -99,21 +102,25 @@ export function startCall(
             break
           case 'server.event.user_interrupt':
             clearTimeout(speaking)
+            voice = characterVoice(identity.who, 16000)
             output.interrupt().catch(() => finish(true))
             state('listening')
             break
           case 'server.action.interaction_end':
             finish()
             break
-          case 'server.media.audio_chunk':
+          case 'server.media.audio_chunk': {
             // Sarvam sends 8 kHz silence before negotiating 16 kHz PCM.
             if (msg.sample_rate !== 16000 || !msg.audio_base64) break
-            output.playAudioChunk(msg.audio_base64).catch(() => finish(true))
+            const chunk = toByteArray(msg.audio_base64)
+            voice(new Int16Array(chunk.buffer))
+            output.playAudioChunk(fromByteArray(chunk)).catch(() => finish(true))
             if (!/^A+=*$/.test(msg.audio_base64)) {
               state('speaking')
               clearTimeout(speaking)
               speaking = setTimeout(() => state('listening'), 480)
             }
+          }
         }
       } catch {
         finish(true)

@@ -74,19 +74,19 @@ export function Chat() {
             </Txt>
           </View>
         </Tap>
-        {live &&
+        {level >= 5 &&
           provider === 'Sarvam' &&
-          level >= 5 &&
           !panel &&
-          !waiting &&
-          !capturing &&
           ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
-            <VoiceCall key={who + language[0]} />
+            <VoiceCall disabled={waiting || capturing} key={who + language[0]} />
           )}
         <Round icon="more" label={t('Settings')} onPress={() => open('settings')} />
       </View>
       <ScrollView
         ref={log}
+        onLayout={() => {
+          if (typing) log.current?.scrollToEnd({ animated: false })
+        }}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => log.current?.scrollToEnd({ animated: !reduce && !prefs.paused })}
@@ -175,8 +175,10 @@ export function Chat() {
           </View>
         )}
       </ScrollView>
-      <View style={[s.wrap, s.between, { paddingVertical: 11 }]}>
-        <Round label={t('Pick a mood')} icon="smile" onPress={() => open('moods')} />
+      <View style={[s.wrap, s.between, { paddingVertical: 10, paddingHorizontal: 12, gap: 6 }]}>
+        {!capturing && !typing && (
+          <Round disabled={waiting} label={t('Pick a mood')} icon="smile" onPress={() => open('moods')} />
+        )}
         {level < 2 ? (
           <Txt size={14} color={sub} style={{ flex: 1 }}>
             {t('Choose a reply with your grown-up.')}
@@ -202,17 +204,26 @@ export function Chat() {
                 placeholder={t('Message') + ' ' + name + '…'}
                 placeholderTextColor={sub}
                 onChangeText={write}
-                editable={!waiting}
+                onFocus={() => log.current?.scrollToEnd({ animated: false })}
               />
             )}
-            {live && provider === 'Sarvam' && !panel && !draft && !waiting ? (
-              <VoiceInput onBusy={setCapturing} key={language[0] + who} />
-            ) : (
+            {level >= 5 &&
+              provider === 'Sarvam' &&
+              !panel &&
+              (live ? (
+                <VoiceInput disabled={waiting} onBusy={setCapturing} key={language[0] + who} />
+              ) : (
+                <Round icon="mic" active label={t('Start voice')} onPress={() => open('live')} />
+              ))}
+            {!capturing && (
               <Tap
                 label={t('Send')}
                 onPress={() => send(draft)}
                 disabled={!draft.trim() || waiting}
-                style={[s.tile, { borderRadius: 23, backgroundColor: purple }]}
+                style={[
+                  s.tile,
+                  { borderRadius: 23, backgroundColor: draft.trim() && !waiting ? purple : sub },
+                ]}
               >
                 <Icon color="white" n="send" />
               </Tap>

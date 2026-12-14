@@ -35,7 +35,8 @@ export function useChat(
     const text = value.trim()
     if (!text || waiting || job.current) return
     stop()
-    write('')
+    const fromDraft = value === draft
+    if (fromDraft) write('')
     showChat()
     const intent = intentOf(text, match)
     const mine: Message = { text, mine: true }
@@ -46,7 +47,7 @@ export function useChat(
       mine.remote = true
       const controller = new AbortController()
       job.current = controller
-      const timer = setTimeout(() => controller.abort(), 25000)
+      const timer = setTimeout(() => controller.abort(), 35000)
       setMessages([...messages, mine])
       wait(true)
       try {
@@ -63,7 +64,7 @@ export function useChat(
       } catch {
         if (job.current !== controller) return
         setMessages(messages)
-        write(text)
+        if (fromDraft) write((current) => current || text)
         Alert.alert(t('Couldn’t connect. Try again.'))
         return
       } finally {

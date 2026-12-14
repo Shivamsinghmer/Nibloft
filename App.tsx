@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import React from 'react'
-import { Image, KeyboardAvoidingView, Platform, View } from 'react-native'
+import { Image, KeyboardAvoidingView, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Dock } from './src/components/Navigation'
 import { Enter, Sheet, Theme, paper } from './src/ui'
@@ -49,7 +49,7 @@ function Mobile() {
         <StatusBar style={dark ? 'dark' : 'light'} />
         <KeyboardAvoidingView
           style={{ flex: 1, backgroundColor: paper, direction: rtl ? 'rtl' : 'ltr' }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
         >
           <Enter key={screen + '-' + prefs.ready} style={{ flex: 1 }}>
             <Router />
