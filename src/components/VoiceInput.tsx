@@ -1,14 +1,10 @@
-import {
-  RecordingPresets,
-  requestRecordingPermissionsAsync,
-  setAudioModeAsync,
-  useAudioRecorder,
-} from 'expo-audio'
+import { RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio'
 import { File } from 'expo-file-system'
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { transcribe } from '../services/api'
+import { microphoneReady } from '../services/microphone'
 import { Round, Txt, purple } from '../ui'
 
 function erase(uri: string | null) {
@@ -34,6 +30,7 @@ export function VoiceInput({ onBusy }: { onBusy: (v: boolean) => void }) {
   const [seconds, setSeconds] = useState(0)
   const active = useRef<AbortController | null>(null)
   const recording = useRef(false)
+  const requesting = useRef(false)
   const captured = useRef<string | null>(null)
   const mounted = useRef(true)
   const interval = useRef<ReturnType<typeof setInterval> | undefined>(undefined)
@@ -91,19 +88,17 @@ export function VoiceInput({ onBusy }: { onBusy: (v: boolean) => void }) {
     }
   }
   async function start() {
-    if (active.current || !mounted.current) return
+    if (active.current || !mounted.current || requesting.current) return
+    requesting.current = true
+    const ready = await microphoneReady().catch(() => false)
+    requesting.current = false
+    if (!mounted.current || AppState.currentState !== 'active') return
+    if (!ready) return Alert.alert(t('Microphone access was declined. You can still type in Chat.'))
     const job = new AbortController()
     active.current = job
     stop()
     setPhase('preparing')
     try {
-      const permission = await requestRecordingPermissionsAsync()
-      if (active.current !== job) return
-      if (!permission.granted) {
-        Alert.alert(t('Microphone access was declined. You can still type in Chat.'))
-        void cancel()
-        return
-      }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
       if (active.current !== job) {
         await setAudioModeAsync({ allowsRecording: false })

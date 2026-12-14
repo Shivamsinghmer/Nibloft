@@ -25,6 +25,23 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
   if (!response.ok) throw Error('response')
   return response
 }
+export async function agentAvailable(who: number, signal: AbortSignal) {
+  const response = await fetch(api + '/health', { signal })
+  if (!response.ok) return false
+  const health = await response.json()
+  return health.service === 'nibloft' && health.agents?.[who] === true
+}
+export async function agentSession(identity: Identity, signal: AbortSignal) {
+  const response = await post('/agent-session', identity, { provider: 'Sarvam' }, signal)
+  const { url, language } = await response.json()
+  if (
+    typeof url !== 'string' ||
+    !url.startsWith('wss://apps.sarvam.ai/') ||
+    !['English', 'Hindi'].includes(language)
+  )
+    throw Error('agent')
+  return { url: url as string, language: language as string }
+}
 export async function ask(
   identity: Identity,
   text: string,

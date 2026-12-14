@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -20,7 +20,8 @@
     },
     "android": {
       "package": "app.nibloft.companion",
-      "versionCode": 3,
+      "versionCode": 4,
+      "permissions": ["android.permission.MODIFY_AUDIO_SETTINGS"],
       "edgeToEdgeEnabled": true,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",

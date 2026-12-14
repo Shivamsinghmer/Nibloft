@@ -43,10 +43,12 @@ async function serve(t, opts = {}) {
     (url, o) => {
       streams.push(new URL(url))
       assert.ok(url.startsWith('wss://api.sarvam.ai/speech-to-text-realtime/ws?'))
-      assert.equal(o.headers['api-subscription-key'], 'testing-only')
+      assert.equal(o.headers['api-subscription-key'], opts.sttKey || 'testing-only')
       setImmediate(() => fake.emit('message', JSON.stringify({ event: 'session.begin' })))
       return fake
     },
+    '',
+    opts.sttKey,
   )
   await new Promise((ok) => app.listen(0, '127.0.0.1', ok))
   const origin = 'http://127.0.0.1:' + app.address().port
@@ -64,7 +66,7 @@ async function serve(t, opts = {}) {
   return { connect, post, calls, sent, origin, streams }
 }
 test('live partial, final, chat and streamed PCM form a complete simulated turn', async (t) => {
-  const { connect, post, calls, sent } = await serve(t)
+  const { connect, post, calls, sent } = await serve(t, { sttKey: 'streaming-test' })
   const ws = connect(),
     events = []
   ws.on('message', (b) => {

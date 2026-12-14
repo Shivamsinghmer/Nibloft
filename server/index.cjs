@@ -1,11 +1,21 @@
 // Local prototype server. Run with Node 22+ and optionally SARVAM_API_KEY or OPENAI_API_KEY.
 const sarvam = require('./sarvam.cjs')
+const { agentConfig, createSession } = require('./agents.cjs')
 const http = require('node:http')
 const { world, globalChat, globalSpeak } = require('./international.cjs')
 const { buildMessages, replyLanguage } = require('./messages.cjs')
 const { attachVoice, speak } = require('./voice.cjs')
-function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, international = '') {
+function server(
+  key = process.env.SARVAM_API_KEY,
+  request = fetch,
+  dial,
+  international = '',
+  speechToTextKey = '',
+  agents = [],
+) {
   key = key?.trim()
+  // Existing single-key installations can continue to use one Sarvam subscription.
+  const transcriptionKey = speechToTextKey?.trim() || key
   international = international?.trim()
   const app = http.createServer(async (req, res) => {
     const host = '127.0.0.1:' + req.socket.localPort
@@ -20,12 +30,14 @@ function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, interna
       return end(200, {
         service: 'nibloft',
         regional: Boolean(key),
+        agents: agents.map(Boolean),
         international: Boolean(international),
         model: key ? sarvam.model : null,
       })
     const url = new URL('http://' + host)
     const path = req.url.split('?')[0]
-    if (req.method !== 'POST' || !['/chat', '/speak', '/transcribe'].includes(path)) return end(404, {})
+    if (req.method !== 'POST' || !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
+      return end(404, {})
     if (req.headers.origin !== 'http://' + host) return end(403, {})
     const controller = new AbortController()
     res.on('close', () => controller.abort())
@@ -33,7 +45,7 @@ function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, interna
     try {
       if (path === '/transcribe') {
         url.search = req.url.slice(path.length)
-        return await sarvam.transcribe(req, url, key, request, signal, end)
+        return await sarvam.transcribe(req, url, transcriptionKey, request, signal, end)
       }
       if (!key && !international) return end(404, {})
       if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
@@ -45,6 +57,7 @@ function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, interna
         if (raw.length > 28000) return end(413, {})
       }
       const input = JSON.parse(raw)
+      if (path === '/agent-session') return await createSession(agents, input, request, signal, end)
       const globalRoute = world(input.language) || !key
       if (input.provider !== undefined && input.provider !== (globalRoute ? 'OpenAI' : 'Sarvam'))
         return end(503, {})
@@ -84,15 +97,24 @@ function server(key = process.env.SARVAM_API_KEY, request = fetch, dial, interna
     }
   })
 
-  attachVoice(app, key, dial, international)
+  attachVoice(app, transcriptionKey, dial, international)
   return app
 }
 module.exports = server
+function fromEnvironment(env = process.env, request = fetch, dial) {
+  return server(
+    env.SARVAM_API_KEY || '',
+    request,
+    dial,
+    env.OPENAI_API_KEY,
+    env.SARVAM_STT_API_KEY,
+    agentConfig(env),
+  )
+}
+module.exports.fromEnvironment = fromEnvironment
 if (require.main === module) {
   const port = Number(process.env.PORT || 8295)
-  server(process.env.SARVAM_API_KEY, fetch, undefined, process.env.OPENAI_API_KEY).listen(
-    port,
-    '127.0.0.1',
-    () => console.log('Nibloft local API listening on http://127.0.0.1:' + port),
+  fromEnvironment().listen(port, '127.0.0.1', () =>
+    console.log('Nibloft local API listening on http://127.0.0.1:' + port),
   )
 }

@@ -10,7 +10,7 @@ if (!key) {
   const port = 8295
   const address = 'tcp:' + port
   const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 10000 }).trim()
-  const app = server(key, fetch, undefined, process.env.OPENAI_API_KEY?.trim())
+  const app = server.fromEnvironment()
   app.on('error', () => {
     console.error('Cannot start the phone API. Check whether port 8295 is already in use.')
     process.exitCode = 1

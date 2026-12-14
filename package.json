@@ -1,6 +1,6 @@
 {
   "name": "nibloft",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "index.ts",
   "private": true,
   "scripts": {
@@ -36,7 +36,8 @@
     "react": "19.1.0",
     "react-native": "0.81.5",
     "react-native-safe-area-context": "~5.6.0",
-    "react-native-svg": "15.12.1"
+    "react-native-svg": "15.12.1",
+    "sarvam-conv-ai-sdk": "0.0.42"
   },
   "devDependencies": {
     "@types/react": "~19.1.0",

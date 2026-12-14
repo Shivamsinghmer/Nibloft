@@ -30,7 +30,7 @@ Try selecting a mood, using **Just listen**, then playing another companion’s 
 - **Study** has eight stages from early years through doctoral research, with grade-specific questions and project prompts. Translations and phrasing still need review by native speakers.
 - **Reminders** use device notifications. Permission is requested when scheduling one. Alerts omit task names. Delivery depends on Android or iOS notification settings and power management.
 
-The [Android USB preview](server/README.md) adds **Sarvam 105B Conversations**, editable Saaras voice transcripts and Bulbul spoken replies. Microphone input is opt-in and works one short recording at a time. Continuous calls are not supported. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
+The [Android USB preview](server/README.md) adds **Sarvam 105B Conversations**, editable Saaras voice transcripts and Bulbul spoken replies. The microphone button records a short message for review. **Call** connects to a dedicated Sarvam agent for the current mascot and streams live audio without transcript review. This option requires a native Android build, separate agent configuration and fresh consent. Sarvam may retain audio and transcripts. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
 
 ## Data on the device
 

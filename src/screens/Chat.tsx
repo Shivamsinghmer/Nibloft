@@ -1,4 +1,5 @@
 import { VoiceInput } from '../components/VoiceInput'
+import { VoiceCall } from '../components/VoiceCall'
 import React, { useRef, useState } from 'react'
 import { ActivityIndicator, ImageBackground, ScrollView, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -73,6 +74,15 @@ export function Chat() {
             </Txt>
           </View>
         </Tap>
+        {live &&
+          provider === 'Sarvam' &&
+          level >= 5 &&
+          !panel &&
+          !waiting &&
+          !capturing &&
+          ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
+            <VoiceCall key={who + language[0]} />
+          )}
         <Round icon="more" label={t('Settings')} onPress={() => open('settings')} />
       </View>
       <ScrollView

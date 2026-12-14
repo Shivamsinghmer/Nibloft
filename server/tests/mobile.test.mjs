@@ -8,8 +8,16 @@ import { toWave } from '../../src/services/wave.ts'
 const identity = { level: 5, who: 2, language: 'hinglish' }
 const signal = () => AbortSignal.timeout(4000)
 const audio = Uint8Array.from(Buffer.from('0000ftypM4A test-sample')).buffer
-async function start(t, key, request, international = '') {
-  const app = server(key, request, undefined, international)
+async function start(t, key, request, international = '', speechToTextKey, workspace = {}) {
+  const app = server.fromEnvironment(
+    {
+      SARVAM_API_KEY: key,
+      SARVAM_STT_API_KEY: speechToTextKey,
+      OPENAI_API_KEY: international,
+      ...workspace,
+    },
+    request,
+  )
   app.listen(0, '127.0.0.1')
   await once(app, 'listening')
   t.after(() => app.close())
@@ -19,6 +27,102 @@ async function start(t, key, request, international = '') {
   delete process.env.EXPO_PUBLIC_NIBLOFT_API
   return { ...client, origin }
 }
+
+test('the Android client opens only the selected committed agent without exposing credentials', async (t) => {
+  const requests = []
+  const mobile = await start(
+    t,
+    'models',
+    async (url, options) => {
+      requests.push([url, options.headers, options.redirect])
+      return Response.json({ url: 'wss://apps.sarvam.ai/session?token=abc%2Bdef', reference_id: 'private' })
+    },
+    '',
+    undefined,
+    {
+      SARVAM_AGENT_API_KEY: 'workspace-key',
+      SARVAM_AGENT_ORG_ID: 'org',
+      SARVAM_AGENT_WORKSPACE_ID: 'space',
+      SARVAM_AGENT_ZIPPY: 'sprite@2',
+      SARVAM_AGENT_FOLIO: 'book@3',
+      SARVAM_AGENT_INKY: 'star@4',
+    },
+  )
+  assert.equal(await mobile.agentAvailable(2, signal()), true)
+  const health = await (await fetch(mobile.origin + '/health')).text()
+  assert.doesNotMatch(health, /workspace-key|star|book|sprite/)
+  for (const other of [{ level: 4 }, { language: 'fr-FR' }, { who: 3 }]) {
+    await assert.rejects(mobile.agentSession({ ...identity, ...other }, signal()))
+  }
+  assert.equal(requests.length, 0)
+  const ids = new Set()
+  for (const [who, name] of ['sprite', 'book', 'star'].entries()) {
+    const session = await mobile.agentSession({ ...identity, who }, signal())
+    assert.equal(session.language, 'Hindi')
+    assert.match(session.url, /^wss:\/\/apps\.sarvam\.ai\/session\?token=abc%2Bdef&/)
+    const params = new URL(session.url).searchParams
+    assert.equal(params.get('output_sample_rate'), '16000')
+    ids.add(params.get('user_identifier'))
+    assert.deepEqual(requests[who], [
+      'https://apps.sarvam.ai/api/app-runtime/orgs/org/workspaces/space/apps/' +
+        name +
+        '/url?interaction_type=call&version=' +
+        (who + 2),
+      { 'X-API-Key': 'workspace-key' },
+      'error',
+    ])
+  }
+  assert.equal(ids.size, 3)
+})
+
+test('missing agent slots and untrusted session URLs fail closed', async (t) => {
+  let calls = 0
+  const mobile = await start(
+    t,
+    'model',
+    async () => {
+      calls++
+      return Response.json({ url: 'wss://apps.sarvam.ai.attacker.invalid/voice' })
+    },
+    '',
+    undefined,
+    {
+      SARVAM_AGENT_API_KEY: 'agent',
+      SARVAM_AGENT_ORG_ID: 'org',
+      SARVAM_AGENT_WORKSPACE_ID: 'space',
+      SARVAM_AGENT_ZIPPY: '../../other@1',
+      SARVAM_AGENT_INKY: 'night@1',
+    },
+  )
+  for (const who of [0, 1, 2]) await assert.rejects(mobile.agentSession({ ...identity, who }, signal()))
+  assert.equal(calls, 1)
+})
+
+test('a dedicated STT key is used only for transcription, including when the main key fails', async (t) => {
+  const calls = []
+  const mobile = await start(
+    t,
+    'chat-test',
+    async (url, options) => {
+      const key = options.headers['api-subscription-key']
+      calls.push([new URL(url).pathname, key])
+      if (url.endsWith('/speech-to-text')) return Response.json({ transcript: 'voice sample' })
+      return new Response('provider error', { status: 403 })
+    },
+    '',
+    ' speech-test ',
+  )
+  assert.equal(await mobile.transcribe(identity, audio, signal()), 'voice sample')
+  await assert.rejects(mobile.ask(identity, 'hello', [], false, 'Sarvam', signal()))
+  await assert.rejects(mobile.synthesize(identity, 'hello', 'Sarvam', signal()))
+  assert.deepEqual(calls, [
+    ['/speech-to-text', 'speech-test'],
+    ['/v2/chat/completions', 'chat-test'],
+    ['/text-to-speech/stream', 'chat-test'],
+  ])
+  const health = await (await fetch(mobile.origin + '/health')).text()
+  assert.doesNotMatch(health, /speech-test|chat-test/)
+})
 
 test('phone to API to Sarvam covers transcription, LLM context and spoken replies', async (t) => {
   const calls = []
