@@ -46,6 +46,6 @@ export const questions = [
   ],
   [
     'Where is my waitlist email?',
-    'Look for “You’re on the Nibloft waitlist!” from nibloft@shivammer.me in the account you signed up with. Check Spam and Promotions too. Signing up again with the same address won’t send another welcome email.',
+    'Search for nibloft@shivammer.me in the account you signed up with. Check Promotions, Updates and Spam too. In Gmail, you can move the email to Primary. Signing up again with the same address won’t send another confirmation.',
   ],
 ]

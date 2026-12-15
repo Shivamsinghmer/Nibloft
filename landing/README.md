@@ -4,7 +4,7 @@ This is a standalone website for the Nibloft app. It uses Lenis to smooth deskto
 
 ## Run the built bundle
 
-Use Node 24 or later. Supply the server settings listed below. From the extracted folder run `node server.mjs` and open [the site](http://127.0.0.1:4173). Keep the server modules, `welcome.jpg` and the built `dist` folder together. No dependency installation is needed for the built bundle.
+Use Node 24 or later. Supply the server settings listed below. From the extracted folder run `node server.mjs` and open [the site](http://127.0.0.1:4173). Keep the server modules and the built `dist` folder together. No dependency installation is needed for the built bundle.
 
 ## Develop from the Nibloft repository
 
@@ -48,7 +48,7 @@ The animation toggle respects the operating system's reduced-motion setting. Web
 
 Set `RESEND_API_KEY` and `MAIL_FROM` (or `RESEND_FROM`) on the server and restart. The sender must use a verified domain. In this repository the server can also read these two settings from `landing/.env` or `../server/.env`. Keep credentials private. The downloadable bundle includes only an example configuration.
 
-Both forms save the new address and queue its welcome in one Postgres transaction. Repeat signups get the same response and no extra email. A worker sends the HTML message with its embedded meadow banner and a plain text alternative. If credentials are missing, new registrations remain queued until configured. In-memory test servers skip real delivery. Existing subscribers are never enrolled retroactively.
+Both forms save the new address and queue its welcome in one Postgres transaction. Repeat signups get the same response and no extra email. A worker sends a plain-text signup confirmation without images, links or attachments. Gmail chooses the inbox category for each recipient. If credentials are missing, new registrations remain queued until configured. In-memory test servers skip real delivery. Existing subscribers are never enrolled retroactively.
 
 The queue retries transient failures with a stable [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys) for up to 23 hours. Check unresolved entries privately with `SELECT count(*) FROM public.waitlist WHERE accepted_at IS NULL AND next_attempt IS NULL`. Provider acceptance is recorded separately from inbox delivery. Check the Resend dashboard for delivery and bounce events.
 

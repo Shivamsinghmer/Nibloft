@@ -4,7 +4,6 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.js": {
-      "includeFiles": "welcome.jpg",
       "maxDuration": 120
     }
   },
