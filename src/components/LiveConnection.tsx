@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { savedPreviewCode } from '../hooks/useLiveReplies'
 import { View, ActivityIndicator, TextInput, Keyboard } from 'react-native'
 import { useSession } from '../hooks/useSession'
-import { api, checkProvider, hosted } from '../services/api'
+import { checkProvider, hosted } from '../services/api'
 import { Action, Icon, Txt, sub, purple, tints, styles, line } from '../ui'
 
 export function LiveConnection() {
   const { provider, who, t, language, go, enableLive, live, connecting } = useSession()
-  const [state, setState] = useState<'ready' | 'checking' | 'offline' | 'key' | 'access'>('ready')
+  const [state, setState] = useState<'ready' | 'checking' | 'offline' | 'access'>('ready')
   const [code, setCode] = useState('')
   const [paired, setPaired] = useState(false)
   useEffect(() => {
@@ -47,7 +47,7 @@ export function LiveConnection() {
       const enabled = await checkProvider(provider, job.signal, code.trim())
       if (pending.current !== job) return
       if (!enabled) {
-        setState('key')
+        setState('offline')
         return
       }
       await enableLive(code.trim())
@@ -70,13 +70,9 @@ export function LiveConnection() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon n="cloud" color={purple} />
           <Txt font="Bold">
-            {provider} · {language[2]}
+            {t('Live replies')} · {language[2]}
           </Txt>
         </View>
-        <Txt size={14}>
-          {provider === 'Sarvam' ? 'Sarvam 105B Conversations' : 'OpenAI'}
-          {api === 'http://127.0.0.1:8295' ? '  ·  USB' : ''}
-        </Txt>
       </View>
       <Txt color={sub}>
         {t(
@@ -113,20 +109,9 @@ export function LiveConnection() {
         </View>
       )}
       {state === 'checking' && <ActivityIndicator color={purple} />}
-      {(state === 'offline' || state === 'key') && (
+      {state === 'offline' && (
         <View style={{ padding: 16, gap: 5, backgroundColor: '#FFF3D8', borderRadius: 17 }}>
-          <Txt font="Bold">
-            {t(state === 'key' ? 'Check the server key and network.' : 'Couldn’t connect. Try again.')}
-          </Txt>
-          <Txt size={14}>
-            {state === 'key'
-              ? provider === 'Sarvam'
-                ? 'SARVAM_API_KEY'
-                : 'OPENAI_API_KEY'
-              : api === 'http://127.0.0.1:8295'
-                ? 'USB  ·  npm run phone'
-                : provider}
-          </Txt>
+          <Txt font="Bold">{t('Couldn’t connect. Try again.')}</Txt>
         </View>
       )}
       <Action

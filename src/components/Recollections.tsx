@@ -8,7 +8,7 @@ import copy from '../data/memory-copy.json'
 import { nextStep, type MemoryItem } from '../services/recall'
 
 export function RecallSettings() {
-  const { recall, live, language, t, provider, who, locale, clearChat, waiting, resumeMemory, lang, name } =
+  const { recall, live, language, t, regional, who, locale, clearChat, waiting, resumeMemory, lang, name } =
     useSession()
   const { book, ready, sharing, share, forget, update } = recall
   const { cloud, storage } = recall
@@ -23,6 +23,7 @@ export function RecallSettings() {
   const entries =
     filter && cloud.connected ? filter.flatMap((at) => book.entries.filter((e) => e.at === at)) : book.entries
   const [automatic, home, send] = (copy as Record<string, string[]>)[language[0].split('-')[0]] ?? copy.en
+  const shareLabel = send + ' AI'
   function remove(item?: MemoryItem) {
     Alert.alert(
       t('Delete') + ' · ' + t('My memory book'),
@@ -73,7 +74,7 @@ export function RecallSettings() {
           else toggle()
         }}
       />
-      {provider === 'Sarvam' && ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
+      {regional && ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
         <Row
           icon="voice"
           tone={who}
@@ -101,22 +102,20 @@ export function RecallSettings() {
       {live && (
         <Row
           icon="cloud"
-          title={send + ' ' + provider}
+          title={shareLabel}
           chosen={sharing}
           end={state(sharing)}
           onPress={() => {
             if (sharing) {
-              Alert.alert(t('Clear conversation'), send + ' ' + provider + ' · ' + t('Off'), [
+              Alert.alert(t('Clear conversation'), shareLabel + ' · ' + t('Off'), [
                 { text: t('Cancel') },
                 { text: t('Clear conversation'), onPress: () => clearChat() },
               ])
               return
             }
             Alert.alert(
-              provider,
-              send +
-                ' ' +
-                provider +
+              t('Live replies'),
+              shareLabel +
                 '?\n\n' +
                 t(
                   'Live chat is for adults. Your messages and recent conversation will be sent to the AI provider. Do not include personal details.',
@@ -217,7 +216,7 @@ export function Bookmark({ text }: { text: string }) {
 }
 
 export function RecallChip() {
-  const { recall, open, t, live, provider } = useSession()
+  const { recall, open, t, live } = useSession()
   const { book, ready, sharing } = recall
   if (!ready && !recall.cloud.blocked) return null
   return (
@@ -230,7 +229,7 @@ export function RecallChip() {
         {recall.cloud.blocked ? recall.cloud.copy[0] + ' · ' + t('Try again') : t('My memory book')}
         {book.entries.length ? ' · ' + book.entries.length : ''}
         {recall.cloud.syncError ? ' · ' + t('Try again') : ''}
-        {live && sharing ? ' · ' + provider : ''}
+        {live && sharing ? ' · ' + t('Live replies') : ''}
       </Txt>
     </Tap>
   )
@@ -249,7 +248,7 @@ export function FollowUp() {
     waiting,
     open,
     live,
-    provider,
+    regional,
     prepareReminder,
   } = useSession()
   const item = recall.focus
@@ -269,7 +268,7 @@ export function FollowUp() {
           style={s.chip}
           disabled={!!draft || waiting || planning}
           onPress={() => {
-            write(live && provider === 'Sarvam' ? item.text : item.text.slice(0, 110))
+            write(live && regional ? item.text : item.text.slice(0, 110))
             planMode(true)
           }}
         >
@@ -292,7 +291,7 @@ export function FollowUp() {
           <Icon n="cloud" size={16} color={purple} />
           <Txt color={purple} size={14}>
             {' '}
-            {provider} · {t('Memory book')} · {t(recall.sharing ? 'On' : 'Off')}
+            {t('Live replies')} · {t('Memory book')} · {t(recall.sharing ? 'On' : 'Off')}
           </Txt>
         </Tap>
       )}

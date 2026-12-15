@@ -165,7 +165,7 @@ export function VoiceInput({ disabled, onBusy }: { disabled: boolean; onBusy: (v
             t('Start voice'),
             t(
               'Start voice sends microphone audio to {provider}. Review the transcript before chat. Replies play aloud.',
-            ).replace('{provider}', 'Sarvam'),
+            ).replace('{provider}', language[0] === 'en-IN' ? 'the AI transcription service' : 'AI'),
             [
               { text: t('Cancel'), style: 'cancel' },
               { text: t('Start voice'), onPress: start },
@@ -208,7 +208,7 @@ export function VoiceInput({ disabled, onBusy }: { disabled: boolean; onBusy: (v
       ) : phase === 'review' ? (
         <>
           <Txt style={{ flex: 1 }} size={14} font="Bold">
-            {t('Review transcript')} · Sarvam
+            {t('Review transcript')}
           </Txt>
           <Round icon="send" label={t('Review transcript')} active onPress={submit} />
         </>

@@ -170,7 +170,7 @@ export function Briefing() {
     planMode,
     level,
     live,
-    provider,
+    regional,
     write,
     draft,
   } = useSession()
@@ -356,10 +356,10 @@ export function Briefing() {
           onPress={() => void saveDay(plan.suggested)}
         />
       )}
-      {level >= 5 && live && provider === 'Sarvam' && !draft && (
+      {level >= 5 && live && regional && !draft && (
         <Action
           soft
-          text={t('Plan my day') + ' · Sarvam'}
+          text={t('Plan my day')}
           icon="spark"
           onPress={() => {
             write('')

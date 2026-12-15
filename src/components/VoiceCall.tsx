@@ -22,7 +22,7 @@ import { Action, Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui
 const labels = {
   en: [
     'Call',
-    'Your microphone streams live to Sarvam. Sarvam may retain audio and transcripts. Requests can open a review. Planning and reminder requests may also go through Nibloft to Sarvam. Starting fresh shares no saved notes. Calls end after 3 minutes.',
+    'Your microphone streams to our AI voice provider, which may keep audio and transcripts. Nibloft may also send planning and reminder requests to the provider for review. Starting fresh shares no saved notes. Calls end after 3 minutes.',
     'Connecting…',
     'Listening',
     'Speaking',
@@ -30,7 +30,7 @@ const labels = {
   ],
   hi: [
     'कॉल',
-    'आपकी आवाज़ सीधे Sarvam को भेजी जाएगी। Sarvam आवाज़ और बातचीत का टेक्स्ट रख सकता है। योजना और रिमाइंडर के अनुरोध Nibloft के ज़रिए Sarvam को भेजे जा सकते हैं। बाकी चैट नहीं भेजी जाएगी। कॉल 3 मिनट बाद बंद हो जाएगी।',
+    'आपकी आवाज़ सीधे हमारी AI वॉइस सेवा को भेजी जाएगी। यह सेवा ऑडियो और बातचीत का टेक्स्ट रख सकती है। योजना और रिमाइंडर के अनुरोध भी इस सेवा को भेजे जा सकते हैं। नई कॉल में सहेजे गए नोट नहीं भेजे जाएंगे। कॉल 3 मिनट में बंद हो जाएगी।',
     'जुड़ रहे हैं…',
     'सुन रहा है',
     'बोल रहा है',
@@ -38,7 +38,7 @@ const labels = {
   ],
   mix: [
     'Call',
-    'Aapki voice live Sarvam ko jayegi. Sarvam audio aur transcript rakh sakta hai. Plan aur reminder requests Nibloft se Sarvam ko ja sakti hain. Baaki chat share nahi hogi. Call 3 minute mein band ho jayegi.',
+    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Plan aur reminder requests bhi share ho sakti hain. Nayi call mein saved notes share nahi honge. Call 3 minute mein band ho jayegi.',
     'Connect ho raha hai…',
     'Sun raha hai',
     'Bol raha hai',
@@ -86,7 +86,7 @@ export function CallSetup() {
     work,
     busy,
     level,
-    provider,
+    regional,
     listening,
     open,
   } = useSession()
@@ -118,7 +118,7 @@ export function CallSetup() {
     if (!ready) return Alert.alert(t('Microphone access was declined. You can still type in Chat.'))
     beginCall(at)
   }
-  if (!canCall || !live || level < 5 || provider !== 'Sarvam') return null
+  if (!canCall || !live || level < 5 || !regional) return null
   return (
     <>
       <Txt color={sub} size={14}>
@@ -272,7 +272,7 @@ export function CallRoom() {
           text,
           [],
           false,
-          'Sarvam',
+          session.provider,
           controller.signal,
           localTime(new Date()),
           true,
@@ -393,7 +393,7 @@ export function CallRoom() {
         {name}
       </Txt>
       <Txt size={15} color={sub}>
-        Sarvam · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </Txt>
       {resumed && (
         <Tap

@@ -12,8 +12,8 @@ const en = {
   hint: 'Keep this exchange on this phone? Edit either part or remove the reply. Audio is never saved by Nibloft.',
   fresh: 'Start fresh',
   resume: 'Resume call',
-  say: 'Resume sends this note, your words and up to five recent exchanges from this call through Nibloft to Sarvam for spoken replies.',
-  use: 'Share with Sarvam for my next reply',
+  say: 'Resume sends this note, your words and up to five recent exchanges from this call through Nibloft to the AI voice service for spoken replies.',
+  use: 'Share with AI for my next reply',
   once: 'Sharing this note once',
   call: 'Call',
   help: 'Save a short exchange after each call. You can delete it from your memory book.',
@@ -27,8 +27,8 @@ const hi: typeof en = {
   hint: 'इस बातचीत को फ़ोन पर रखें? दोनों हिस्से बदल सकते हैं या जवाब हटा सकते हैं। Nibloft ऑडियो नहीं सहेजता।',
   fresh: 'नई कॉल',
   resume: 'कॉल जारी रखें',
-  say: 'जारी रखने पर यह नोट, आपके शब्द और इस कॉल के पिछले पाँच संवाद तक Nibloft से Sarvam को जवाब के लिए भेजे जाएंगे।',
-  use: 'अगले जवाब के लिए Sarvam से साझा करें',
+  say: 'जारी रखने पर यह नोट, आपके शब्द और इस कॉल के पिछले पाँच संवाद तक Nibloft के ज़रिए AI वॉइस सेवा को जवाब के लिए भेजे जाएंगे।',
+  use: 'अगले जवाब के लिए AI से साझा करें',
   once: 'सिर्फ़ इस बार नोट साझा होगा',
   call: 'कॉल',
   help: 'हर कॉल की एक छोटी बातचीत सहेजें। यादों की किताब में इसे मिटा सकते हैं।',
@@ -42,8 +42,8 @@ const mix: typeof en = {
   hint: 'Yeh baat phone par rakhein? Dono hisse edit kar sakte hain ya reply hata sakte hain. Nibloft audio save nahi karta.',
   fresh: 'Nayi call',
   resume: 'Call jaari rakhein',
-  say: 'Resume par yeh note, aapke shabd aur is call ki pichhli 5 baatein Nibloft se Sarvam ko jayengi.',
-  use: 'Agle reply ke liye Sarvam se share karein',
+  say: 'Resume par yeh note, aapke shabd aur is call ki pichhli 5 baatein Nibloft se AI voice service ko jayengi.',
+  use: 'Agle reply ke liye AI se share karein',
   once: 'Sirf is baar note share hoga',
   call: 'Call',
   help: 'Har call ki ek chhoti baat save hogi. Memory book se delete kar sakte hain.',
@@ -107,7 +107,7 @@ export function ReviewCallNote({ item }: { item: CallNote }) {
 }
 
 export function CallContinuation({ item }: { item: MemoryItem }) {
-  const { recall, lang, live, open, t, name, waiting, provider } = useSession()
+  const { recall, lang, live, open, t, name, waiting, regional } = useSession()
   const words = callWords(lang)
   return (
     <>
@@ -119,7 +119,7 @@ export function CallContinuation({ item }: { item: MemoryItem }) {
           {item.reply}
         </Txt>
       )}
-      {live && provider === 'Sarvam' && (
+      {live && regional && (
         <Tap
           style={{ backgroundColor: 'white', borderRadius: 16, padding: 12 }}
           selected={recall.once}

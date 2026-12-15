@@ -25,6 +25,18 @@ export function getLanguage(lang: number, who: number) {
     name = names[who]
   const example = (side: number, reply = false) => (samples ?? [])[4 * side + (reply ? 1 + who : 0)]
   const provider = providerFor(language[5] === 'world')
-  return { t, rtl, match, words, greeting, locale, name, example, language, provider }
+  return {
+    t,
+    rtl,
+    match,
+    words,
+    greeting,
+    locale,
+    name,
+    example,
+    language,
+    provider,
+    regional: provider === 'Sarvam',
+  }
 }
 export type Language = ReturnType<typeof getLanguage>

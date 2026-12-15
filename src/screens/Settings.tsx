@@ -40,7 +40,6 @@ export function Settings() {
     t,
     name,
     language,
-    provider,
     messages,
     liveEnabled,
     clearChat,
@@ -204,7 +203,7 @@ export function Settings() {
             <Row
               title={t(liveEnabled ? 'Return to offline replies' : 'Live replies')}
               icon="cloud"
-              subtext={provider}
+              subtext={language[1]}
               onPress={() => {
                 review({ type: 'tool', key: 'live' })
               }}

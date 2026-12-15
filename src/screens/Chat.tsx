@@ -50,7 +50,7 @@ export function Chat() {
     speak,
     say,
     speakReply,
-    provider,
+    regional,
     panel,
     messages,
     draft,
@@ -95,16 +95,14 @@ export function Chat() {
               {name}
             </Txt>
             <Txt color={sub} numberOfLines={1} size={12}>
-              {live ? provider : connecting ? t('Connecting') + '…' : t('Offline replies')} · {language[1]}
+              {live ? t('Live replies') : connecting ? t('Connecting') + '…' : t('Offline replies')} ·{' '}
+              {language[1]}
             </Txt>
           </View>
         </Tap>
-        {level >= 5 &&
-          provider === 'Sarvam' &&
-          !panel &&
-          ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
-            <VoiceCall disabled={waiting || capturing || busy || !!work} key={who + language[0]} />
-          )}
+        {level >= 5 && regional && !panel && ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
+          <VoiceCall disabled={waiting || capturing || busy || !!work} key={who + language[0]} />
+        )}
         <Round icon="more" label={t('Settings')} onPress={() => open('settings')} />
       </View>
       <View style={s.wrap}>
@@ -252,7 +250,7 @@ export function Chat() {
         <View style={[s.wrap, s.between, { paddingTop: 5 }]}>
           <Icon n="plan" color={purple} />
           <Txt size={14} font="Bold" color={purple} style={{ flex: 1 }}>
-            {t('Plan my day')} · {live && provider === 'Sarvam' ? provider : t('Add a task') + ' 1 ; 2 ; 3'}
+            {t('Plan my day')} · {live && regional ? name : t('Add a task') + ' 1 ; 2 ; 3'}
           </Txt>
           <Round
             label={t('Cancel')}
@@ -294,7 +292,7 @@ export function Chat() {
                 value={draft}
                 placeholder={
                   planning
-                    ? t(live && provider === 'Sarvam' ? 'What would help?' : 'Add a task') + '…'
+                    ? t(live && regional ? 'What would help?' : 'Add a task') + '…'
                     : t('Message') + ' ' + name + '…'
                 }
                 placeholderTextColor={sub}
@@ -303,7 +301,7 @@ export function Chat() {
               />
             )}
             {level >= 5 &&
-              provider === 'Sarvam' &&
+              regional &&
               !panel &&
               (live ? (
                 <VoiceInput disabled={waiting} onBusy={setCapturing} key={language[0] + who} />

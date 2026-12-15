@@ -73,14 +73,14 @@ export function useAgentWork(
     const epoch = context.current
     const notice =
       language === 'en-IN'
-        ? 'Send these task titles to Sarvam for a draft or checklist for each one? Results stay in My day. You decide when the real tasks are done.'
+        ? 'Send these task titles to the AI service for a draft or checklist for each one? Results stay in My day. You decide when the real tasks are done.'
         : language === 'hi-IN'
-          ? 'हर काम का मसौदा या सूची बनाने के लिए ये शीर्षक Sarvam को भेजें? नतीजे मेरे दिन में रहेंगे।'
+          ? 'हर काम का मसौदा या सूची बनाने के लिए ये शीर्षक AI सेवा को भेजें? नतीजे मेरे दिन में रहेंगे।'
           : t(
               'Live chat is for adults. Your messages and recent conversation will be sent to the AI provider. Do not include personal details.',
             )
     Alert.alert(
-      'Sarvam · ' + allowed.length,
+      t('My tasks') + ' · ' + allowed.length,
       notice + '\n\n' + allowed.map((v, i) => i + 1 + '. ' + v.name).join('\n'),
       [
         { text: t('Cancel'), style: 'cancel' },
