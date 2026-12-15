@@ -6,6 +6,9 @@ import { waitlist } from './waitlist.mjs'
 
 let registration
 export default defineConfig({
+  // The shared renderer is standalone TypeScript. Supplying raw JSON prevents
+  // Vite from resolving the mobile app's Expo config in a web-only install.
+  esbuild: { tsconfigRaw: JSON.stringify({ compilerOptions: { target: 'ES2022' } }) },
   server: {
     fs: {
       allow: ['.', resolve('../assets'), resolve('../src/three'), resolve('../src/services/articulation.ts')],
