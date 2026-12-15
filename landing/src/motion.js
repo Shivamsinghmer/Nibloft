@@ -56,10 +56,11 @@ export async function playIntroduction() {
     }
 
     stage.dataset.arrival = 'meadow'
+    // Keep the soft edges of the zoomed image outside even narrow viewports.
+    const blur = Math.min(12, Math.min(stage.clientWidth, stage.clientHeight) * 0.018)
     const landscape = {
       opacity: [0, 1, 1],
-      clipPath: ['inset(46% 46% 46% 46% round 48% 52% 56% 44% / 52% 44% 56% 48%)', 'inset(0% round 0%)'],
-      filter: ['blur(12px)', 'blur(0px)'],
+      filter: [`blur(${blur}px)`, 'blur(0px)'],
       scale: [1.12, 1],
     }
     // Wait for the actual final frame, including on slower devices.
