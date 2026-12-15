@@ -10,7 +10,6 @@ const $ = (selector) => document.querySelector(selector)
 // so the end of the entrance is also the first frame of the scroll scene.
 export async function playIntroduction() {
   const stage = $('.stage')
-  const backdrop = $('.backdrop')
   const events = new AbortController()
   const effects = []
   const restore = []
@@ -41,13 +40,31 @@ export async function playIntroduction() {
     if (events.signal.aborted) return
     if (skip()) return finish()
     clearTimeout(timeout)
-    const preview = getComputedStyle(backdrop)
-    const landscape = {
-      opacity: [Number(preview.opacity), 1],
-      clipPath: [preview.clipPath, 'inset(0% round 0%)'],
-      filter: [preview.filter, 'blur(0px)'],
-      scale: [Number(preview.scale), 1],
+    function play(selector, frames, options) {
+      const elements = stage.querySelectorAll(selector)
+      // Motion commits its final frame inline. Remove only entrance properties
+      // so blur and scale don't leave extra compositing layers while scrolling.
+      for (const { style } of elements) {
+        for (const key of Object.keys(frames)) {
+          const initial = style[key]
+          restore.push(() => (style[key] = initial))
+        }
+      }
+      const effect = enter(elements, frames, options)
+      effects.push(effect)
+      return effect
     }
+
+    stage.dataset.arrival = 'meadow'
+    const landscape = {
+      opacity: [0, 1, 1],
+      clipPath: ['inset(46% 46% 46% 46% round 48% 52% 56% 44% / 52% 44% 56% 48%)', 'inset(0% round 0%)'],
+      filter: ['blur(12px)', 'blur(0px)'],
+      scale: [1.12, 1],
+    }
+    // Wait for the actual final frame, including on slower devices.
+    await play('.backdrop', landscape, { delay: 0.18, duration: 0.9, ease: [0.38, 0.03, 0.21, 1] })
+    if (events.signal.aborted) return
     stage.dataset.arrival = 'playing'
     const rise = {
       opacity: [0, 1],
@@ -63,36 +80,24 @@ export async function playIntroduction() {
     }
     const glint = { opacity: [0, 1, 1], scale: [0, 1.18, 1] }
     const steps = [
-      ['.backdrop', 0, landscape, 0.82],
-      ['header .brand', 0.64],
-      ['header nav a', 0.73, rise, 0.4, 0.07],
-      ['header .watch', 0.94],
-      ['.headline-line', 1.03, rise, 0.5, 0.14],
-      ['h1 .highlight', 1.31, glint],
-      ['h1 .spark', 1.39, glint, 0.38, 0.08],
-      ['.intro > p', 1.53],
-      ['#signup', 1.67],
-      ['.buddy-art', 1.82, pop, 0.57, 0.15],
-      ['.explore', 2.28],
-      ['.effects, .motion', 2.36, rise, 0.38, 0.08],
+      ['header .brand', 0.08],
+      ['header nav a', 0.17, rise, 0.4, 0.07],
+      ['header .watch', 0.38],
+      ['.headline-line', 0.47, rise, 0.5, 0.14],
+      ['h1 .highlight', 0.75, glint],
+      ['h1 .spark', 0.83, glint, 0.38, 0.08],
+      ['.intro > p', 0.97],
+      ['#signup', 1.11],
+      ['.buddy-art', 1.26, pop, 0.57, 0.15],
+      ['.explore', 1.72],
+      ['.effects, .motion', 1.8, rise, 0.38, 0.08],
     ]
     for (const [selector, start, frames = rise, duration = 0.44, gap = 0] of steps) {
-      const elements = stage.querySelectorAll(selector)
-      // Motion commits its final frame inline. Remove only the entrance properties
-      // so blur and scale don't leave extra compositing layers while scrolling.
-      for (const { style } of elements) {
-        for (const key of Object.keys(frames)) {
-          const initial = style[key]
-          restore.push(() => (style[key] = initial))
-        }
-      }
-      effects.push(
-        enter(elements, frames, {
-          duration,
-          delay: stagger(gap, { startDelay: start }),
-          ease: frames === landscape ? [0.38, 0.03, 0.21, 1] : [0.22, 0.72, 0.25, 1],
-        }),
-      )
+      play(selector, frames, {
+        duration,
+        delay: stagger(gap, { startDelay: start }),
+        ease: [0.22, 0.72, 0.25, 1],
+      })
     }
     await Promise.all(effects)
   } catch {

@@ -153,25 +153,17 @@ h2 {
   overflow: clip;
   isolation: isolate;
 }
-/* Match the meadow while the high-priority image decodes. Keep the first
-   paint free of text, but fail open if the module never loads. */
+/* Start on white, but leave the hero visible if the module never loads. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .stage[data-arrival] {
-    background: linear-gradient(#4382bc, #acd9ec 38%, #fdf2d9 57%, #a4ce81 77%, #477960);
+    background: white;
   }
-  .stage[data-arrival=''] > :is(.opening, .buddies, .motion, .effects) {
+  .stage[data-arrival=''] > :is(.backdrop, .opening, .buddies, .motion, .effects) {
     animation: await-meadow 3s step-end;
   }
-  .stage[data-arrival=''] > .backdrop {
-    animation: meadow-preview 3s step-end;
-  }
-}
-@keyframes meadow-preview {
-  from {
-    opacity: 0.72;
-    clip-path: inset(14% 13% 12% 13% round 48% 52% 56% 44% / 52% 44% 56% 48%);
-    filter: blur(12px);
-    scale: 1.12;
+  .stage[data-arrival='meadow'] > :is(.opening, .buddies, .motion, .effects) {
+    /* The scroll renderer sets the opening's opacity inline. */
+    opacity: 0 !important;
   }
 }
 @keyframes await-meadow {
