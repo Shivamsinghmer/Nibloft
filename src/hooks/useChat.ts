@@ -1,4 +1,4 @@
-import { callExcerpts, findCall } from '../services/callNotes'
+import { callExcerpts } from '../services/callNotes'
 import { chatTool, tools, type Tool } from '../services/chatTools'
 import briefCopy from '../data/brief-copy.json'
 import { useEffect, useRef, useState } from 'react'
@@ -15,13 +15,13 @@ import {
   type Preferences,
 } from '../model'
 import {
+  containsSyncKey,
   nextStep,
   canKeep,
   explicitMemory,
   isPersonal,
   recallQuery,
   matchMemories,
-  prune,
 } from '../services/recall'
 import type { useRecall } from './useRecall'
 import { agentReply } from '../services/api'
@@ -86,6 +86,10 @@ export function useChat(
   async function send(value: string, forced?: number, mode = false) {
     const text = value.trim()
     if (!text || waiting || job.current) return
+    if (containsSyncKey(text)) {
+      Alert.alert(recall.cloud.copy[0], recall.cloud.copy[5])
+      return
+    }
     stop()
     const fromDraft = value === draft
     if (fromDraft) write('')
@@ -150,10 +154,10 @@ export function useChat(
       forced === undefined &&
       text !== example(0) &&
       text !== example(1)
-    const memories = available ? prune(recall.book, Date.now()).entries : []
+    const memories = available ? recall.book.entries : []
     const selected = available && !local && !explicit ? matchMemories(memories, text, recall.focus?.at) : []
     const focus = selected.find((item) => item.call && item.at === recall.focus?.at)
-    const attached =
+    let attached =
       focus && recall.once
         ? callExcerpts(focus)
         : recall.sharing
@@ -164,7 +168,7 @@ export function useChat(
       /^(?:(?:what|where|do you|can you|let.s|continue|resume).{0,65}(?:last|previous|our|the) (?:voice )?call(?: about)?|(?:continue|resume) (?:our |the )?(?:voice )?call|पिछली कॉल.*|last call.*)[?.!।]*$/iu.test(
         text,
       )
-        ? findCall(recall.book, Date.now())
+        ? recall.findCall()
         : undefined
     const localRecall =
       selected.length &&
@@ -189,7 +193,7 @@ export function useChat(
     ) {
       answer = {
         mine: false,
-        text: t('Remember on this device'),
+        text: recall.destination,
         action: { type: 'tool', key: 'remember', note: explicit },
       }
     } else if (available && requested && !wantsPlan) {
@@ -215,6 +219,26 @@ export function useChat(
       setMessages([...messages, mine])
       wait(true)
       try {
+        // Only search automatically when the user explicitly allows sharing
+        // in this live conversation. Never attach a voice note this way.
+        const api = recall.cloud.notebook
+        if (
+          api &&
+          available &&
+          recall.sharing &&
+          !recall.focus &&
+          !explicit &&
+          !wantsPlan &&
+          canKeep(text, intent, quiet) &&
+          !attached.length
+        ) {
+          const matches = await api.search(text, true).catch(() => [])
+          if (job.current !== controller || controller.signal.aborted) throw Error('cancelled')
+          attached = matches
+            .filter((item) => !item.call && memories.some((v) => v.at === item.at && v.text === item.text))
+            .slice(0, 2)
+            .map((item) => item.text)
+        }
         const result = await agentReply(
           { who, level, language: language[0] },
           text,

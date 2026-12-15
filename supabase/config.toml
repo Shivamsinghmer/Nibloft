@@ -1,0 +1,8 @@
+project_id = "nibloft"
+# Dedicated pseudonymous logins, no user email addresses or inbox verification.
+[auth.email]
+enable_confirmations = false
+
+[functions.memory]
+# The handler verifies the bearer with Auth before inference or database access.
+verify_jwt = false

@@ -103,15 +103,17 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
   const [label, icon] = tools[key]
   const destructive = key === 'clear' || key === 'remove' || key === 'live'
   const title =
-    key === 'live'
-      ? t('Return to offline replies')
-      : key === 'disableRoutine'
-        ? briefing.labels[0]
-        : key === 'auto'
-          ? ((memoryCopy as Record<string, string[]>)[language[0].split('-')[0]] ?? memoryCopy.en)[0]
-          : key === 'audio'
-            ? t('Voice')
-            : t(label)
+    (key === 'auto' || key === 'remember') && recall.cloud.connected
+      ? recall.destination + ' · ' + t('Chat')
+      : key === 'live'
+        ? t('Return to offline replies')
+        : key === 'disableRoutine'
+          ? briefing.labels[0]
+          : key === 'auto'
+            ? ((memoryCopy as Record<string, string[]>)[language[0].split('-')[0]] ?? memoryCopy.en)[0]
+            : key === 'audio'
+              ? t('Voice')
+              : t(label)
   const state =
     key === 'audio'
       ? prefs.sound
@@ -150,8 +152,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
             open('')
             return
           case 'remember':
-            if (!recall.ready || !tool.note) return
-            recall.keep(tool.note)
+            if (!recall.ready || !tool.note || !recall.keep(tool.note)) return
             break
           case 'auto':
             if (!recall.ready) return
@@ -206,7 +207,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
           </Txt>
         )}
         {(key === 'clear' || key === 'live') && <Txt color={sub}>{t('End this chat?')}</Txt>}
-        {key === 'auto' && <Txt color={sub}>{t('Remember on this device')}</Txt>}
+        {(key === 'auto' || key === 'remember') && <Txt color={sub}>{recall.destination}</Txt>}
         {toggle && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Txt color={sub}>{t(state ? 'On' : 'Off')}</Txt>

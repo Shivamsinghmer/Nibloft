@@ -1,5 +1,5 @@
 import { callWords } from './CallNotes'
-import { callExcerpts, findCall, openingFor } from '../services/callNotes'
+import { callExcerpts, openingFor } from '../services/callNotes'
 import { tools } from '../services/chatTools'
 import { voiceProposal } from '../services/callActions'
 import { agentReply } from '../services/api'
@@ -95,9 +95,7 @@ export function CallSetup() {
       mounted.current = false
     }
   }, [])
-  const note = !listening
-    ? findCall(recall.book, Date.now(), recall.focus?.call ? recall.focus.at : undefined)
-    : undefined
+  const note = !listening ? recall.findCall(recall.focus?.call ? recall.focus.at : undefined) : undefined
   const intro = note ? openingFor(note, lang) : undefined
   const disabled = starting || waiting || !!work || busy
   async function begin(at?: number) {
@@ -127,7 +125,11 @@ export function CallSetup() {
         >
           <Icon n="bookmark" size={16} color={purple} />
           <Txt size={14} color={purple} style={{ flex: 1, marginHorizontal: 9 }}>
-            {recall.book.calls ? words.save : words.review}
+            {recall.book.calls
+              ? recall.cloud.connected
+                ? recall.cloud.copy[0] + ' · ' + words.title
+                : words.save
+              : words.review}
           </Txt>
           <Icon n="sliders" color={purple} size={17} />
         </Tap>
@@ -211,7 +213,7 @@ export function CallRoom() {
   const [preparing, prepare] = useState(false)
   const [pending, thinking] = useState(false)
   const [failedReply, replyError] = useState(false)
-  const resumed = session.resumeAt ? findCall(session.recall.book, Date.now(), session.resumeAt) : undefined
+  const resumed = session.resumeAt ? session.recall.findCall(session.resumeAt) : undefined
   const initialAction = useRef(messages.at(-1)?.action)
   const latest = useRef(session)
   const pause = useRef(false)
@@ -249,7 +251,7 @@ export function CallRoom() {
     function context() {
       const { resumeAt, recall, listening } = latest.current
       if (!resumeAt || listening || !alive) return []
-      const item = findCall(recall.book, Date.now(), resumeAt)
+      const item = recall.findCall(resumeAt)
       return item ? callExcerpts(item) : []
     }
     async function plan(text: string) {

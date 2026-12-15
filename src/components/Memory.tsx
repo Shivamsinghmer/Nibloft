@@ -44,7 +44,7 @@ export function Memory() {
   return (
     <>
       <Txt font="Bold">
-        {name} · {t('Remember on this device')}
+        {name} · {t('My memory book')}
       </Txt>
       <RecallSettings />
       <View style={s.card}>

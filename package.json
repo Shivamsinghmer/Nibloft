@@ -1,6 +1,6 @@
 {
   "name": "nibloft",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "main": "index.ts",
   "private": true,
   "scripts": {
@@ -27,6 +27,7 @@
     "expo": "54.0.33",
     "expo-asset": "~12.0.14",
     "expo-audio": "~1.1.1",
+    "expo-crypto": "~15.0.8",
     "expo-file-system": "^19.0.24",
     "expo-font": "14.0.11",
     "expo-gl": "~16.0.10",

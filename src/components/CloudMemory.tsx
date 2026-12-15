@@ -1,0 +1,214 @@
+import { useState } from 'react'
+import { Alert, TextInput, View } from 'react-native'
+import { getRandomBytesAsync } from 'expo-crypto'
+import { useSession } from '../hooks/useSession'
+import { containsSyncKey } from '../services/recall'
+import { formatKey } from '../services/cloud'
+import { Action, Round, Row, Tap, Txt, styles as s, sub, purple } from '../ui'
+
+export function CloudMemory() {
+  const { recall, t, clearChat, inCall, waiting } = useSession()
+  const { cloud } = recall
+  const [title, create, useKey, logout, , hint] = cloud.copy
+  const [open, expand] = useState(false)
+  const [key, edit] = useState('')
+  const [generated, show] = useState(false)
+  const [input, enter] = useState(false)
+  const busy = cloud.busy || inCall || waiting
+  function reset() {
+    edit('')
+    show(false)
+    enter(false)
+  }
+  function error() {
+    Alert.alert(title, t('Couldn’t connect. Try again.'))
+  }
+  async function change(code?: string) {
+    if (busy) return
+    if (await cloud.change(code, generated)) {
+      clearChat()
+      reset()
+      expand(false)
+    } else error()
+  }
+  const failed = cloud.blocked || cloud.syncError
+  return (
+    <>
+      <Row
+        icon="cloud"
+        title={title}
+        chosen={cloud.connected}
+        subtext={
+          failed
+            ? t('Couldn’t connect. Try again.')
+            : cloud.busy || cloud.syncing
+              ? t('Connecting')
+              : cloud.connected
+                ? t('On') + ' · ' + recall.book.entries.length + ' · ' + cloud.account.slice(0, 6)
+                : t('Off')
+        }
+        end={
+          cloud.connected ? (
+            <Round icon="refresh" size={36} label={t('Try again')} onPress={cloud.reload} />
+          ) : undefined
+        }
+        onPress={() => {
+          if (busy) return
+          reset()
+          expand(!open)
+        }}
+      />
+      {(open || cloud.blocked) && (
+        <View style={[s.card, { gap: 12, padding: 15 }]}>
+          <Txt size={14} color={sub}>
+            {hint}
+          </Txt>
+          {cloud.connected || cloud.blocked ? (
+            <>
+              {cloud.blocked && (
+                <Action soft text={t('Try again')} icon="refresh" disabled={busy} onPress={cloud.retry} />
+              )}
+              {!!cloud.unsent && (
+                <Txt color={sub}>
+                  {t('Remember on this device')} · {cloud.unsent}
+                </Txt>
+              )}
+              <Action
+                soft
+                icon="close"
+                text={logout}
+                disabled={busy || cloud.syncing}
+                onPress={() =>
+                  Alert.alert(logout + '?', hint + '\n\n' + t('Clear conversation'), [
+                    { text: t('Cancel') },
+                    { text: logout, onPress: () => void change() },
+                  ])
+                }
+              />
+            </>
+          ) : !input ? (
+            <>
+              <Action
+                text={create}
+                icon="key"
+                disabled={busy}
+                onPress={() =>
+                  void getRandomBytesAsync(32)
+                    .then((bytes) => {
+                      edit(formatKey(bytes))
+                      show(true)
+                      enter(true)
+                    })
+                    .catch(error)
+                }
+              />
+              <Action soft text={useKey} icon="cloud" disabled={busy} onPress={() => enter(true)} />
+            </>
+          ) : (
+            <>
+              {generated ? (
+                <Txt
+                  selectable
+                  center
+                  font="Bold"
+                  size={16}
+                  style={{ writingDirection: 'ltr', letterSpacing: 0.6 }}
+                  color={purple}
+                >
+                  {key}
+                </Txt>
+              ) : (
+                <TextInput
+                  accessibilityLabel={useKey}
+                  value={key}
+                  editable={!busy}
+                  onChangeText={edit}
+                  autoCapitalize="characters"
+                  secureTextEntry
+                  autoCorrect={false}
+                  autoComplete="off"
+                  placeholder={useKey}
+                  placeholderTextColor={sub}
+                  maxLength={60}
+                  style={[s.input, { flex: 0 }]}
+                />
+              )}
+              <Action
+                text={generated ? t('Save') + ' · ' + title : useKey}
+                icon="check"
+                disabled={busy || key.replace(/[-\s]/g, '').length !== 32}
+                onPress={() =>
+                  Alert.alert(generated ? create : useKey, hint + '\n\n' + t('Clear conversation'), [
+                    { text: t('Cancel') },
+                    { text: t('On'), onPress: () => void change(key) },
+                  ])
+                }
+              />
+              <Tap onPress={reset} disabled={busy}>
+                <Txt color={sub}>{t('Cancel')}</Txt>
+              </Tap>
+            </>
+          )}
+        </View>
+      )}
+    </>
+  )
+}
+
+export function CloudSearch({ filter }: { filter: (times?: number[]) => void }) {
+  const {
+    recall: { cloud },
+    t,
+  } = useSession()
+  const [text, edit] = useState('')
+  const [busy, wait] = useState(false)
+  const label = cloud.copy[4]
+  async function search() {
+    if (busy || !cloud.notebook || text.trim().length < 2) return
+    if (containsSyncKey(text)) {
+      Alert.alert(cloud.copy[0], cloud.copy[5])
+      return
+    }
+    wait(true)
+    try {
+      filter((await cloud.notebook.search(text.trim())).map((e) => e.at))
+    } catch {
+      Alert.alert(t('Couldn’t connect. Try again.'))
+    } finally {
+      wait(false)
+    }
+  }
+  return (
+    <View style={s.between}>
+      <TextInput
+        style={s.input}
+        editable={!busy}
+        accessibilityLabel={label}
+        placeholder={label}
+        placeholderTextColor={sub}
+        value={text}
+        onChangeText={(v) => {
+          edit(v)
+          filter()
+        }}
+        maxLength={180}
+        returnKeyType="search"
+        onSubmitEditing={() => void search()}
+      />
+      {!!text && (
+        <Round
+          icon="close"
+          size={36}
+          label={t('Cancel')}
+          onPress={() => {
+            if (!busy) {
+              edit('')
+              filter()
+            }
+          }}
+        />
+      )}
+      <Round icon="search" size={40} label={busy ? t('Connecting') : label} onPress={() => void search()} />
+    </View>
+  )
+}

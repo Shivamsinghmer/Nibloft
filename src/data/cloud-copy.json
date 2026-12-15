@@ -1,0 +1,290 @@
+[
+  [
+    "Cloud memory",
+    "Create key",
+    "Use my key",
+    "Sign out",
+    "Search memories",
+    "New chat and call notes stay in Supabase until deleted. No audio. Live memory sharing also sends search text. Save this key privately. Anyone with it has access, and it can’t be recovered."
+  ],
+  [
+    "क्लाउड मेमोरी",
+    "कुंजी बनाएँ",
+    "मेरी कुंजी",
+    "साइन आउट",
+    "यादें खोजें",
+    "नए चैट और कॉल नोट मिटाने तक Supabase में रहेंगे। ऑडियो नहीं। लाइव शेयरिंग में खोज का पाठ भी जाता है। कुंजी निजी रखें। इससे कोई भी पढ़ सकता है। खोने पर वापस नहीं मिलेगी।"
+  ],
+  [
+    "Cloud memory",
+    "Key banayein",
+    "Meri key",
+    "Sign out",
+    "Yaadein dhoondhein",
+    "Naye chat aur call notes delete karne tak Supabase mein rahenge. Audio nahi. Live sharing mein search text bhi jaata hai. Key private rakhein. Jiske paas key hai woh padh sakta hai. Kho gayi toh recover nahi hogi."
+  ],
+  [
+    "ক্লাউড স্মৃতি",
+    "চাবি তৈরি",
+    "আমার চাবি",
+    "সাইন আউট",
+    "স্মৃতি খুঁজুন",
+    "নতুন চ্যাট ও কলের নোট মোছা পর্যন্ত Supabase-এ থাকবে। অডিও নয়। লাইভ শেয়ারিংয়ে অনুসন্ধানের লেখাও যায়। চাবি গোপনে রাখুন। এটি থাকলে যে কেউ পড়তে পারে। হারালে ফেরত পাবেন না।"
+  ],
+  [
+    "ક્લાઉડ યાદો",
+    "ચાવી બનાવો",
+    "મારી ચાવી",
+    "સાઇન આઉટ",
+    "યાદો શોધો",
+    "નવી ચેટ અને કૉલ નોંધો કાઢવા સુધી Supabase માં રહેશે. ઑડિયો નહીં. લાઇવ શેરિંગમાં શોધનું લખાણ પણ જાય છે. ચાવી ખાનગી રાખો. તેનાથી કોઈ પણ વાંચી શકે છે. ખોવાય તો પાછી નહીં મળે."
+  ],
+  [
+    "ಕ್ಲೌಡ್ ನೆನಪು",
+    "ಕೀ ರಚಿಸಿ",
+    "ನನ್ನ ಕೀ",
+    "ಸೈನ್ ಔಟ್",
+    "ನೆನಪು ಹುಡುಕಿ",
+    "ಹೊಸ ಚಾಟ್ ಮತ್ತು ಕರೆ ಟಿಪ್ಪಣಿಗಳು ಅಳಿಸುವವರೆಗೆ Supabase ನಲ್ಲಿ ಇರುತ್ತವೆ. ಆಡಿಯೊ ಇಲ್ಲ. ಲೈವ್ ಹಂಚಿಕೆಯಲ್ಲಿ ಹುಡುಕಾಟದ ಪಠ್ಯವೂ ಹೋಗುತ್ತದೆ. ಕೀ ರಹಸ್ಯವಾಗಿಡಿ. ಅದನ್ನು ಹೊಂದಿದವರು ಓದಬಹುದು. ಕಳೆದುಕೊಂಡರೆ ಮರಳಿ ಸಿಗದು."
+  ],
+  [
+    "ക്ലൗഡ് ഓർമ്മ",
+    "കീ സൃഷ്ടിക്കുക",
+    "എന്റെ കീ",
+    "സൈൻ ഔട്ട്",
+    "ഓർമ്മകൾ തിരയുക",
+    "പുതിയ ചാറ്റ്, കോൾ കുറിപ്പുകൾ മായ്ക്കുംവരെ Supabase ൽ തുടരും. ഓഡിയോ ഇല്ല. ലൈവ് പങ്കിടലിൽ തിരയുന്ന വാചകവും പോകും. കീ രഹസ്യമായി സൂക്ഷിക്കുക. അതുള്ളവർക്ക് വായിക്കാം. നഷ്ടപ്പെട്ടാൽ തിരികെ കിട്ടില്ല."
+  ],
+  [
+    "क्लाउड आठवणी",
+    "किल्ली तयार करा",
+    "माझी किल्ली",
+    "साइन आउट",
+    "आठवणी शोधा",
+    "नवीन चॅट व कॉल नोंदी हटवेपर्यंत Supabase मध्ये राहतील. ऑडिओ नाही. लाइव्ह शेअरिंगमध्ये शोध मजकूरही जातो. किल्ली गुप्त ठेवा. ती असलेले कोणीही वाचू शकते. हरवल्यास परत मिळणार नाही."
+  ],
+  [
+    "କ୍ଲାଉଡ୍ ସ୍ମୃତି",
+    "ଚାବି ସୃଷ୍ଟି",
+    "ମୋ ଚାବି",
+    "ସାଇନ୍ ଆଉଟ୍",
+    "ସ୍ମୃତି ଖୋଜନ୍ତୁ",
+    "ନୂଆ ଚାଟ୍ ଓ କଲ୍ ନୋଟ୍ ଲିଭାଇବା ଯାଏଁ Supabase ରେ ରହିବ। ଅଡିଓ ନାହିଁ। ଲାଇଭ୍ ସେୟାରରେ ଖୋଜା ଲେଖା ବି ଯାଏ। ଚାବି ଗୁପ୍ତ ରଖନ୍ତୁ। ଯାହା ପାଖରେ ଅଛି ସେ ପଢ଼ିପାରିବ। ହଜିଲେ ମିଳିବନି।"
+  ],
+  [
+    "ਕਲਾਊਡ ਯਾਦਾਂ",
+    "ਕੁੰਜੀ ਬਣਾਓ",
+    "ਮੇਰੀ ਕੁੰਜੀ",
+    "ਸਾਈਨ ਆਊਟ",
+    "ਯਾਦਾਂ ਲੱਭੋ",
+    "ਨਵੇਂ ਚੈਟ ਤੇ ਕਾਲ ਨੋਟ ਮਿਟਾਉਣ ਤੱਕ Supabase ਵਿੱਚ ਰਹਿਣਗੇ। ਆਡੀਓ ਨਹੀਂ। ਲਾਈਵ ਸਾਂਝ ਵਿੱਚ ਖੋਜ ਦਾ ਪਾਠ ਵੀ ਜਾਂਦਾ ਹੈ। ਕੁੰਜੀ ਗੁਪਤ ਰੱਖੋ। ਜਿਸ ਕੋਲ ਹੈ ਉਹ ਪੜ੍ਹ ਸਕਦਾ ਹੈ। ਗੁੰਮ ਹੋਈ ਤਾਂ ਵਾਪਸ ਨਹੀਂ ਮਿਲੇਗੀ।"
+  ],
+  [
+    "மேக நினைவுகள்",
+    "சாவி உருவாக்கு",
+    "என் சாவி",
+    "வெளியேறு",
+    "நினைவுகளைத் தேடு",
+    "புதிய அரட்டை, அழைப்புக் குறிப்புகள் நீக்கும் வரை Supabase இல் இருக்கும். ஒலி இல்லை. நேரடிப் பகிர்வில் தேடல் உரையும் செல்லும். சாவியை ரகசியமாக வையுங்கள். அது உள்ளவர் படிக்கலாம். தொலைந்தால் மீட்க முடியாது."
+  ],
+  [
+    "క్లౌడ్ జ్ఞాపకాలు",
+    "కీ సృష్టించు",
+    "నా కీ",
+    "సైన్ అవుట్",
+    "జ్ఞాపకాలు వెతుకు",
+    "కొత్త చాట్, కాల్ నోట్లు తొలగించే వరకు Supabase లో ఉంటాయి. ఆడియో లేదు. లైవ్ షేరింగ్‌లో శోధన వచనం కూడా వెళ్తుంది. కీ రహస్యంగా ఉంచండి. కీ ఉన్నవారు చదవగలరు. పోతే తిరిగి రాదు."
+  ],
+  [
+    "Memoria en la nube",
+    "Crear clave",
+    "Usar mi clave",
+    "Cerrar sesión",
+    "Buscar recuerdos",
+    "Las nuevas notas de chats y llamadas se guardan en Supabase hasta borrarlas, sin audio. Al compartir en vivo también se envía la consulta. Guarda la clave en secreto. Quien la tenga puede leer las notas. No se puede recuperar."
+  ],
+  [
+    "Mémoire en ligne",
+    "Créer une clé",
+    "Utiliser ma clé",
+    "Déconnexion",
+    "Rechercher",
+    "Les nouvelles notes de chat et d’appel restent dans Supabase jusqu’à suppression, sans audio. Le partage en direct envoie aussi la recherche. Gardez la clé secrète. Elle donne accès aux notes et ne peut pas être récupérée."
+  ],
+  [
+    "Memória na nuvem",
+    "Criar chave",
+    "Usar minha chave",
+    "Sair",
+    "Buscar memórias",
+    "As novas notas de conversa e chamada ficam no Supabase até serem excluídas, sem áudio. A partilha ao vivo envia também a pesquisa. Guarde a chave em segredo. Ela dá acesso às notas e não pode ser recuperada."
+  ],
+  [
+    "Cloud-Speicher",
+    "Schlüssel erstellen",
+    "Mein Schlüssel",
+    "Abmelden",
+    "Erinnerungen suchen",
+    "Neue Chat- und Anrufnotizen bleiben bis zum Löschen in Supabase, ohne Ton. Die Live-Freigabe sendet auch Suchtext. Schlüssel geheim aufbewahren. Er gewährt Zugriff und kann nicht wiederhergestellt werden."
+  ],
+  [
+    "Memoria cloud",
+    "Crea chiave",
+    "Usa la mia chiave",
+    "Esci",
+    "Cerca ricordi",
+    "Le nuove note di chat e chiamate restano su Supabase fino alla cancellazione, senza audio. La condivisione in diretta invia anche la ricerca. Conserva la chiave in segreto. Consente l’accesso e non è recuperabile."
+  ],
+  [
+    "Cloudgeheugen",
+    "Sleutel maken",
+    "Mijn sleutel",
+    "Afmelden",
+    "Zoek herinneringen",
+    "Nieuwe chat- en belnotities blijven zonder audio in Supabase tot je ze verwijdert. Live delen stuurt ook de zoektekst. Bewaar de sleutel geheim. Wie hem heeft krijgt toegang. Herstel is onmogelijk."
+  ],
+  [
+    "Pamięć w chmurze",
+    "Utwórz klucz",
+    "Użyj klucza",
+    "Wyloguj",
+    "Szukaj wspomnień",
+    "Nowe notatki z czatów i rozmów pozostają w Supabase do usunięcia, bez dźwięku. Udostępnianie na żywo wysyła też zapytanie. Chroń klucz. Daje dostęp i nie można go odzyskać."
+  ],
+  [
+    "Облачная память",
+    "Создать ключ",
+    "Мой ключ",
+    "Выйти",
+    "Поиск воспоминаний",
+    "Новые заметки чатов и звонков хранятся в Supabase до удаления, без аудио. При обмене в эфире передаётся и поисковый запрос. Храните ключ в тайне. Он даёт доступ и не восстанавливается."
+  ],
+  [
+    "Хмарна пам’ять",
+    "Створити ключ",
+    "Мій ключ",
+    "Вийти",
+    "Пошук спогадів",
+    "Нові нотатки чатів і дзвінків зберігаються в Supabase до видалення, без аудіо. Під час обміну наживо надсилається також запит. Тримайте ключ у таємниці. Він дає доступ і не відновлюється."
+  ],
+  [
+    "Bulut hafızası",
+    "Anahtar oluştur",
+    "Anahtarımı kullan",
+    "Çıkış yap",
+    "Anıları ara",
+    "Yeni sohbet ve arama notları silinene kadar Supabase’de sessiz saklanır. Canlı paylaşım arama metnini de gönderir. Anahtarı gizli tut. Anahtarı olan erişebilir. Kurtarılamaz."
+  ],
+  [
+    "ذاكرة سحابية",
+    "إنشاء مفتاح",
+    "استخدام مفتاحي",
+    "تسجيل الخروج",
+    "بحث في الذكريات",
+    "تُحفظ ملاحظات الدردشة والمكالمات الجديدة في Supabase حتى حذفها بلا صوت. ترسل المشاركة المباشرة نص البحث أيضًا. احفظ المفتاح بسرية. من يملكه يمكنه القراءة ولا يمكن استعادته."
+  ],
+  [
+    "זיכרון בענן",
+    "יצירת מפתח",
+    "המפתח שלי",
+    "יציאה",
+    "חיפוש זיכרונות",
+    "הערות חדשות מצ׳אט ושיחות נשמרות ב־Supabase עד למחיקה בלי שמע. בשיתוף חי נשלח גם טקסט החיפוש. שמרו את המפתח בסוד. הוא מעניק גישה ואינו ניתן לשחזור."
+  ],
+  [
+    "حافظه ابری",
+    "ساخت کلید",
+    "کلید من",
+    "خروج",
+    "جستجوی خاطرات",
+    "یادداشت‌های جدید گفتگو و تماس بدون صدا تا حذف در Supabase می‌مانند. اشتراک زنده متن جستجو را هم می‌فرستد. کلید را محرمانه نگه دارید. دارندهٔ کلید دسترسی دارد و کلید بازیابی نمی‌شود."
+  ],
+  [
+    "کلاؤڈ یادیں",
+    "کلید بنائیں",
+    "میری کلید",
+    "سائن آؤٹ",
+    "یادیں تلاش کریں",
+    "نئے چیٹ اور کال نوٹس حذف ہونے تک Supabase میں رہیں گے۔ آڈیو نہیں۔ لائیو شیئرنگ میں تلاش کا متن بھی جاتا ہے۔ کلید خفیہ رکھیں۔ جس کے پاس ہو وہ پڑھ سکتا ہے۔ گم ہو تو واپس نہیں ملے گی۔"
+  ],
+  [
+    "云端记忆",
+    "创建密钥",
+    "使用我的密钥",
+    "退出登录",
+    "搜索记忆",
+    "新的聊天和通话笔记会保存在 Supabase 中，直到删除，不含录音。实时共享也会发送搜索文本。请妥善保管密钥，持有者均可访问，丢失后无法找回。"
+  ],
+  [
+    "クラウドメモリ",
+    "キーを作成",
+    "キーを使う",
+    "ログアウト",
+    "記憶を検索",
+    "新しいチャットと通話のメモは削除するまで Supabase に保存されます。音声は含みません。ライブ共有では検索文も送信します。キーは秘密にしてください。持っている人は誰でもアクセスでき、復元はできません。"
+  ],
+  [
+    "클라우드 기억",
+    "키 만들기",
+    "내 키 사용",
+    "로그아웃",
+    "기억 검색",
+    "새 채팅 및 통화 메모는 삭제할 때까지 음성 없이 Supabase에 저장됩니다. 실시간 공유는 검색어도 보냅니다. 키를 비밀로 보관하세요. 키 소유자는 누구나 접근할 수 있고 키는 복구할 수 없습니다."
+  ],
+  [
+    "Memori awan",
+    "Buat kunci",
+    "Gunakan kunci",
+    "Keluar",
+    "Cari ingatan",
+    "Catatan obrolan dan panggilan baru disimpan di Supabase hingga dihapus, tanpa audio. Berbagi langsung juga mengirim teks pencarian. Rahasiakan kunci. Siapa pun yang memilikinya punya akses. Kunci tidak bisa dipulihkan."
+  ],
+  [
+    "ความจำบนคลาวด์",
+    "สร้างคีย์",
+    "ใช้คีย์ของฉัน",
+    "ออกจากระบบ",
+    "ค้นหาความทรงจำ",
+    "โน้ตแชตและการโทรใหม่อยู่ใน Supabase จนกว่าจะลบ ไม่มีเสียง การแชร์สดส่งคำค้นด้วย เก็บคีย์เป็นความลับ ผู้มีคีย์เข้าถึงได้และไม่สามารถกู้คืนคีย์ได้"
+  ],
+  [
+    "Bộ nhớ đám mây",
+    "Tạo khóa",
+    "Dùng khóa",
+    "Đăng xuất",
+    "Tìm ký ức",
+    "Ghi chú trò chuyện và cuộc gọi mới được lưu trên Supabase đến khi xóa, không có âm thanh. Chia sẻ trực tiếp cũng gửi nội dung tìm kiếm. Giữ kín khóa. Ai có khóa đều truy cập được. Không thể khôi phục khóa."
+  ],
+  [
+    "Alaala sa cloud",
+    "Gumawa ng susi",
+    "Gamitin ang susi",
+    "Mag-sign out",
+    "Hanapin ang alaala",
+    "Nasa Supabase ang bagong tala ng chat at tawag hanggang burahin, walang audio. Ipinapadala rin ang paghahanap sa live na pagbabahagi. Itago ang susi. May access ang may hawak nito. Hindi ito mababawi."
+  ],
+  [
+    "Kumbukumbu mtandaoni",
+    "Unda ufunguo",
+    "Tumia ufunguo",
+    "Ondoka",
+    "Tafuta kumbukumbu",
+    "Vidokezo vipya vya gumzo na simu hubaki Supabase hadi vifutwe, bila sauti. Kushiriki moja kwa moja hutuma pia maandishi ya utafutaji. Ficha ufunguo. Aliye nao anaweza kusoma. Hauwezi kurejeshwa."
+  ],
+  [
+    "Memori awan",
+    "Cipta kunci",
+    "Guna kunci saya",
+    "Log keluar",
+    "Cari kenangan",
+    "Nota sembang dan panggilan baharu kekal di Supabase sehingga dipadam, tanpa audio. Perkongsian langsung turut menghantar teks carian. Rahsiakan kunci. Sesiapa yang memilikinya boleh mengaksesnya. Kunci tidak dapat dipulihkan."
+  ],
+  [
+    "Μνήμη στο cloud",
+    "Δημιουργία κλειδιού",
+    "Το κλειδί μου",
+    "Αποσύνδεση",
+    "Αναζήτηση αναμνήσεων",
+    "Οι νέες σημειώσεις συνομιλιών και κλήσεων μένουν στο Supabase μέχρι τη διαγραφή, χωρίς ήχο. Η ζωντανή κοινοποίηση στέλνει και την αναζήτηση. Κράτησε το κλειδί μυστικό. Δίνει πρόσβαση και δεν ανακτάται."
+  ]
+]

@@ -1,4 +1,4 @@
-import { callNotebook, findCall, openingFor, type CallNote } from '../services/callNotes'
+import { callNotebook, openingFor, type CallNote } from '../services/callNotes'
 import { bookKey } from '../services/recall'
 import { permitted } from '../services/chatTools'
 import type { Action } from '../services/actions'
@@ -59,7 +59,7 @@ export function useSessionState() {
   const noteScope = useRef('')
   function beginCall(at?: number) {
     if (!scope || !chat.live || screen !== 'chat' || inCall) return
-    const saved = at ? findCall(recall.book, Date.now(), at) : undefined
+    const saved = at ? recall.findCall(at) : undefined
     const intro = saved ? openingFor(saved, lang) : undefined
     if (at && !intro) return
     setResumeAt(at)

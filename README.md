@@ -28,13 +28,26 @@ With a college or higher profile and live Sarvam replies enabled, choose **Chat 
 - While a sheet is open, the audio session stays active and sends silence in place of microphone samples. Closing the sheet resumes live audio. The three-minute limit still applies. Backgrounding the app, switching profile or leaving live mode ends the call.
 - Sarvam receives live audio and may retain it and the transcript. The phone checks caller text for commands. For planning and reminder requests it can send the request through the Nibloft backend to Sarvam for proposed steps. Resumed calls can include the selected note. Action cards stay in the current chat. Only approved changes are saved.
 
+## Cloud memory
+
+On a college, postgraduate or doctoral profile, open **Chat → + → My memory book → Cloud memory**. Choose **Create key**, store the entire key in a password manager and confirm. On another device, choose **Use my key**. Match the stage, language and companion to open the same notebook. The short account ID next to the sync status lets you check both devices. Signing in or out clears the active chat. Anyone with the key can access the account. There is no email address or key reset.
+
+- **What syncs** — new saved chat excerpts and short voice call notes. Auto-save starts off separately for chat and calls on each device. Existing device-only notes stay separate and reappear on sign-out. Audio, full transcripts, handwritten notes, tasks, access codes and provider preferences are excluded. Cloud notes stay until deleted. Avoid saving sensitive details.
+- **Recall** — search the cloud book by meaning, select **Keep chatting** or choose a call note to resume it. A search sends the query to Supabase. Live sharing can also send eligible chat text to Supabase for semantic lookup and up to two matching notes to the selected provider. Call excerpts still require explicit approval to share. Relevance can vary by language.
+- **Sync** — refresh in the memory book, on foreground or automatically every two minutes while active. The device keeps a small SecureStore queue of pending saves subject to the local eight-note, 30-day and byte limits. Wait for sync before switching phones. On a failed connection, retry. Only the synced copy survives a reinstall. Delete one entry or all entries in the current notebook while connected. Sign out on shared devices. Other devices see deletions on refresh.
+- **Storage** — Supabase Auth uses a generated alias and password derived from separate parts of the key. The app persists the refresh token in SecureStore. PostgreSQL row-level security restricts access to the account. Notes are readable by database administrators. The Edge Function validates the user with Auth and runs gte-small, storing 384-dimensional embeddings alongside the text in pgvector. No separate embedding API key is needed.
+
+### Self-hosting memory
+
+Use a dedicated Supabase project. The supplied config disables email confirmation for generated aliases at `memory.invalid`. Do not apply it to a project with real email accounts. Review `supabase config diff`, apply `supabase/config.toml`, run the migration under `supabase/migrations` and deploy the `memory` Edge Function. Its handler checks the access token against Supabase Auth before running inference and uses the caller’s JWT for database access. Set both `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for your build. Use only the publishable key in the app. The default build points to the Nibloft preview project.
+
 ## Continue a voice call
 
 After an eligible live call, review one short exchange. Edit the note, remove the companion’s reply, save it or skip it. Nibloft stores no audio or full call transcript. A call with only tool commands, private turns or short acknowledgements may leave no note. In **Chat → + → My memory book**, you can separately opt into automatic call notes or delete them. This setting starts off.
 
 - **Chat** shows a recent call card when a new conversation opens. Select a note, then tap **Share with Sarvam for my next reply** before sending a follow-up. This choice covers the selected note for one request. Later replies can still use the current conversation history. Clear the chat to reset that history.
 - **Call** previews the latest call note, or the older call you selected in the memory book. Choose **Start fresh** to leave saved context out or **Resume call** to use the displayed exchange. During a resumed call, Sarvam still receives live audio. The app sends the selected context, current turn and up to five preceding exchanges in this call through Nibloft to Sarvam chat and synthesizes spoken replies in the mascot voice. This can add latency. The same action popups stay available.
-- Saved call notes share the existing eight-entry, 30-day secure memory book and byte budget. Short exchanges can contain up to 180 characters per speaker. This feature cannot recover calls made before saving was available.
+- In device-only mode, saved call notes share the existing eight-entry, 30-day secure memory book and byte budget. Short exchanges can contain up to 180 characters per speaker. This feature cannot recover calls made before saving was available.
 
 ## Morning briefings and day planning
 
@@ -56,7 +69,7 @@ On a college, postgraduate or doctoral profile, open **Chat → + → My memory 
 - **Home follow-ups** bring back a recent topic with a question or practice suggestion. Tap the card to continue, prepare a plan or review a reminder for 9 am tomorrow. Close it to skip the rest of the day. A reminder needs your approval before it can send a notification.
 - **Live sharing** appears during a live text chat. If you enable it, a reply can use up to two matching excerpts. It switches off when you clear chat, change profiles, disconnect or restart. Choosing a memory for a plan copies it into an editable message that you can send yourself.
 
-Each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full transcripts are excluded from saved memory. An approved call note or an explicit memory request can save an excerpt. A reviewed microphone message counts as text when you send it.
+In device-only mode, each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full transcripts are excluded from saved memory. An approved call note or an explicit memory request can save an excerpt. A reviewed microphone message counts as text when you send it.
 
 **Clear conversation** removes the current chat. To forget saved excerpts, delete one or all in **My memory book**. Deletion also clears the current chat and live sharing. Saved plans and the separate handwritten note are managed independently. Anyone using the same phone and profile can see the collection.
 
@@ -92,7 +105,7 @@ The [Android preview](server/README.md) works over Wi-Fi or mobile data with a p
 
 ## Data on the device
 
-Preferences, saved plan drafts, tasks and optional Memory book notes use local, unencrypted AsyncStorage. Each adult-stage note is scoped to the selected stage, companion and language. You can copy a note into the composer for review or delete it. The app never includes it in chat automatically. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. An approved recording goes to Sarvam for transcription. The resulting draft stays on the device until you send it to chat. Keep private information out of messages and voice recordings.
+Preferences, saved plan drafts, tasks and optional handwritten notes use local, unencrypted AsyncStorage. Each adult-stage note is scoped to the selected stage, companion and language. You can copy a note into the composer for review or delete it. The app never includes it in chat automatically. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. An approved recording goes to Sarvam for transcription. The resulting draft stays on the device until you send it to chat. Keep private information out of messages and voice recordings.
 
 ## Code guide
 

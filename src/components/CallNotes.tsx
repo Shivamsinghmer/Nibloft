@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { View, TextInput } from 'react-native'
 import { useSession } from '../hooks/useSession'
-import { safeNote, findCall, type CallNote } from '../services/callNotes'
+import { safeNote, type CallNote } from '../services/callNotes'
 import type { MemoryItem } from '../services/recall'
 import { Action, Icon, Tap, Txt, styles as s, sub, purple, inks, tints } from '../ui'
 
@@ -69,7 +69,7 @@ export function ReviewCallNote({ item }: { item: CallNote }) {
   return (
     <>
       <Txt size={15} color={sub}>
-        {words.hint}
+        {recall.cloud.connected ? recall.cloud.copy[5] : words.hint}
       </Txt>
       {[
         [t('Your message'), text],
@@ -148,7 +148,7 @@ export function CallContinuation({ item }: { item: MemoryItem }) {
 
 export function RecentCall() {
   const { recall, lang, locale, who, resumeMemory, t } = useSession()
-  const note = findCall(recall.book, Date.now())
+  const note = recall.findCall()
   if (!note || recall.focus) return null
   return (
     <Tap

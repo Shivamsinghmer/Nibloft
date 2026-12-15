@@ -201,7 +201,7 @@ export function Settings() {
             <Row
               icon="book"
               title={t('My memory book')}
-              subtext={t('Remember on this device') + ' · ' + recall.book.entries.length}
+              subtext={recall.destination + ' · ' + recall.book.entries.length}
               onPress={() => open('memory')}
             />
           )}
@@ -235,7 +235,7 @@ export function Settings() {
           )}
           <Txt size={14} color={sub} center>
             {recall.book.entries.length || recall.book.auto
-              ? t('My memory book') + ' · ' + t('Remember on this device')
+              ? t('My memory book') + ' · ' + recall.destination
               : t('Messages disappear when you close the app or change companions.')}
           </Txt>
         </>
