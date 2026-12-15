@@ -63,8 +63,8 @@ export async function playIntroduction() {
       filter: [`blur(${blur}px)`, 'blur(0px)'],
       scale: [1.12, 1],
     }
-    // Wait for the actual final frame, including on slower devices.
-    await play('.backdrop', landscape, { delay: 0.18, duration: 0.9, ease: [0.38, 0.03, 0.21, 1] })
+    // The white hold and meadow take 0.65s. The stagger then runs for 1.35s.
+    await play('.backdrop', landscape, { delay: 0.1, duration: 0.55, ease: [0.38, 0.03, 0.21, 1] })
     if (events.signal.aborted) return
     stage.dataset.arrival = 'playing'
     const rise = {
@@ -81,19 +81,19 @@ export async function playIntroduction() {
     }
     const glint = { opacity: [0, 1, 1], scale: [0, 1.18, 1] }
     const steps = [
-      ['header .brand', 0.08],
-      ['header nav a', 0.17, rise, 0.4, 0.07],
-      ['header .watch', 0.38],
-      ['.headline-line', 0.47, rise, 0.5, 0.14],
-      ['h1 .highlight', 0.75, glint],
-      ['h1 .spark', 0.83, glint, 0.38, 0.08],
-      ['.intro > p', 0.97],
-      ['#signup', 1.11],
-      ['.buddy-art', 1.26, pop, 0.57, 0.15],
-      ['.explore', 1.72],
-      ['.effects, .motion', 1.8, rise, 0.38, 0.08],
+      ['header .brand', 0.05],
+      ['header nav a', 0.1, rise, 0.24, 0.04],
+      ['header .watch', 0.23],
+      ['.headline-line', 0.28, rise, 0.3, 0.08],
+      ['h1 .highlight', 0.45, glint],
+      ['h1 .spark', 0.5, glint, 0.23, 0.05],
+      ['.intro > p', 0.58],
+      ['#signup', 0.66],
+      ['.buddy-art', 0.75, pop, 0.34, 0.09],
+      ['.explore', 1.03],
+      ['.effects, .motion', 1.07, rise, 0.23, 0.05],
     ]
-    for (const [selector, start, frames = rise, duration = 0.44, gap = 0] of steps) {
+    for (const [selector, start, frames = rise, duration = 0.26, gap = 0] of steps) {
       play(selector, frames, {
         duration,
         delay: stagger(gap, { startDelay: start }),
