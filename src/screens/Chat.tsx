@@ -197,6 +197,31 @@ export function Chat() {
           </React.Fragment>
         ))}
         {!messages.length && !waiting && !listening && !planning && <RecentCall />}
+        {!messages.length &&
+          !listening &&
+          !typing &&
+          recall.cloud.connected &&
+          recall.ready &&
+          (recall.book.auto || recall.book.calls) && (
+            <Tap
+              style={{ gap: 8, padding: 12, backgroundColor: '#F2EDFF', borderRadius: 16 }}
+              onPress={() => open('memory')}
+            >
+              <Icon n="cloud" color={purple} size={18} />
+              <View style={{ flex: 1, gap: 3 }}>
+                <Txt font="Bold" color={purple} size={14}>
+                  {recall.cloud.copy[0]} · {t('On')}
+                </Txt>
+                <Txt size={13} color={sub}>
+                  {[recall.book.auto ? t('Chat') : '', recall.book.calls ? t('Voice') : '']
+                    .filter(Boolean)
+                    .join(' + ')}{' '}
+                  · Auto · Supabase
+                </Txt>
+              </View>
+              <Icon n="sliders" color={purple} size={17} />
+            </Tap>
+          )}
         {!waiting && !listening && <FollowUp />}
         {waiting && (
           <View style={[s.between, { backgroundColor: '#EDE7FF', borderRadius: 20, padding: 12 }]}>

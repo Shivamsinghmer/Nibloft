@@ -48,7 +48,7 @@ export function isPersonal(text: string) {
   return (
     s.length >= 5 &&
     !/[?？؟]/u.test(s) &&
-    (/^(?:i(?:'m|'ve| am| have| love| like| prefer| want| need| enjoy| play| work| study| plan| hope| started| got| made| joined| practice| practise| run| go| usually| always| hate| don't like)|my|call me|we(?:'re| are| have)|mujhe|mera|meri|main|me gusta|mi|quiero|tengo|je|j'aime|mon|ma|eu|meu|minha|ich|mein|meine|mi piace|ho|il mio|ik|mijn|я|мой|моя|ben|saya|aku|tôi|ฉัน|أنا|أحب|من|אני|μου|θέλω|ninapenda|ang aking|gusto ko)\s/iu.test(
+    (/^(?:i(?:'m|'ve| am| have| love| like| prefer| want| need| enjoy| play| work| study| plan| hope| started| got| made| joined| practice| practise| train| run| go| usually| always| hate| don't like)|my|call me|we(?:'re| are| have)|mujhe|mera|meri|main|me gusta|mi|quiero|tengo|je|j'aime|mon|ma|eu|meu|minha|ich|mein|meine|mi piace|ho|il mio|ik|mijn|я|мой|моя|ben|saya|aku|tôi|ฉัน|أنا|أحب|من|אני|μου|θέλω|ninapenda|ang aking|gusto ko)\s/iu.test(
       s,
     ) ||
       /^(?:मैं|मेरी|मेरा|मेरे|मुझे|আমার|আমি|મને|હું|માર|ನಾನು|ನನ್ನ|എന്റെ|ഞാൻ|माझ|मी |मला|ମୁଁ|ମୋ|ਮੈਂ|ਮੇਰ|என்|நான்|నేను|నా |میں|میرا|مجھے|我|私|僕|제 |저는|나는|내 |lubię|mam |мені|у мене)/u.test(
@@ -69,8 +69,10 @@ export function prune(book: Book, now: number): Book {
     entries.pop()
   return clean
 }
-export function readBook(raw: string | null, now: number): Book {
-  if (!raw) return emptyBook
+export function readBook(raw: string | null, now: number, cloud = false): Book {
+  // A missing cloud book is a first run. Existing settings, including two
+  // disabled switches, must survive restarts and device reconnections.
+  if (!raw) return cloud ? { ...emptyBook, auto: true, calls: true } : emptyBook
   const parsed = JSON.parse(raw)
   if (!Array.isArray(parsed?.entries)) throw Error('memory')
   return prune(

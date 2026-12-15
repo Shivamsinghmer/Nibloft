@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createCloud, credentials, formatKey, decodeNote } from '../src/services/cloud.ts'
-import { canKeep } from '../src/services/recall.ts'
+import { canKeep, readBook, isPersonal } from '../src/services/recall.ts'
 
 const file = (name) =>
   JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url), 'utf8'))
 test('cloud controls cover every selectable language', () => {
   const copy = file('cloud-copy')
+  assert.equal(file('key-labels').length, copy.length)
   assert.equal(copy.length, file('languages').length - 1)
   for (const row of copy) {
     assert.equal(row.length, 6)
@@ -83,6 +84,76 @@ test('refresh rotates once, stale accounts cannot read, and the model only sees 
   await book.remove(43)
   assert.ok(calls.at(-1).endsWith('scope=eq.5.1.0&at=eq.43'))
   await client.disconnect()
-  assert.equal(stored, null)
+  assert.deepEqual(JSON.parse(stored), { off: true })
   await assert.rejects(book.list())
+})
+
+test('new cloud books default to automatic notes, with no changes to device-only or saved preferences', () => {
+  assert.equal(readBook(null, 1).auto, false)
+  assert.equal(readBook(null, 1).calls, undefined)
+  assert.equal(isPersonal('I train for marathons most mornings'), true)
+  const defaults = readBook(null, 1, true)
+  assert.equal(defaults.auto, true)
+  assert.equal(defaults.calls, true)
+  assert.equal(defaults.prompts, false)
+  const disabled = readBook(JSON.stringify({ auto: false, entries: [] }), 1, true)
+  assert.equal(disabled.auto, false)
+  assert.equal(disabled.calls, undefined)
+})
+
+test('automatic activation reuses one secure key after a lost response and honors sign-out', async (t) => {
+  const original = globalThis.fetch
+  t.after(() => {
+    globalThis.fetch = original
+  })
+  const code = formatKey(randomBytes(32))
+  let generated = 0,
+    stored = null
+  const generate = async () => {
+    generated++
+    return code
+  }
+  const device = () =>
+    createCloud({
+      read: async () => stored,
+      write: async (value) => {
+        stored = value
+      },
+    })
+  const paths = []
+  globalThis.fetch = async (url, options) => {
+    const path = url.split('/auth/v1/')[1]
+    paths.push(path)
+    if (path === 'signup') {
+      assert.equal(JSON.parse(stored).code, code)
+      throw Error('lost response')
+    }
+    if (path === 'token?grant_type=password') assert.deepEqual(JSON.parse(options.body), credentials(code))
+    return Response.json({
+      user: { id: 'alice' },
+      access_token: 'short',
+      refresh_token: 'long',
+      expires_in: 3600,
+    })
+  }
+  await assert.rejects(device().automatic(generate), /lost response/)
+  const client = device()
+  assert.deepEqual(await Promise.all([client.automatic(generate), client.automatic(generate)]), [
+    'alice',
+    'alice',
+  ])
+  const restarted = device()
+  assert.equal(await restarted.automatic(generate), 'alice')
+  assert.equal(await restarted.reveal('alice'), code)
+  assert.equal(await restarted.reveal('another'), undefined)
+  await restarted.disconnect()
+  assert.equal(await restarted.reveal('alice'), undefined)
+  assert.equal(await device().automatic(generate), '')
+  assert.equal(generated, 1)
+  assert.deepEqual(paths, [
+    'signup',
+    'token?grant_type=password',
+    'token?grant_type=refresh_token',
+    'logout?scope=local',
+  ])
 })

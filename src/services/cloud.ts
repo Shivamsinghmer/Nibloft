@@ -84,19 +84,27 @@ export function createCloud(storage: Storage) {
     )
     return result
   }
-  async function exchange(path: string, body: unknown) {
+  // One encrypted record makes refresh rotation, key backup and sign-out atomic.
+  // Builds before 1.12 stored a bare refresh token and no recoverable key.
+  type State = { token?: string; code?: string; off?: boolean }
+  async function state(): Promise<State> {
+    const raw = await storage.read()
+    if (raw === null) return {}
+    return raw.startsWith('{') ? JSON.parse(raw) : { token: raw }
+  }
+  async function exchange(path: string, body: unknown, code?: string) {
     const value: Session = await request(auth + path, '', body)
     if (!value?.access_token || !value.refresh_token || !value.user?.id) throw Error('session')
-    await storage.write(value.refresh_token)
+    await storage.write(code ? JSON.stringify({ code, token: value.refresh_token }) : value.refresh_token)
     session = value
     expires = Date.now() + 1000 * (value.expires_in - 60)
     return value
   }
   async function current() {
     if (session && Date.now() < expires) return session
-    const refresh_token = await storage.read()
+    const { token: refresh_token, code } = await state()
     if (!refresh_token) return
-    return exchange('token?grant_type=refresh_token', { refresh_token })
+    return exchange('token?grant_type=refresh_token', { refresh_token }, code)
   }
   function notebook(owner: string, scope: string) {
     if (!owner || !/^[5-7]\.(0|[1-9]|[12][0-9]|3[0-6])\.[0-2]$/.test(scope)) throw Error('scope')
@@ -155,16 +163,40 @@ export function createCloud(storage: Storage) {
     }
   }
   return {
+    automatic: (generate: () => Promise<string>) =>
+      queue(async () => {
+        const existing = await current()
+        if (existing) return existing.user.id
+        const saved = await state()
+        if (saved.off) return ''
+        const code = saved.code ?? (await generate())
+        const login = credentials(code)
+        // Save before signup. If the first response never arrived, try signing
+        // into that exact account before retrying creation with the same key.
+        if (saved.code) {
+          try {
+            return (await exchange('token?grant_type=password', login, code)).user.id
+          } catch (error) {
+            if (!(error instanceof Error) || error.message !== 'cloud-400') throw error
+          }
+        } else await storage.write(JSON.stringify({ code }))
+        return (await exchange('signup', login, code)).user.id
+      }),
+    reveal: (owner: string) =>
+      queue(async () => {
+        if (!owner || session?.user.id !== owner) return
+        return (await state()).code
+      }),
     restore: () => queue(async () => (await current())?.user.id ?? ''),
     connect: (key: string, create: boolean) =>
       queue(async () => {
-        if (await storage.read()) throw Error('connected')
-        const value = await exchange(create ? 'signup' : 'token?grant_type=password', credentials(key))
+        if ((await state()).token) throw Error('connected')
+        const value = await exchange(create ? 'signup' : 'token?grant_type=password', credentials(key), key)
         return value.user.id
       }),
     disconnect: () =>
       queue(async () => {
-        await storage.write(null)
+        await storage.write(JSON.stringify({ off: true }))
         const old = session
         session = undefined
         if (old)

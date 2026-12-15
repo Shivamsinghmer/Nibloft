@@ -72,7 +72,7 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
       .then(async () => {
         const raw = await SecureStore.getItemAsync(key)
         if (!alive) return
-        const value = readBook(raw, Date.now())
+        const value = readBook(raw, Date.now(), !!notebook)
         apply(key, value)
         if (raw && JSON.stringify(value) !== raw) update(() => value)
       })
@@ -90,7 +90,7 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
     apply(key, next)
     pending = pending
       .then(async () => {
-        if (!next.calls && !next.auto && !next.entries.length && !next.prompts)
+        if (!notebook && !next.calls && !next.auto && !next.entries.length && !next.prompts)
           await SecureStore.deleteItemAsync(key)
         else await SecureStore.setItemAsync(key, JSON.stringify(next))
       })
@@ -225,7 +225,13 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
           }
         })
     }
-    update((v) => (at === undefined ? emptyBook : { ...v, entries: v.entries.filter((e) => e.at !== at) }))
+    update((v) =>
+      at === undefined
+        ? notebook
+          ? { ...v, entries: [], dismissed: undefined }
+          : emptyBook
+        : { ...v, entries: v.entries.filter((e) => e.at !== at) },
+    )
   }
   function dismiss() {
     const at = Date.now()

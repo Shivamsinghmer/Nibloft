@@ -215,7 +215,7 @@ export function Bookmark({ text }: { text: string }) {
 export function RecallChip() {
   const { recall, open, t, live, provider } = useSession()
   const { book, ready, sharing } = recall
-  if (!ready) return null
+  if (!ready && !recall.cloud.blocked) return null
   return (
     <Tap
       style={[s.chip, { backgroundColor: book.auto ? '#EEE8FF' : 'white' }]}
@@ -223,7 +223,7 @@ export function RecallChip() {
     >
       <Icon n="book" color={purple} size={16} />
       <Txt font="Bold" size={14} color={purple} style={{ marginStart: 6, flexShrink: 1 }}>
-        {t('My memory book')}
+        {recall.cloud.blocked ? recall.cloud.copy[0] + ' · ' + t('Try again') : t('My memory book')}
         {book.entries.length ? ' · ' + book.entries.length : ''}
         {recall.cloud.connected ? ' · ' + recall.cloud.copy[0] + (recall.cloud.syncError ? ' !' : '') : ''}
         {live && sharing ? ' · ' + provider : ''}

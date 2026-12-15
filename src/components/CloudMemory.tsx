@@ -1,11 +1,63 @@
-import { useState } from 'react'
-import { Alert, TextInput, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Alert, AppState, TextInput, View } from 'react-native'
 import { getRandomBytesAsync } from 'expo-crypto'
 import { useSession } from '../hooks/useSession'
 import { containsSyncKey } from '../services/recall'
+import keyLabels from '../data/key-labels.json'
 import { formatKey } from '../services/cloud'
 import { Action, Round, Row, Tap, Txt, styles as s, sub, purple } from '../ui'
 
+function SavedKey() {
+  const {
+    recall: { cloud },
+    lang,
+    t,
+  } = useSession()
+  const [revealed, display] = useState('')
+  const [available, allow] = useState(true)
+  useEffect(() => {
+    if (!revealed) return
+    const hide = () => display('')
+    const timer = setTimeout(hide, 30000)
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') hide()
+    })
+    return () => {
+      clearTimeout(timer)
+      listener.remove()
+    }
+  }, [revealed])
+  if (!available) return null
+  if (revealed)
+    return (
+      <View style={{ gap: 10 }}>
+        <Txt
+          selectable
+          center
+          font="Bold"
+          size={16}
+          style={{ writingDirection: 'ltr', letterSpacing: 0.6 }}
+          color={purple}
+        >
+          {revealed}
+        </Txt>
+        <Action soft icon="close" text={t('Close')} onPress={() => display('')} />
+      </View>
+    )
+  const reveal = async () => {
+    try {
+      const code = await cloud.reveal()
+      if (code && AppState.currentState === 'active') display(code)
+      if (!code) {
+        allow(false)
+        Alert.alert(cloud.copy[0], cloud.copy[5])
+      }
+    } catch {
+      Alert.alert(t('Could not save changes.'))
+    }
+  }
+  return <Action soft icon="key" text={keyLabels[lang - 1] ?? keyLabels[0]} onPress={() => void reveal()} />
+}
 export function CloudMemory() {
   const { recall, t, clearChat, inCall, waiting } = useSession()
   const { cloud } = recall
@@ -65,6 +117,7 @@ export function CloudMemory() {
           </Txt>
           {cloud.connected || cloud.blocked ? (
             <>
+              {cloud.connected && !busy && <SavedKey key={cloud.account} />}
               {cloud.blocked && (
                 <Action soft text={t('Try again')} icon="refresh" disabled={busy} onPress={cloud.retry} />
               )}

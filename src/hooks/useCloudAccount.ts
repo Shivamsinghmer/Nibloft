@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as SecureStore from 'expo-secure-store'
-import { createCloud } from '../services/cloud'
+import { AppState } from 'react-native'
+import { getRandomBytesAsync } from 'expo-crypto'
+import { createCloud, formatKey } from '../services/cloud'
 
 const key = 'nibloft.cloud.session.v1'
 const client = createCloud({
@@ -28,7 +30,7 @@ export function useCloudAccount(scope: string) {
     }
     setBusy(true)
     client
-      .restore()
+      .automatic(async () => formatKey(await getRandomBytesAsync(32)))
       .then((id) => {
         if (active) {
           setOwner(id)
@@ -45,6 +47,20 @@ export function useCloudAccount(scope: string) {
       active = false
     }
   }, [enabled, retry])
+  useEffect(() => {
+    if (!enabled || !blocked || busy) return
+    const wake = () => again((n) => n + 1)
+    const timer = setTimeout(() => {
+      if (AppState.currentState === 'active') wake()
+    }, 60000)
+    const listener = AppState.addEventListener('change', (s) => {
+      if (s === 'active') wake()
+    })
+    return () => {
+      clearTimeout(timer)
+      listener.remove()
+    }
+  }, [enabled, blocked, busy])
   const account = enabled && !blocked ? owner : ''
   const notebook = useMemo(
     () => (account ? client.notebook(account, scope.split('.').slice(-3).join('.')) : undefined),
@@ -67,5 +83,13 @@ export function useCloudAccount(scope: string) {
       setBusy(false)
     }
   }
-  return { account, notebook, blocked, busy, change, retry: () => again((n) => n + 1) }
+  return {
+    account,
+    reveal: () => client.reveal(account),
+    notebook,
+    blocked,
+    busy,
+    change,
+    retry: () => again((n) => n + 1),
+  }
 }
