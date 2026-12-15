@@ -6,6 +6,7 @@ Use GitHub private vulnerability reporting if available, or contact the maintain
 
 ## Student privacy and controls
 
+- **Settings → Save to cloud** chooses a separate destination for chat and call notes. Switching storage does not transfer or delete existing notes, or change what a live provider receives. To remove notes in a previous location, switch back and delete them there.
 - On eligible college and higher profiles, new cloud notebooks save selected short notes automatically. **Chat → + → My memory book** has separate switches for chat and call notes. Sign out to stop cloud sync. Sign-out clears the stored credential on that phone. Signing out while offline cannot revoke the remote session immediately.
 - A sync key grants access to the account on another device. Keep it in a password manager. **Show key** requests device authentication, and the memory and access screens request OS capture protection. The device owner and anyone who knows its unlock code may still have access. On devices without a screen lock, set one before trying to reveal a key.
 - Database access requires a valid user session. PostgreSQL checks ownership and session membership for reading, writing and deleting notes. Account limits are 40 embedding requests and 30 insert attempts per minute, with up to 2,000 stored notes per account. The app shows sync errors and keeps only a small local queue. Delete older notes if the account fills.

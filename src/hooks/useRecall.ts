@@ -1,23 +1,21 @@
+import storageCopy from '../data/storage-copy.json'
 import cloudCopy from '../data/cloud-copy.json'
 import { useCloudAccount } from './useCloudAccount'
 import { safeNote, storeCall, type CallNote } from '../services/callNotes'
-import { useState, useEffect, useRef } from 'react'
-import { Alert, AppState } from 'react-native'
-import * as SecureStore from 'expo-secure-store'
-import type { Preferences } from '../model'
+import { useState, useEffect } from 'react'
+import { useMemoryLocations } from './useMemoryLocations'
+import { useStoredBook } from './useStoredBook'
 import {
-  bookKey,
-  readBook,
-  emptyBook,
-  prune,
-  remember,
-  checkIn,
-  type Book,
-  type MemoryItem,
-} from '../services/recall'
+  visibleNotes,
+  inCloud,
+  remoteKind,
+  withoutVisible,
+  type StorageKind,
+} from '../services/memoryStorage'
+import { Alert, AppState } from 'react-native'
+import type { Preferences } from '../model'
+import { bookKey, emptyBook, prune, remember, checkIn, type MemoryItem } from '../services/recall'
 
-// Serialize saves and reads across profile switches, including a fast switch back.
-let pending = Promise.resolve()
 export function useRecall(prefs: Preferences, t: (s: string) => string) {
   const copy = cloudCopy[prefs.lang - 1] ?? cloudCopy[0]
   const profile = bookKey(prefs)
@@ -29,8 +27,12 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
   const [syncing, setSyncing] = useState(false)
   const [revision, refresh] = useState(0)
   const reload = () => refresh((v) => v + 1)
-  const [snapshot, show] = useState({ key: '', book: emptyBook })
-  const current = useRef(snapshot)
+  const main = useStoredBook(key, !!notebook, failed)
+  const device = useStoredBook(account ? profile + '.device.' + account : '', false, failed)
+  const { current, update } = main
+  const storage = useMemoryLocations(account, failed)
+  const { locations } = storage
+  const online = !!notebook && (locations.chat || locations.calls)
   const [focus, setFocus] = useState<number>()
   const [once, permit] = useState(false)
   function select(at?: number, allowOnce = false) {
@@ -39,93 +41,41 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
   }
   const [sharing, share] = useState(false)
   const [now, clock] = useState(Date.now)
-  const ready = !!key && !cloud.busy && snapshot.key === key
-  const local = ready ? snapshot.book : emptyBook
-  const pendingNotes = notebook ? local.entries : []
-  const book =
-    notebook && ready && remote.key === key
+  const ready = main.ready && !cloud.busy && storage.ready && (!account || device.ready)
+  const pendingNotes = main.book.entries.filter((item) => inCloud(item, locations))
+  const book = !ready
+    ? emptyBook
+    : notebook
       ? {
-          ...local,
-          entries: [
-            ...pendingNotes,
-            ...remote.entries.filter((e) => !pendingNotes.some((p) => p.at === e.at)),
-          ].sort((a, b) => b.at - a.at),
+          ...main.book,
+          entries: visibleNotes(
+            locations,
+            device.book.entries,
+            pendingNotes,
+            remote.key === key ? remote.entries : [],
+          ),
         }
-      : local
-  function apply(scope: string, next: Book) {
-    current.current = { key: scope, book: next }
-    show(current.current)
-  }
+      : main.book
   function failed() {
     Alert.alert(t('Could not save changes.'))
   }
   useEffect(() => {
-    let alive = true
     select(undefined)
     share(false)
     setRemote({ key: '', entries: [] })
     setError(false)
     setSyncing(false)
-    apply('', emptyBook)
-    if (!key) return
-    pending = pending
-      .then(async () => {
-        const raw = await SecureStore.getItemAsync(key)
-        if (!alive) return
-        const value = readBook(raw, Date.now(), !!notebook)
-        apply(key, value)
-        if (raw && JSON.stringify(value) !== raw) update(() => value)
-      })
-      .catch(() => {
-        if (alive) failed()
-      })
-    return () => {
-      alive = false
-      current.current = { key: '', book: emptyBook }
-    }
-  }, [key])
-  function update(change: (book: Book) => Book) {
-    if (!key || current.current.key !== key) return
-    const next = prune(change(current.current.book), Date.now())
-    apply(key, next)
-    pending = pending
-      .then(async () => {
-        if (!notebook && !next.calls && !next.auto && !next.entries.length && !next.prompts)
-          await SecureStore.deleteItemAsync(key)
-        else await SecureStore.setItemAsync(key, JSON.stringify(next))
-      })
-      .catch(() => {
-        if (current.current.book === next) {
-          apply('', emptyBook)
-          share(false)
-          select(undefined)
-        }
-        failed()
-      })
-  }
+  }, [key, locations])
   useEffect(() => {
     if (!ready) return
-    function tick() {
-      const time = Date.now()
-      clock(time)
-      if (prune(current.current.book, time).entries.length !== current.current.book.entries.length)
-        update((v) => v)
-    }
-    const timer = setInterval(tick, 60000)
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') tick()
-    })
-    return () => {
-      clearInterval(timer)
-      sub.remove()
-    }
-  }, [ready, key])
-  // Only unsent notes and device preferences are kept in the encrypted
-  // outbox. A downloaded notebook must never be written back as a new save.
+    const timer = setInterval(() => clock(Date.now()), 60000)
+    return () => clearInterval(timer)
+  }, [ready])
+  // Only unsent notes for active cloud destinations may leave this phone.
   useEffect(() => {
-    if (!notebook || !ready) return
+    if (!notebook || !ready || !online) return
     let active = true
-    const batch = current.current.book.entries.slice()
+    const batch = current.current.book.entries.filter((item) => inCloud(item, locations))
     setSyncing(true)
     async function sync(api: NonNullable<typeof notebook>) {
       for (const item of batch) {
@@ -135,7 +85,7 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
         setRemote((old) => ({ key, entries: [item, ...old.entries.filter((e) => e.at !== item.at)] }))
         update((v) => ({ ...v, entries: v.entries.filter((e) => e.at !== item.at) }))
       }
-      const entries = await api.list()
+      const entries = await api.list(remoteKind(locations))
       if (active) {
         setRemote({ key, entries })
         setError(false)
@@ -151,9 +101,9 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
     return () => {
       active = false
     }
-  }, [ready, key, notebook, revision])
+  }, [ready, key, notebook, online, locations, revision])
   useEffect(() => {
-    if (!notebook || !ready) return
+    if (!online || !ready) return
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') reload()
     }, 120000)
@@ -164,7 +114,13 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
       clearInterval(timer)
       sub.remove()
     }
-  }, [notebook, ready])
+  }, [online, ready])
+  function toggleStorage(kind: StorageKind) {
+    if (!ready) return
+    select(undefined)
+    share(false)
+    return storage.toggle(kind)
+  }
   function enqueue(item: MemoryItem) {
     if (
       !ready ||
@@ -188,27 +144,36 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
   function keep(text: string) {
     const at = Date.now()
     clock(at)
-    if (notebook) return enqueue({ text, at })
-    update((v) => remember(v, text, at))
+    if (!ready || current.current.key !== key) return false
+    if (locations.chat) return enqueue({ text, at })
+    const local = notebook ? device : main
+    local.update((v) => remember(v, text, at))
     return true
   }
   function keepCall(note: CallNote) {
     if (!ready || current.current.key !== key) return
     const at = Date.now()
-    const next = storeCall(current.current.book, note, at)
-    if (next === current.current.book) return
+    const local = notebook && !locations.calls ? device : main
+    const previous = local.current.current.book
+    const next = storeCall(previous, note, at)
+    if (next === previous) return
     clock(at)
-    if (notebook) return enqueue(next.entries[0]) ? at : undefined
-    update(() => next)
+    if (locations.calls) return enqueue(next.entries[0]) ? at : undefined
+    local.update(() => next)
     return at
   }
   function forget(at?: number) {
     select(undefined)
     share(false)
-    if (notebook) {
+    if (!ready || current.current.key !== key) return
+    const target = book.entries.find((item) => item.at === at)
+    if (at !== undefined && !target) return
+    if (notebook && (!target || !inCloud(target, locations)))
+      device.update((v) => ({ ...v, entries: withoutVisible(v.entries, locations, false, at) }))
+    if (notebook && online && (!target || inCloud(target, locations))) {
       reload()
       void notebook
-        .remove(at)
+        .remove(at, remoteKind(locations))
         .then(() => {
           if (current.current.key === key) {
             setRemote((prev) => ({
@@ -225,13 +190,13 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
           }
         })
     }
-    update((v) =>
-      at === undefined
-        ? notebook
-          ? { ...v, entries: [], dismissed: undefined }
-          : emptyBook
-        : { ...v, entries: v.entries.filter((e) => e.at !== at) },
-    )
+    if (!notebook || !target || inCloud(target, locations)) {
+      update((v) => ({
+        ...v,
+        entries: withoutVisible(v.entries, locations, !!notebook, at),
+        dismissed: undefined,
+      }))
+    }
   }
   function dismiss() {
     const at = Date.now()
@@ -240,7 +205,14 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
   }
   return {
     ready,
-    destination: notebook ? copy[0] : t('Remember on this device'),
+    storage: {
+      labels: storageCopy[prefs.lang - 1] ?? storageCopy[0],
+      locations,
+      toggle: toggleStorage,
+      saving: storage.saving,
+      online,
+    },
+    destination: locations.chat ? copy[0] : t('Remember on this device'),
     cloud: { ...cloud, copy, connected: !!notebook, reload, syncing, syncError, unsent: pendingNotes.length },
     findCall: (at?: number) => book.entries.find((e) => e.call && (at === undefined || e.at === at)),
     book,

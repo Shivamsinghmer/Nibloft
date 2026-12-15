@@ -86,7 +86,7 @@ export function createCloud(storage: Storage) {
   }
   // One encrypted record makes refresh rotation, key backup and sign-out atomic.
   // Builds before 1.12 stored a bare refresh token and no recoverable key.
-  type State = { token?: string; code?: string; off?: boolean }
+  type State = { token?: string; code?: string; off?: boolean; owner?: string }
   async function state(): Promise<State> {
     const raw = await storage.read()
     if (raw === null) return {}
@@ -95,7 +95,9 @@ export function createCloud(storage: Storage) {
   async function exchange(path: string, body: unknown, code?: string) {
     const value: Session = await request(auth + path, '', body)
     if (!value?.access_token || !value.refresh_token || !value.user?.id) throw Error('session')
-    await storage.write(code ? JSON.stringify({ code, token: value.refresh_token }) : value.refresh_token)
+    await storage.write(
+      code ? JSON.stringify({ code, token: value.refresh_token, owner: value.user.id }) : value.refresh_token,
+    )
     session = value
     expires = Date.now() + 1000 * (value.expires_in - 60)
     return value
@@ -107,6 +109,7 @@ export function createCloud(storage: Storage) {
     return exchange('token?grant_type=refresh_token', { refresh_token }, code)
   }
   function notebook(owner: string, scope: string) {
+    const path = (voice?: boolean) => notes + scope + (voice === undefined ? '' : '&voice=eq.' + voice)
     if (!owner || !/^[5-7]\.(0|[1-9]|[12][0-9]|3[0-6])\.[0-2]$/.test(scope)) throw Error('scope')
     function run<T>(job: (token: string) => Promise<T>) {
       return queue(async () => {
@@ -116,13 +119,13 @@ export function createCloud(storage: Storage) {
       })
     }
     return {
-      list: () =>
+      list: (voice?: boolean) =>
         run(async (token) => {
           const items: MemoryItem[] = []
           let cursor = ''
           for (;;) {
             const rows: Row[] = await request(
-              notes + scope + '&select=at,body,reply,voice&order=at.desc&limit=500' + cursor,
+              path(voice) + '&select=at,body,reply,voice&order=at.desc&limit=500' + cursor,
               token,
             )
             items.push(...rows.flatMap(decodeNote))
@@ -156,13 +159,22 @@ export function createCloud(storage: Storage) {
             .filter((row) => !chatOnly || (!row.voice && (row.score ?? 0) >= 0.8))
             .flatMap(decodeNote)
         }),
-      remove: (at?: number) =>
+      remove: (at?: number, voice?: boolean) =>
         run(async (token) => {
-          await request(notes + scope + (at === undefined ? '' : '&at=eq.' + at), token, undefined, 'DELETE')
+          await request(path(voice) + (at === undefined ? '' : '&at=eq.' + at), token, undefined, 'DELETE')
         }),
     }
   }
   return {
+    // Restore the local namespace without a network request. Remote operations
+    // still validate the Supabase session and owner inside run().
+    cachedOwner: () =>
+      queue(async () => {
+        const saved = await state()
+        return saved.token && !saved.off && saved.owner && /^[a-f0-9-]{36}$/i.test(saved.owner)
+          ? saved.owner
+          : ''
+      }),
     automatic: (generate: () => Promise<string>) =>
       queue(async () => {
         const existing = await current()
@@ -184,8 +196,9 @@ export function createCloud(storage: Storage) {
       }),
     reveal: (owner: string) =>
       queue(async () => {
-        if (!owner || session?.user.id !== owner) return
-        return (await state()).code
+        const saved = await state()
+        if (!owner || !saved.token || (session?.user.id ?? saved.owner) !== owner) return
+        return saved.code
       }),
     restore: () => queue(async () => (await current())?.user.id ?? ''),
     connect: (key: string, create: boolean) =>

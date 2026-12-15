@@ -110,10 +110,11 @@ type TapProps = {
   style?: StyleProp<ViewStyle>
   label?: string
   disabled?: boolean
+  checked?: boolean
   selected?: boolean
   id?: string
 }
-export function Tap({ children, style, onPress, long, label, disabled, selected, id }: TapProps) {
+export function Tap({ children, style, onPress, long, label, disabled, selected, checked, id }: TapProps) {
   const scale = useRef(new Animated.Value(1)).current
   const { still } = useTheme()
   function move(toValue: number) {
@@ -122,8 +123,8 @@ export function Tap({ children, style, onPress, long, label, disabled, selected,
   return (
     <Pressable
       testID={id}
-      accessibilityRole="button"
-      accessibilityState={{ disabled, selected }}
+      accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
+      accessibilityState={{ disabled, selected, checked }}
       accessibilityLabel={label}
       disabled={disabled}
       onPressIn={() => move(0.955)}

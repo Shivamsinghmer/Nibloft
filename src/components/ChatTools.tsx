@@ -103,7 +103,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
   const [label, icon] = tools[key]
   const destructive = key === 'clear' || key === 'remove' || key === 'live'
   const title =
-    (key === 'auto' || key === 'remember') && recall.cloud.connected
+    (key === 'auto' || key === 'remember') && recall.storage.locations.chat
       ? recall.destination + ' · ' + t('Chat')
       : key === 'live'
         ? t('Return to offline replies')

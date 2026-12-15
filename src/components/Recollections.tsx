@@ -11,21 +11,26 @@ export function RecallSettings() {
   const { recall, live, language, t, provider, who, locale, clearChat, waiting, resumeMemory, lang, name } =
     useSession()
   const { book, ready, sharing, share, forget, update } = recall
-  const { cloud } = recall
+  const { cloud, storage } = recall
+  const { chat, calls } = storage.locations
   const [filter, setFilter] = useState<number[]>()
   const [limit, show] = useState(12)
   useEffect(() => {
     setFilter(undefined)
     show(12)
-    if (cloud.connected) cloud.reload()
-  }, [cloud.notebook])
+    if (storage.online) cloud.reload()
+  }, [cloud.notebook, chat, calls])
   const entries =
     filter && cloud.connected ? filter.flatMap((at) => book.entries.filter((e) => e.at === at)) : book.entries
   const [automatic, home, send] = (copy as Record<string, string[]>)[language[0].split('-')[0]] ?? copy.en
   function remove(item?: MemoryItem) {
     Alert.alert(
       t('Delete') + ' · ' + t('My memory book'),
-      recall.destination + ' · ' + (item?.text ?? book.entries.length) + '\n\n' + t('Clear conversation'),
+      (item
+        ? storage.labels[(item.call ? calls : chat) ? 3 : 4] + ' · ' + item.text
+        : String(book.entries.length)) +
+        '\n\n' +
+        t('Clear conversation'),
       [
         { text: t('Cancel') },
         {
@@ -52,17 +57,16 @@ export function RecallSettings() {
     )
   return (
     <>
-      <CloudMemory />
       <Row
         icon="bookmark"
         tone={who}
-        title={cloud.connected ? t('Chat') + ' · ' + cloud.copy[0] + ' · Auto' : automatic}
+        title={chat ? storage.labels[1] + ' · Auto' : automatic}
         end={state(book.auto)}
         chosen={book.auto}
         onPress={() => {
           const toggle = () => update((v) => ({ ...v, auto: !v.auto }))
-          if (cloud.connected && !book.auto)
-            Alert.alert(t('Chat') + ' · ' + cloud.copy[0], cloud.copy[5], [
+          if (chat && !book.auto)
+            Alert.alert(storage.labels[1], storage.labels[0] + '?', [
               { text: t('Cancel') },
               { text: t('On'), onPress: toggle },
             ])
@@ -73,15 +77,13 @@ export function RecallSettings() {
         <Row
           icon="voice"
           tone={who}
-          title={
-            cloud.connected ? callWords(lang).title + ' · ' + cloud.copy[0] + ' · Auto' : callWords(lang).save
-          }
+          title={calls ? storage.labels[2] + ' · Auto' : callWords(lang).save}
           end={state(!!book.calls)}
           chosen={!!book.calls}
           onPress={() => {
             if (book.calls) update((v) => ({ ...v, calls: undefined }))
             else
-              Alert.alert(callWords(lang).title, cloud.connected ? cloud.copy[5] : callWords(lang).help, [
+              Alert.alert(callWords(lang).title, calls ? storage.labels[0] + '?' : callWords(lang).help, [
                 { text: t('Cancel') },
                 { text: t('On'), onPress: () => update((v) => ({ ...v, calls: true })) },
               ])
@@ -124,12 +126,13 @@ export function RecallSettings() {
           }}
         />
       )}
+      <CloudMemory />
       {!!book.entries.length && (
         <>
           <View style={s.between}>
             <Txt font="Bold" color={purple}>
-              {t('Chat')} · {entries.length}
-              {cloud.connected ? '' : '/8'}
+              {t('Memory book')} · {entries.length}
+              {storage.online ? '' : '/8'}
             </Txt>
             <Tap
               disabled={!!filter || cloud.syncing || cloud.syncError}
@@ -146,7 +149,8 @@ export function RecallSettings() {
             <View key={item.at} style={[s.card, { gap: 7, padding: 14 }]}>
               <View style={s.between}>
                 <Txt size={13} color={sub}>
-                  {item.call ? callWords(lang).title + ' · ' : ''}
+                  {item.call ? callWords(lang).title : t('Chat')} ·{' '}
+                  {storage.labels[(item.call ? calls : chat) ? 3 : 4]} ·{' '}
                   {new Date(item.at).toLocaleDateString(locale, {
                     day: 'numeric',
                     month: 'short',
@@ -225,7 +229,7 @@ export function RecallChip() {
       <Txt font="Bold" size={14} color={purple} style={{ marginStart: 6, flexShrink: 1 }}>
         {recall.cloud.blocked ? recall.cloud.copy[0] + ' · ' + t('Try again') : t('My memory book')}
         {book.entries.length ? ' · ' + book.entries.length : ''}
-        {recall.cloud.connected ? ' · ' + recall.cloud.copy[0] + (recall.cloud.syncError ? ' !' : '') : ''}
+        {recall.cloud.syncError ? ' · ' + t('Try again') : ''}
         {live && sharing ? ' · ' + provider : ''}
       </Txt>
     </Tap>

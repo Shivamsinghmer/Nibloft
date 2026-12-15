@@ -30,7 +30,8 @@ export function useCloudAccount(scope: string) {
     }
     setBusy(true)
     client
-      .automatic(async () => formatKey(await getRandomBytesAsync(32)))
+      .cachedOwner()
+      .then((id) => id || client.automatic(async () => formatKey(await getRandomBytesAsync(32))))
       .then((id) => {
         if (active) {
           setOwner(id)

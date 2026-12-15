@@ -132,7 +132,7 @@ export function CallSetup() {
           <Icon n="bookmark" size={16} color={purple} />
           <Txt size={14} color={purple} style={{ flex: 1, marginHorizontal: 9 }}>
             {recall.book.calls
-              ? recall.cloud.connected
+              ? recall.storage.locations.calls
                 ? recall.cloud.copy[0] + ' · ' + words.title
                 : words.save
               : words.review}

@@ -69,7 +69,7 @@ export function ReviewCallNote({ item }: { item: CallNote }) {
   return (
     <>
       <Txt size={15} color={sub}>
-        {recall.cloud.connected ? recall.cloud.copy[5] : words.hint}
+        {recall.storage.locations.calls ? words.title + ' · ' + recall.storage.labels[3] : words.hint}
       </Txt>
       {[
         [t('Your message'), text],

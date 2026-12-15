@@ -12,6 +12,7 @@ import { BuddyList, MoodRow, Stages } from '../components/Choices'
 import { languages, study } from '../data/catalog'
 import { LiveConnection } from '../components/LiveConnection'
 import { Briefing, RoutineSettings, BriefRow } from '../components/Briefing'
+import { MemoryStorage } from '../components/MemoryStorage'
 import { Memory } from '../components/Memory'
 import { Action, Mascot, Row, Txt, purple, sub } from '../ui'
 
@@ -156,6 +157,7 @@ export function Settings() {
     case 'settings':
       return (
         <>
+          {level >= 5 && <MemoryStorage />}
           <BriefRow settings />
           <Row
             title={t('Change companion')}
@@ -197,14 +199,7 @@ export function Settings() {
               </Txt>
             }
           />
-          {level >= 5 && (
-            <Row
-              icon="book"
-              title={t('My memory book')}
-              subtext={recall.destination + ' · ' + recall.book.entries.length}
-              onPress={() => open('memory')}
-            />
-          )}
+          {level >= 5 && <Row icon="book" title={t('My memory book')} onPress={() => open('memory')} />}
           {level >= 5 && (
             <Row
               title={t(live ? 'Return to offline replies' : 'Live replies')}
@@ -233,11 +228,6 @@ export function Settings() {
               }
             />
           )}
-          <Txt size={14} color={sub} center>
-            {recall.book.entries.length || recall.book.auto
-              ? t('My memory book') + ' · ' + recall.destination
-              : t('Messages disappear when you close the app or change companions.')}
-          </Txt>
         </>
       )
     default:

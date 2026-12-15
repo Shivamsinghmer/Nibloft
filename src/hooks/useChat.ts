@@ -245,7 +245,7 @@ export function useChat(
       try {
         // Only search automatically when the user explicitly allows sharing
         // in this live conversation. Never attach a voice note this way.
-        const api = recall.cloud.notebook
+        const api = recall.storage.locations.chat ? recall.cloud.notebook : undefined
         if (
           api &&
           available &&

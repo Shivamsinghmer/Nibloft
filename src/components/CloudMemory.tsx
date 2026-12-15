@@ -111,29 +111,15 @@ export function CloudMemory() {
     <>
       <Row
         icon="cloud"
-        title={title}
-        chosen={cloud.connected}
-        subtext={
-          failed
-            ? t('Couldn’t connect. Try again.')
-            : cloud.busy || cloud.syncing
-              ? t('Connecting')
-              : cloud.connected
-                ? t('On') + ' · ' + recall.book.entries.length + ' · ' + cloud.account.slice(0, 6)
-                : t('Off')
-        }
-        end={
-          cloud.connected ? (
-            <Round icon="refresh" size={36} label={t('Try again')} onPress={cloud.reload} />
-          ) : undefined
-        }
+        title={recall.storage.labels[5]}
+        subtext={failed ? t('Couldn’t connect. Try again.') : undefined}
         onPress={() => {
           if (busy) return
           reset()
           expand(!open)
         }}
       />
-      {(open || cloud.blocked) && (
+      {(open || cloud.blocked || (!cloud.connected && !cloud.busy)) && (
         <View style={[s.card, { gap: 12, padding: 15 }]}>
           <Txt size={14} color={sub}>
             {hint}
@@ -141,8 +127,14 @@ export function CloudMemory() {
           {cloud.connected || cloud.blocked ? (
             <>
               {cloud.connected && !busy && <SavedKey key={cloud.account} />}
-              {cloud.blocked && (
-                <Action soft text={t('Try again')} icon="refresh" disabled={busy} onPress={cloud.retry} />
+              {(cloud.blocked || cloud.syncError) && (
+                <Action
+                  soft
+                  text={t('Try again')}
+                  icon="refresh"
+                  disabled={busy}
+                  onPress={cloud.blocked ? cloud.retry : cloud.reload}
+                />
               )}
               {!!cloud.unsent && (
                 <Txt color={sub}>
@@ -233,7 +225,7 @@ export function CloudMemory() {
 
 export function CloudSearch({ filter }: { filter: (times?: number[]) => void }) {
   const {
-    recall: { cloud },
+    recall: { cloud, storage, book },
     t,
   } = useSession()
   const [text, edit] = useState('')
@@ -247,7 +239,15 @@ export function CloudSearch({ filter }: { filter: (times?: number[]) => void }) 
     }
     wait(true)
     try {
-      filter((await cloud.notebook.search(text.trim())).map((e) => e.at))
+      // A mixed or device-only book never sends a search query to the cloud.
+      if (!storage.locations.chat || !storage.locations.calls) {
+        const q = text.trim().normalize('NFKC').toLowerCase()
+        filter(
+          book.entries
+            .filter((e) => [e.text, e.reply].some((v) => v?.normalize('NFKC').toLowerCase().includes(q)))
+            .map((e) => e.at),
+        )
+      } else filter((await cloud.notebook.search(text.trim())).map((e) => e.at))
     } catch {
       Alert.alert(t('Couldn’t connect. Try again.'))
     } finally {
