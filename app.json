@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.15.1",
+    "version": "1.16.0",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "app.nibloft.companion",
-      "versionCode": 18,
+      "versionCode": 19,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -60,6 +60,7 @@
         { "faceIDPermission": "Use Face ID to reveal your private Nibloft sync key." }
       ],
       "./plugins/withBriefing.cjs",
+      "./plugins/withDeviceSpeech.cjs",
       "expo-secure-store"
     ]
   }

@@ -24,7 +24,7 @@ function headers(code = credential): Record<string, string> {
 export type Provider = 'Sarvam' | 'OpenAI'
 export type Identity = { level: number; who: number; language: string }
 export function providerFor(international: boolean): Provider {
-  return international ? 'OpenAI' : 'Sarvam'
+  return international && process.env.EXPO_PUBLIC_NIBLOFT_WORLD_PROVIDER === 'openai' ? 'OpenAI' : 'Sarvam'
 }
 
 // Never send an earlier local conversation as part of the connection check.

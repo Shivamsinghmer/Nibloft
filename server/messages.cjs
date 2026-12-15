@@ -15,6 +15,19 @@ function replyLanguage(code) {
     )
   if (code === 'hinglish')
     return 'Reply in conversational Hinglish, mixing natural Hindi in Devanagari and English words in Latin letters. Understand Romanized Hindi. Avoid translating the same sentence twice.'
+  if (world(code)) {
+    return (
+      'Reply in ' +
+      row[1] +
+      ' only (' +
+      row[2] +
+      ', ' +
+      code +
+      '), using ' +
+      row[3] +
+      ' script even if the input is in English. Use short idiomatic sentences and common words, like a native speaker texting a friend. Avoid elaborate metaphors, literal translations and forced jokes. Do not name the underlying model or vendor.'
+    )
+  }
   return (
     'Reply in ' +
     row[1] +
@@ -80,4 +93,32 @@ function buildMessages({ who, level, mode, language, history, text, memories = [
   }
   return messages
 }
-module.exports = { replyLanguage, buildMessages }
+// Keep quoted words, addresses and names the user already typed. A script
+// mismatch is a signal to retry once, not a language identification service.
+const scripts = {
+  Latin: /\p{Script=Latin}/u,
+  Arabic: /\p{Script=Arabic}/u,
+  Cyrillic: /\p{Script=Cyrillic}/u,
+  Greek: /\p{Script=Greek}/u,
+  Hebrew: /\p{Script=Hebrew}/u,
+  Thai: /\p{Script=Thai}/u,
+  Korean: /[\p{Script=Hangul}\p{Script=Han}]/u,
+  Japanese: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,
+  'Simplified Chinese': /\p{Script=Han}/u,
+}
+function wrongScript(code, reply, userText) {
+  const script = languages.find((row) => row[0] === code)?.[3]
+  const expected = scripts[script === 'Persian' || script === 'Urdu' ? 'Arabic' : script]
+  if (!expected || !world(code)) return false
+  const plain = reply.replace(/`[^`]*`|https?:\/\/\S+/gu, '')
+  const words = plain.match(/\p{L}+/gu) || []
+  const letters = words.join('')
+  if (letters.length > 5 && !expected.test(letters)) return true
+  return words.some(
+    (word) =>
+      word.length > 1 &&
+      !userText.includes(word) &&
+      [...word].some((ch) => !expected.test(ch) && !scripts.Latin.test(ch)),
+  )
+}
+module.exports = { replyLanguage, buildMessages, wrongScript }

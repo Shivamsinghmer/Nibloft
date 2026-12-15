@@ -248,7 +248,7 @@ export function FollowUp() {
     waiting,
     open,
     live,
-    regional,
+    canPlan,
     prepareReminder,
   } = useSession()
   const item = recall.focus
@@ -268,7 +268,7 @@ export function FollowUp() {
           style={s.chip}
           disabled={!!draft || waiting || planning}
           onPress={() => {
-            write(live && regional ? item.text : item.text.slice(0, 110))
+            write(live && canPlan ? item.text : item.text.slice(0, 110))
             planMode(true)
           }}
         >

@@ -51,6 +51,7 @@ export function Chat() {
     say,
     speakReply,
     regional,
+    canPlan,
     panel,
     messages,
     draft,
@@ -250,7 +251,7 @@ export function Chat() {
         <View style={[s.wrap, s.between, { paddingTop: 5 }]}>
           <Icon n="plan" color={purple} />
           <Txt size={14} font="Bold" color={purple} style={{ flex: 1 }}>
-            {t('Plan my day')} · {live && regional ? name : t('Add a task') + ' 1 ; 2 ; 3'}
+            {t('Plan my day')} · {live && canPlan ? name : t('Add a task') + ' 1 ; 2 ; 3'}
           </Txt>
           <Round
             label={t('Cancel')}
@@ -292,7 +293,7 @@ export function Chat() {
                 value={draft}
                 placeholder={
                   planning
-                    ? t(live && regional ? 'What would help?' : 'Add a task') + '…'
+                    ? t(live && canPlan ? 'What would help?' : 'Add a task') + '…'
                     : t('Message') + ' ' + name + '…'
                 }
                 placeholderTextColor={sub}

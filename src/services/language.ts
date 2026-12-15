@@ -36,7 +36,8 @@ export function getLanguage(lang: number, who: number) {
     example,
     language,
     provider,
-    regional: provider === 'Sarvam',
+    regional: language[5] !== 'world',
+    canPlan: provider === 'Sarvam',
   }
 }
 export type Language = ReturnType<typeof getLanguage>

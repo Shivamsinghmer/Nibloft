@@ -5,15 +5,40 @@ import { setAudioModeAsync, useAudioPlayer } from 'expo-audio'
 import { File, Paths } from 'expo-file-system'
 import * as Speech from 'expo-speech'
 import { useEffect, useRef } from 'react'
-import { Alert, AppState } from 'react-native'
+import { Alert, AppState, NativeModules } from 'react-native'
 import { clips } from '../assets'
 import { voiceIndex, type Preferences } from '../model'
 import { synthesize } from '../services/api'
 import { characterReply } from '../services/characterVoice'
 import { toWave } from '../services/wave'
+import { devicePCM } from '../services/deviceVoice'
+
+const device = NativeModules.NibloftDeviceSpeech
+async function phoneVoice(locale: string, text: string, who: number, signal: AbortSignal) {
+  if (!device || signal.aborted) return
+  const cancel = () => device.cancel()
+  signal.addEventListener('abort', cancel, { once: true })
+  try {
+    const uri = await device.render(locale, text, who)
+    if (!uri) return
+    const file = new File(uri)
+    try {
+      if (!signal.aborted) return { pcm: devicePCM(await file.bytes()), rate: 24000 }
+    } finally {
+      if (file.exists) file.delete()
+    }
+  } catch {
+    // The engine may not have a local voice for this locale.
+  } finally {
+    signal.removeEventListener('abort', cancel)
+  }
+}
 import type { Language } from '../services/language'
 
-export function useSpeech({ who, lang, level }: Preferences, { locale, t, provider, language }: Language) {
+export function useSpeech(
+  { who, lang, level }: Preferences,
+  { locale, t, provider, language, regional }: Language,
+) {
   const player = useAudioPlayer(null, { updateInterval: 90 })
   const generation = useRef(0)
   const detach = useRef<(() => void) | null>(null)
@@ -138,12 +163,11 @@ export function useSpeech({ who, lang, level }: Preferences, { locale, t, provid
     request.current = job
     const timeout = setTimeout(() => job.abort(), 20000)
     try {
-      const { pcm, rate } = await synthesize(
-        { who, level, language: language[0] },
-        text,
-        provider,
-        job.signal,
-      )
+      const local =
+        !regional && provider === 'Sarvam' ? await phoneVoice(locale, text, who, job.signal) : undefined
+      if (request.current !== job || job.signal.aborted) return
+      const { pcm, rate } =
+        local ?? (await synthesize({ who, level, language: language[0] }, text, provider, job.signal))
       if (request.current !== job || job.signal.aborted) return
       const file = new File(Paths.cache, 'nibloft-' + Date.now() + '.wav')
       cached.current = file
@@ -155,7 +179,13 @@ export function useSpeech({ who, lang, level }: Preferences, { locale, t, provid
       syncPlayer(who, analyzeVoice(new Int16Array(audio), rate), motion)
       player.play()
     } catch {
-      if (request.current === job) say(text, motion)
+      if (request.current === job) {
+        if (regional || !device) say(text, motion)
+        else {
+          stop()
+          Alert.alert(t('Voice unavailable'))
+        }
+      }
     } finally {
       clearTimeout(timeout)
       if (request.current === job) request.current = null

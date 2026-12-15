@@ -1,4 +1,6 @@
-FROM node:24-alpine
+FROM node:24-trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv/nibloft
 COPY server/package*.json ./server/
 RUN npm ci --prefix server --omit=dev --ignore-scripts --no-audit --no-fund
