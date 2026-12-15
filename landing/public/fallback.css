@@ -1,0 +1,38 @@
+/* Keep the introduction and answers readable without scripting. */
+body :is(.journey, .stage, .opening, .story, .descriptions, #join, #peek, #faq) {
+  position: relative;
+  display: block;
+  opacity: 1;
+  visibility: visible;
+  height: auto;
+  min-height: 0;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  pointer-events: auto;
+}
+body :is(.motion, .controls, .watch, .explore, .buddies, .aura, footer) {
+  display: none;
+}
+body :is(.intro, .descriptions, .plain-faq, .plain-peek, .plain-join) {
+  position: relative;
+  margin: auto;
+  inset: auto;
+  max-width: 820px;
+  transform: none;
+  padding: 40px 24px;
+  line-height: 1.6;
+}
+body .descriptions {
+  background: #fffaf0;
+  color: #281e50;
+}
+body .descriptions article h2,
+body :is(#faq, #join, #peek) h2 {
+  font-size: 2rem;
+}
+summary {
+  cursor: pointer;
+  font-weight: bold;
+  padding: 1rem 0;
+}

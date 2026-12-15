@@ -1,0 +1,159 @@
+/* The 3D and Lottie players share the same fixed footprint. */
+.cartoon {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 6%;
+  scale: 0.9;
+  transition:
+    opacity 0.18s,
+    translate 0.36s,
+    scale 0.4s cubic-bezier(0.25, 1.4, 0.4, 1);
+}
+.cartoon canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.drawing .cartoon {
+  opacity: 1;
+  translate: 0;
+  scale: 1;
+}
+.buddy.drawing > canvas,
+.drawing > img,
+.buddy.drawing > .shade {
+  opacity: 0;
+}
+.preview-actor,
+.reader-art,
+.post-rider {
+  aspect-ratio: 1;
+}
+.preview-actor > img,
+.reader-art > img,
+.post-rider > img {
+  width: 100%;
+  display: block;
+  transition: opacity 0.15s;
+}
+
+#faq .reader-art {
+  width: 102%;
+  left: -3%;
+  bottom: -13%;
+  rotate: -4deg;
+}
+.drawing .bubble {
+  display: none;
+}
+.story-actions {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.story-actions .act {
+  height: 54px;
+  padding: 0 20px;
+  background: #ffffffc9;
+  color: var(--ink);
+  border-radius: 50px;
+  box-shadow: 0 3px 0 #3f298018;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+.act .icon {
+  width: 17px;
+  height: 17px;
+}
+.act[aria-pressed='false'] .icon {
+  fill: currentColor;
+}
+.act:hover {
+  transform: translateY(-2px);
+  background: white;
+}
+.post-road {
+  width: 84%;
+  max-width: var(--wrap);
+  margin: 18px auto 0;
+  position: relative;
+  height: 98px;
+}
+.post-road::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #f9df9a80 0 14px, transparent 14px 36px);
+  pointer-events: none;
+}
+.post-rider {
+  position: absolute;
+  left: 0;
+  bottom: -12%;
+  width: 116px;
+  display: block;
+}
+.post-rider:hover .cartoon {
+  scale: 1.06;
+}
+footer .colophon {
+  margin-top: 0;
+  border-top: none;
+}
+@media (max-width: 1020px) {
+  .story-actions {
+    gap: 8px;
+  }
+  .story-actions button {
+    min-width: 0;
+    padding-inline: 14px;
+    font-size: 15px;
+    gap: 6px;
+  }
+}
+@media (max-width: 800px) {
+  .post-road {
+    width: 88%;
+    height: 86px;
+    margin-top: 16px;
+  }
+  .post-rider {
+    width: 101px;
+  }
+  .story-actions .act,
+  .story-actions .hear {
+    height: 46px;
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+  .story-actions button .icon {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-width: 680px) {
+  .story-actions {
+    justify-content: center;
+  }
+}
+@media (max-width: 360px), (max-height: 530px) and (orientation: landscape) {
+  .story-actions .act,
+  .story-actions .hear {
+    font-size: 13px;
+    padding-inline: 11px;
+    height: 40px;
+    gap: 5px;
+  }
+  .story-actions button .icon {
+    height: 14px;
+    width: 14px;
+  }
+}
+@media (max-width: 650px) and (orientation: landscape) {
+  .story-actions .act .icon {
+    display: none;
+  }
+}

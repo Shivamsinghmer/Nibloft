@@ -1,0 +1,418 @@
+/* Share the paper so the preview shadow can taper across the FAQ boundary. */
+main {
+  background: var(--paper);
+}
+#faq {
+  position: relative;
+  padding: var(--space) 0 calc(var(--space) * 0.56);
+  .questions {
+    display: grid;
+    grid-template-columns: 38% 56%;
+    justify-content: space-between;
+    max-width: var(--wrap);
+    width: 84%;
+    margin: auto;
+    align-items: start;
+  }
+  .ask-folio {
+    position: relative;
+  }
+  .kicker {
+    justify-content: flex-start;
+    color: #6643cf;
+  }
+  h2 {
+    font-size: clamp(54px, 5.4vw, 78px);
+    margin: 18px 0 0;
+    letter-spacing: -0.035em;
+  }
+  h2 span {
+    display: block;
+    color: #6841db;
+  }
+  .reader {
+    position: relative;
+    margin: 28px 0 0 6%;
+    width: min(76%, 310px);
+    aspect-ratio: 1.24;
+  }
+  .reader::before {
+    content: '';
+    position: absolute;
+    inset: 85% 14% 2%;
+    background: radial-gradient(ellipse, #5c37815e, transparent 70%);
+    filter: blur(4px);
+  }
+  .reader-art {
+    position: absolute;
+    left: 4%;
+    bottom: -4%;
+    width: 87%;
+    rotate: -7deg;
+  }
+  .faq-list {
+    text-align: left;
+  }
+  .question {
+    border-bottom: 1px solid #e8dfd5;
+  }
+  .question:first-child {
+    border-top: 1px solid #e8dfd5;
+  }
+  .question button {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+    width: 100%;
+    font:
+      580 clamp(21px, 1.8vw, 26px) / 1.18 Fredoka,
+      sans-serif;
+    letter-spacing: -0.015em;
+    padding: 22px 0;
+  }
+  .question button:hover,
+  .question button[aria-expanded='true'] {
+    color: #6038ce;
+  }
+  .question button .icon {
+    width: 38px;
+    height: 38px;
+    background: #efeaff;
+    border-radius: 50%;
+    padding: 8px;
+    color: #6038ce;
+    transition:
+      background 0.25s,
+      color 0.25s;
+  }
+  .question button[aria-expanded='true'] .icon {
+    background: #643ce0;
+    color: white;
+  }
+  .question p {
+    line-height: 1.56;
+    font-size: clamp(17px, 1.32vw, 21px);
+    color: #584e70;
+    padding: 0 54px 27px 0;
+  }
+}
+#join {
+  --haze: clamp(160px, 14vw, 252px);
+  --shade: clamp(132px, 12vw, 230px);
+  background: #352160;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  padding: calc(var(--haze) + 20px) 0 var(--shade);
+
+  /* Only the edges of the landscape soften. Both fades remain anchored
+     to the section while the artwork itself moves with scroll progress. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+    z-index: -1;
+  }
+  &::before {
+    top: 0;
+    height: var(--haze);
+    background:
+      linear-gradient(var(--paper) 1%, #fffaf0f2 10%, #f9eafbbc 30%, #eed6ff45 62%, transparent),
+      radial-gradient(ellipse 57% 92% at 83% 0%, #ffcdaf 8%, #ffb7bd73 56%, transparent 96%),
+      radial-gradient(ellipse 58% 100% at 10% 0%, #e7d6ff 5%, #c9acfa66 63%, transparent);
+    backdrop-filter: blur(10px);
+    mask-image: linear-gradient(#000 26%, #000d 56%, transparent 100%);
+  }
+  &::after {
+    bottom: 0;
+    height: var(--shade);
+    background: linear-gradient(transparent, #2d1b5845 26%, #241743c7 69%, var(--midnight) 99%);
+  }
+  .floating {
+    background:
+      linear-gradient(90deg, #28174fea 0%, #3b205cd9 21%, #47217f81 42%, transparent 68%),
+      linear-gradient(0deg, #24113755, transparent 24%),
+      url(/loft.webp) 55% 18% / 100% 164%;
+    inset: -3%;
+    transform-origin: 70% 52%;
+    z-index: -2;
+  }
+
+  .close-copy {
+    width: 84%;
+    max-width: var(--wrap);
+    margin: auto;
+  }
+  h2 {
+    font-size: clamp(65px, 6.9vw, 100px);
+    color: #fffcf4;
+    letter-spacing: -0.035em;
+    line-height: 0.96;
+    text-shadow: 0 0.04em 0 #24135247;
+  }
+  h2 span {
+    color: #ffe374;
+  }
+  .close-copy p {
+    max-width: 19em;
+    margin: 25px 0 32px;
+    font-size: clamp(18px, 1.5vw, 24px);
+    line-height: 1.48;
+    letter-spacing: -0.015em;
+  }
+  .signup {
+    margin: 0;
+    width: min(470px, 44vw);
+  }
+  .privacy {
+    margin: 29px 0 0 8px;
+    gap: 8px;
+    font-weight: 620;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .privacy .icon {
+    width: 17px;
+  }
+  .privacy:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .signup:has(.error:not(:empty)) + .privacy {
+    margin-top: 48px;
+  }
+  .visitors {
+    position: absolute;
+    bottom: calc(var(--shade) * 0.43);
+    left: 72%;
+    width: min(49%, 840px);
+    translate: -50% 0;
+    aspect-ratio: 2.75;
+    pointer-events: none;
+  }
+  .visitors .bubble {
+    font-size: 17px;
+    top: -4%;
+  }
+}
+footer {
+  background: var(--midnight);
+  color: white;
+  padding: 48px 0 30px;
+  .footer-main,
+  .colophon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 36px;
+    width: 84%;
+    max-width: var(--wrap);
+    margin: auto;
+  }
+  .brand {
+    width: clamp(135px, 11.75vw, 174px);
+  }
+  .signoff p {
+    margin: 14px 0 0;
+    color: #d3c8eb;
+    font-weight: 520;
+    font-size: 16px;
+  }
+  nav {
+    gap: clamp(24px, 3vw, 52px);
+    margin-left: auto;
+  }
+  nav a,
+  nav button {
+    font-size: 16px;
+    font-weight: 670;
+    text-shadow: none;
+  }
+  nav button .icon {
+    width: 16px;
+    fill: var(--sun);
+    color: var(--sun);
+  }
+  .to-top {
+    width: 50px;
+    height: 50px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffffff14;
+    border: 1px solid #faf3ff47;
+    flex: none;
+  }
+  .to-top:hover {
+    background: #ffffff26;
+  }
+  .colophon {
+    border-top: 1px solid #fffcf026;
+    padding-top: 26px;
+    margin-top: 0;
+    color: #d3c8eb;
+  }
+  small,
+  .colophon button {
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+@media (max-width: 1030px) {
+  #faq .questions {
+    width: 88%;
+    grid-template-columns: 38% 56%;
+  }
+  #faq h2 {
+    font-size: 6.6vw;
+  }
+  footer .footer-main,
+  footer .colophon {
+    width: 88%;
+    gap: 20px;
+  }
+  footer nav {
+    gap: 18px;
+  }
+  footer nav a,
+  footer nav button {
+    font-size: 15px;
+  }
+  footer .signoff p {
+    font-size: 14px;
+  }
+  #join .close-copy {
+    width: 88%;
+  }
+  #join .signup {
+    width: 48vw;
+  }
+  #join .close-copy p {
+    max-width: 17em;
+  }
+}
+@media (max-width: 800px) {
+  #faq {
+    padding: 70px 6vw 36px;
+    .questions {
+      display: block;
+      width: 100%;
+      max-width: 550px;
+    }
+    h2 {
+      font-size: clamp(38px, 9.9vw, 60px);
+      margin: 12px 0 30px;
+    }
+    .ask-folio {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 140px;
+    }
+    .reader {
+      width: 34%;
+      margin: 0;
+      position: absolute;
+      right: 0;
+      top: 12%;
+    }
+    .question button {
+      font-size: 20px;
+      gap: 8px;
+      padding: 19px 0;
+    }
+    .question button .icon {
+      width: 32px;
+      height: 32px;
+      padding: 6px;
+    }
+    .question p {
+      font-size: 16px;
+      padding: 0 20px 19px 0;
+    }
+  }
+  #join {
+    --haze: clamp(116px, 25vw, 150px);
+    --shade: 112px;
+    padding: calc(var(--haze) + 12px) 0 0;
+    text-align: center;
+    min-height: 0;
+    .floating {
+      background:
+        linear-gradient(#2a164c 0%, #432171 44%, #432171f2 49%, #42207444 62%, transparent 72%),
+        url(/loft.webp) right 0 top calc(236px + var(--haze)) / max(100%, 540px) auto no-repeat #432171;
+      transform-origin: 50% 30%;
+    }
+    .close-copy {
+      width: 100%;
+      padding-bottom: clamp(312px, 84vw, 427px);
+    }
+    h2 {
+      font-size: clamp(50px, 12.5vw, 76px);
+    }
+    .close-copy p {
+      font-size: 17px;
+      margin: 18px auto 23px;
+    }
+    .signup {
+      width: min(90%, 450px);
+      margin: auto;
+    }
+    .privacy {
+      margin: 23px auto 0;
+      text-shadow: 0 2px 4px #20123f;
+    }
+    .visitors {
+      width: min(99%, 540px);
+      bottom: 43px;
+      left: 50%;
+    }
+  }
+  footer {
+    padding: 45px 0 28px;
+    .footer-main {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 28px 14px;
+    }
+    nav a {
+      padding: 0;
+    }
+    nav {
+      grid-row: 2;
+      grid-column: span 2;
+      justify-content: flex-start;
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 18px 25px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      justify-items: start;
+    }
+    .colophon {
+      margin-top: 0;
+      padding-top: 21px;
+    }
+    .to-top {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}
+
+@media (min-width: 801px) and (max-width: 1100px) {
+  #join .floating {
+    background-size: cover;
+  }
+}
+@media (min-width: 510px) and (max-width: 800px) {
+  #join .floating {
+    background-position:
+      center,
+      center top calc(261px + var(--haze));
+  }
+}

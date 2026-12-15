@@ -7,3 +7,7 @@ assets
 src/data/*.json
 package-lock.json
 server/package-lock.json
+
+landing/.data/
+landing/.vercel/
+landing/src/audio/

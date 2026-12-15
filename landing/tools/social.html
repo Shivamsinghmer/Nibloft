@@ -1,0 +1,157 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Nibloft social cards • 1200 × 630 and 1200 × 1200</title>
+<style>
+  @font-face {
+    font-family: Fredoka;
+    src: url(../node_modules/@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2);
+    font-weight: 300 700;
+  }
+  @font-face {
+    font-family: DM;
+    src: url(../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2);
+    font-weight: 100 1000;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    color: #fffcf2;
+    font: 600 31px DM;
+    letter-spacing: -1px;
+  }
+  main {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background:
+      linear-gradient(100deg, #21104af5, #3d2176d9 29%, #44308845 62%, transparent 85%),
+      url(../public/loft.webp) center 61% / cover;
+  }
+  .logo {
+    position: absolute;
+    width: 231px;
+    left: 72px;
+    top: 63px;
+  }
+  h1 {
+    margin: 0;
+    position: absolute;
+    top: 191px;
+    left: 68px;
+    font: 700 88px/1.01 Fredoka;
+    letter-spacing: -0.6px;
+    text-shadow: 0 5px 0 #17073b45;
+  }
+  strong {
+    color: #ffde56;
+    font-weight: inherit;
+  }
+  p {
+    position: absolute;
+    left: 73px;
+    top: 415px;
+    margin: 0;
+    line-height: 1.24;
+  }
+  .crew {
+    position: absolute;
+    width: 670px;
+    height: 400px;
+    right: 3px;
+    bottom: 0;
+  }
+  .crew img {
+    width: 265px;
+    position: absolute;
+    bottom: 44px;
+    filter: drop-shadow(0 13px 8px #24133b66);
+  }
+  .zippy {
+    left: 0;
+    transform: rotate(-8deg);
+  }
+  .crew .folio {
+    left: 174px;
+    bottom: 15px;
+    width: 310px;
+    z-index: 1;
+  }
+  .inky {
+    right: -1px;
+    transform: rotate(7deg);
+  }
+  .spark {
+    position: absolute;
+    width: 37px;
+    height: 49px;
+    background: #ffe571;
+    clip-path: polygon(50% 0, 62% 35%, 100% 50%, 62% 61%, 50% 100%, 38% 61%, 0 50%, 38% 35%);
+  }
+  .one {
+    left: 28px;
+    top: 75px;
+    transform: rotate(14deg);
+  }
+  .two {
+    right: 28px;
+    top: 50px;
+    transform: scale(0.8);
+  }
+  .three {
+    right: 61px;
+    top: 82px;
+    transform: scale(0.42);
+    background: white;
+  }
+  @media (min-height: 1000px) {
+    main {
+      height: 1200px;
+      background:
+        linear-gradient(#170e4dcc 0%, #482498ac 45%, #2c124708 70%),
+        url(../public/loft.webp) center/cover;
+      text-align: center;
+    }
+    .logo {
+      top: 86px;
+      width: 305px;
+      left: 447px;
+    }
+    h1 {
+      left: 0;
+      right: 0;
+      top: 225px;
+      font-size: 135px;
+      line-height: 0.95;
+    }
+    p {
+      left: 0;
+      right: 0;
+      top: 541px;
+      font-size: 47px;
+      text-shadow: 0 2px 9px #2b165c;
+    }
+    p br {
+      display: none;
+    }
+    .crew {
+      transform: scale(1.6);
+      transform-origin: bottom center;
+      right: 265px;
+      bottom: 32px;
+    }
+  }
+</style>
+<main>
+  <img class="logo" src="../public/light.png" alt="Nibloft" />
+  <h1>A little space<br />to be <strong>you.</strong></h1>
+  <p>Your AI companion <br />for student life.</p>
+  <div class="crew">
+    <i class="spark one"></i><i class="spark two"></i><i class="spark three"></i>
+    <img class="zippy" src="../public/Zippy.webp" alt="Zippy" />
+    <img class="folio" src="../public/Folio.webp" alt="Folio" />
+    <img class="inky" src="../public/Inky.webp" alt="Inky" />
+  </div>
+</main>

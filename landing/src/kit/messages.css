@@ -1,0 +1,57 @@
+/* Stageshow message row and window geometry, using Nibloft's colours. */
+@layer stageshow {
+  .ss-window {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--ss-canvas);
+    border-radius: var(--ss-radius-window);
+    box-shadow: var(--ss-shadow-window);
+  }
+  .ss-bubble-row {
+    position: relative;
+    top: 0;
+    will-change: transform;
+    display: flex;
+    flex: none;
+    transition: top var(--ss-scroll);
+  }
+
+  .ss-bubble-row[data-from='me'] {
+    justify-content: flex-end;
+  }
+
+  /* A gap between runs, a hairline within one */
+  .ss-bubble-row[data-from='me'] + .ss-bubble-row[data-from='them'],
+  .ss-bubble-row[data-from='them'] + .ss-bubble-row[data-from='me'] {
+    margin-top: 8px;
+  }
+
+  .ss-bubble {
+    position: relative;
+    max-width: 75%;
+    padding: 0.42em 0.76em;
+    top: 0;
+    left: 0;
+    border-radius: 1.06em;
+    isolation: isolate;
+    color: var(--t);
+    overflow-wrap: break-word;
+    transition:
+      width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* The fill is its own layer, so it can grow from the tail corner while the
+     text only rises and fades: text that ends a scale hops as it lands */
+  .ss-bubble::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--b);
+    transform-origin: inherit;
+    transition: opacity 0.3s ease 0.06s;
+  }
+}

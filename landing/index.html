@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#538bcd" />
+    <link rel="apple-touch-icon" href="/mark.png" />
+    <link rel="icon" type="image/png" href="/mark.png" />
+    <link rel="preload" href="/meadow.webp" as="image" fetchpriority="high" />
+    <link rel="stylesheet" href="/src/site.css" />
+    <link rel="stylesheet" href="/src/transitions.css" />
+    <link rel="stylesheet" href="/src/kit/messages.css" />
+    <link rel="stylesheet" href="/src/preview.css" />
+    <link rel="stylesheet" href="/src/closing.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <noscript><link rel="stylesheet" href="/fallback.css" /></noscript>
+    <a class="skip" href="#signup">Skip to waitlist</a>
+    <main>
+      <section class="journey" id="home" aria-label="Meet Nibloft">
+        <div class="stage">
+          <div class="backdrop" aria-hidden="true">
+            <div class="sky"></div>
+            <div class="aura"></div>
+          </div>
+          <div class="opening">
+            <header>
+              <a class="brand" href="#home"><img src="/light.png" alt="Nibloft" /></a>
+              <nav aria-label="Main navigation">
+                <a href="#crew">Meet the crew</a>
+                <a href="#peek">Sneak peek</a>
+                <a href="#faq">FAQs</a>
+              </nav>
+              <button class="glass watch" data-film><span data-i="Play"></span>Watch film</button>
+            </header>
+            <div class="intro">
+              <h1 aria-label="A little space to be you.">
+                <span class="headline-line">A little space</span>
+                <span class="headline-line">to be <span class="highlight">you.</span></span
+                ><i class="spark"></i><i class="spark"></i>
+              </h1>
+              <p>Your AI companion for life between classes.</p>
+              <div class="signup" id="signup"></div>
+            </div>
+            <a class="explore" href="#crew"><span data-i="ArrowDown02"></span>Scroll to meet us</a>
+          </div>
+          <div class="buddies" aria-label="Interactive 3D companions"></div>
+          <div class="story" id="crew">
+            <div class="descriptions" aria-live="polite"><!-- companions --></div>
+            <div class="controls">
+              <button class="round" aria-label="Previous companion" data-step="-1">
+                <span data-i="ArrowLeft02"></span>
+              </button>
+              <div class="dots"></div>
+              <button class="round" aria-label="Next companion" data-step="1">
+                <span data-i="ArrowRight02"></span>
+              </button>
+            </div>
+          </div>
+          <button data-sound class="effects glass" aria-label="Sound effects" hidden></button>
+          <button class="motion glass" aria-label="Pause animation" title="Pause animation">
+            <span data-i="Pause"></span>
+          </button>
+        </div>
+      </section>
+      <section id="peek" aria-labelledby="peek-title">
+        <div class="plain-peek">
+          <h2 id="peek-title">Make a plan together.</h2>
+          <p>
+            In development. Preview how a companion could help you plan a practice session with your approval.
+          </p>
+        </div>
+      </section>
+      <section id="faq" aria-labelledby="faq-title">
+        <div class="plain-faq">
+          <h2 id="faq-title">Nibloft FAQs</h2>
+          <!-- answers -->
+        </div>
+      </section>
+      <section id="join" aria-labelledby="join-title">
+        <div class="plain-join">
+          <h2 id="join-title">Join the Nibloft waitlist</h2>
+          <p>Enable JavaScript to sign up for a launch email.</p>
+        </div>
+      </section>
+    </main>
+    <footer></footer>
+    <dialog id="film" aria-label="Nibloft reveal film">
+      <button class="round" aria-label="Close film" data-close><span data-i="Cancel01"></span></button
+      ><video controls playsinline preload="none" poster="/cover.webp">
+        <source src="/film.mp4" type="video/mp4" />
+        <track kind="captions" label="English" srclang="en" src="/film.vtt" />
+      </video>
+    </dialog>
+    <dialog id="privacy" aria-labelledby="privacy-title">
+      <button class="round" data-close aria-label="Close privacy information">
+        <span data-i="Cancel01"></span>
+      </button>
+      <h2 id="privacy-title">Your email</h2>
+      <p>
+        We save your email address and signup date. We use Resend to send a thank-you email and will let you
+        know when Nibloft is available. Joining doesn’t create an app account or link your email to a chat.
+      </p>
+      <p>
+        Please use your own email if you’re 18 or older. Otherwise, ask a parent or guardian to sign up for
+        you.
+      </p>
+    </dialog>
+  </body>
+</html>
