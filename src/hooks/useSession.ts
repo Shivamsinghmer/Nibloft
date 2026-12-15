@@ -1,3 +1,4 @@
+import { useBriefing } from './useBriefing'
 import { useRecall } from './useRecall'
 import { useAgentWork } from './useAgentWork'
 import { useEffect, useRef, useState } from 'react'
@@ -50,7 +51,12 @@ export function useSessionState() {
     tasks,
     setTasks,
   )
-  const planner = usePlanner(prefs, tasks, setTasks, allowSave, language, sheet, () => go('day'))
+  function showDay(brief: boolean) {
+    go('day')
+    if (brief) sheet('brief')
+  }
+  const planner = usePlanner(prefs, tasks, setTasks, allowSave, language, sheet, showDay)
+  const briefing = useBriefing(prefs, tasks, language, update, () => showDay(true))
   function update(delta: Partial<Preferences>) {
     save((v) => ({ ...v, ...delta }))
   }
@@ -60,6 +66,8 @@ export function useSessionState() {
       update({ sound: !prefs.sound })
       return
     }
+    if (id === 'brief' || id === 'routine') briefing.refresh()
+    if (!id && (panel === 'brief' || panel === 'routine')) stop()
     Keyboard.dismiss()
     sheet(id)
   }
@@ -183,6 +191,7 @@ export function useSessionState() {
     ...planner,
     ...workspace,
     recall,
+    briefing,
     resumeMemory: (at: number) => {
       recall.select(at)
       recall.dismiss()

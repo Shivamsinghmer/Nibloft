@@ -1,0 +1,290 @@
+[
+  [
+    "Morning briefing",
+    "Daily at",
+    "Afternoon check-in",
+    "Suggested",
+    "Overdue",
+    "Test alert"
+  ],
+  [
+    "सुबह का सार",
+    "हर दिन",
+    "दोपहर की खबर",
+    "सुझाव",
+    "समय बीत गया",
+    "टेस्ट अलर्ट"
+  ],
+  [
+    "Morning briefing",
+    "Har din",
+    "Dopahar ka check-in",
+    "Suggestion",
+    "Time nikal gaya",
+    "Test alert"
+  ],
+  [
+    "সকালের সারাংশ",
+    "প্রতিদিন",
+    "বিকেলের খোঁজ",
+    "প্রস্তাবিত",
+    "সময় পেরিয়েছে",
+    "পরীক্ষামূলক সতর্কতা"
+  ],
+  [
+    "સવારનો સારાંશ",
+    "દરરોજ",
+    "બપોરે તપાસ",
+    "સૂચિત",
+    "સમય વીતી ગયો",
+    "ટેસ્ટ સૂચના"
+  ],
+  [
+    "ಬೆಳಗಿನ ಸಾರಾಂಶ",
+    "ಪ್ರತಿದಿನ",
+    "ಮಧ್ಯಾಹ್ನದ ವಿಚಾರಣೆ",
+    "ಸಲಹೆ",
+    "ಸಮಯ ಮೀರಿದೆ",
+    "ಪರೀಕ್ಷಾ ಸೂಚನೆ"
+  ],
+  [
+    "രാവിലെ ചുരുക്കം",
+    "ദിവസവും",
+    "ഉച്ചയ്ക്ക് വിവരം",
+    "നിർദേശം",
+    "സമയം കഴിഞ്ഞു",
+    "പരീക്ഷണ അറിയിപ്പ്"
+  ],
+  [
+    "सकाळचा आढावा",
+    "दररोज",
+    "दुपारचा आढावा",
+    "सुचवलेले",
+    "वेळ उलटली",
+    "चाचणी सूचना"
+  ],
+  [
+    "ସକାଳର ସାରାଂଶ",
+    "ପ୍ରତିଦିନ",
+    "ଅପରାହ୍ନର ଖବର",
+    "ପରାମର୍ଶ",
+    "ସମୟ ବିତିଛି",
+    "ପରୀକ୍ଷା ସୂଚନା"
+  ],
+  [
+    "ਸਵੇਰ ਦਾ ਸਾਰ",
+    "ਰੋਜ਼ਾਨਾ",
+    "ਦੁਪਹਿਰ ਦੀ ਖ਼ਬਰ",
+    "ਸੁਝਾਅ",
+    "ਸਮਾਂ ਲੰਘ ਗਿਆ",
+    "ਟੈਸਟ ਸੂਚਨਾ"
+  ],
+  [
+    "காலைச் சுருக்கம்",
+    "தினமும்",
+    "பிற்பகல் விசாரிப்பு",
+    "பரிந்துரை",
+    "நேரம் கடந்தது",
+    "சோதனை அறிவிப்பு"
+  ],
+  [
+    "ఉదయం సారాంశం",
+    "ప్రతిరోజూ",
+    "మధ్యాహ్న సమీక్ష",
+    "సూచన",
+    "గడువు దాటింది",
+    "పరీక్ష నోటిఫికేషన్"
+  ],
+  [
+    "Resumen matutino",
+    "Cada día a las",
+    "Revisión de la tarde",
+    "Sugerido",
+    "Atrasado",
+    "Probar aviso"
+  ],
+  [
+    "Point du matin",
+    "Chaque jour à",
+    "Point de l’après-midi",
+    "Suggestion",
+    "En retard",
+    "Alerte test"
+  ],
+  [
+    "Resumo da manhã",
+    "Diariamente às",
+    "Revisão da tarde",
+    "Sugestão",
+    "Em atraso",
+    "Testar alerta"
+  ],
+  [
+    "Morgenüberblick",
+    "Täglich um",
+    "Nachmittagscheck",
+    "Vorschlag",
+    "Überfällig",
+    "Testhinweis"
+  ],
+  [
+    "Riepilogo mattutino",
+    "Ogni giorno alle",
+    "Punto pomeridiano",
+    "Suggerito",
+    "In ritardo",
+    "Avviso di prova"
+  ],
+  [
+    "Ochtendoverzicht",
+    "Dagelijks om",
+    "Middagcheck",
+    "Voorstel",
+    "Te laat",
+    "Testmelding"
+  ],
+  [
+    "Poranne podsumowanie",
+    "Codziennie o",
+    "Popołudniowy przegląd",
+    "Propozycja",
+    "Po terminie",
+    "Test powiadomienia"
+  ],
+  [
+    "Утренний обзор",
+    "Ежедневно в",
+    "Дневная проверка",
+    "Предложение",
+    "Просрочено",
+    "Тест уведомления"
+  ],
+  [
+    "Ранковий огляд",
+    "Щодня о",
+    "Денна перевірка",
+    "Пропозиція",
+    "Прострочено",
+    "Тест сповіщення"
+  ],
+  [
+    "Sabah özeti",
+    "Her gün",
+    "Öğleden sonra kontrolü",
+    "Öneri",
+    "Gecikmiş",
+    "Test bildirimi"
+  ],
+  [
+    "ملخص الصباح",
+    "يوميًا في",
+    "متابعة بعد الظهر",
+    "اقتراح",
+    "متأخر",
+    "تنبيه تجريبي"
+  ],
+  [
+    "סיכום הבוקר",
+    "כל יום בשעה",
+    "בדיקת אחר הצהריים",
+    "הצעה",
+    "באיחור",
+    "התראת ניסיון"
+  ],
+  [
+    "خلاصه صبح",
+    "هر روز ساعت",
+    "پیگیری بعدازظهر",
+    "پیشنهاد",
+    "عقب‌افتاده",
+    "اعلان آزمایشی"
+  ],
+  [
+    "صبح کا خلاصہ",
+    "روزانہ",
+    "سہ پہر کی خبر",
+    "تجویز",
+    "وقت گزر گیا",
+    "آزمائشی اطلاع"
+  ],
+  [
+    "晨间简报",
+    "每天",
+    "午后跟进",
+    "建议",
+    "已逾期",
+    "测试通知"
+  ],
+  [
+    "朝のまとめ",
+    "毎日",
+    "午後の確認",
+    "提案",
+    "期限超過",
+    "通知テスト"
+  ],
+  [
+    "아침 브리핑",
+    "매일",
+    "오후 확인",
+    "제안",
+    "기한 지남",
+    "테스트 알림"
+  ],
+  [
+    "Ringkasan pagi",
+    "Setiap hari pukul",
+    "Tinjauan sore",
+    "Saran",
+    "Terlambat",
+    "Uji notifikasi"
+  ],
+  [
+    "สรุปตอนเช้า",
+    "ทุกวันเวลา",
+    "ติดตามช่วงบ่าย",
+    "แนะนำ",
+    "เลยเวลา",
+    "ทดสอบการแจ้งเตือน"
+  ],
+  [
+    "Tóm tắt buổi sáng",
+    "Hằng ngày lúc",
+    "Kiểm tra buổi chiều",
+    "Đề xuất",
+    "Quá hạn",
+    "Thử thông báo"
+  ],
+  [
+    "Buod sa umaga",
+    "Araw-araw",
+    "Kumustahan sa hapon",
+    "Mungkahi",
+    "Lampas na",
+    "Subukang mag-abiso"
+  ],
+  [
+    "Muhtasari wa asubuhi",
+    "Kila siku saa",
+    "Ufuatiliaji wa alasiri",
+    "Pendekezo",
+    "Muda umepita",
+    "Jaribu arifa"
+  ],
+  [
+    "Ringkasan pagi",
+    "Setiap hari jam",
+    "Semakan petang",
+    "Cadangan",
+    "Lewat",
+    "Uji pemberitahuan"
+  ],
+  [
+    "Πρωινή ενημέρωση",
+    "Καθημερινά στις",
+    "Απογευματινός έλεγχος",
+    "Πρόταση",
+    "Εκπρόθεσμο",
+    "Δοκιμή ειδοποίησης"
+  ]
+]

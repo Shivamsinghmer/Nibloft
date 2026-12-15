@@ -3,6 +3,7 @@ import { Alert } from 'react-native'
 import { BuddyList, MoodRow, Stages } from '../components/Choices'
 import { languages, study } from '../data/catalog'
 import { LiveConnection } from '../components/LiveConnection'
+import { Briefing, RoutineSettings, BriefRow } from '../components/Briefing'
 import { Memory } from '../components/Memory'
 import { Action, Mascot, Row, Txt, purple, sub } from '../ui'
 
@@ -34,6 +35,10 @@ export function Settings() {
   } = useSession()
 
   switch (panel) {
+    case 'brief':
+      return <Briefing />
+    case 'routine':
+      return <RoutineSettings />
     case 'language':
       return languages.map(
         ([code, english, local], i) =>
@@ -89,6 +94,7 @@ export function Settings() {
     case 'settings':
       return (
         <>
+          <BriefRow settings />
           <Row
             title={t('Change companion')}
             subtext={name}

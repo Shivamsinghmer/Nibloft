@@ -1,5 +1,6 @@
 import type { Action } from './services/actions'
 export type Preferences = {
+  routine?: import('./services/day').Routine
   lang: number
   who: number
   level: number
@@ -243,6 +244,9 @@ export function decodeProfile(raw: string | null) {
   }
   const { lang, who, level, year, sound, paused, ready } = prefs
   const preferences: Preferences = { lang, who, level, year, sound, paused, ready }
+  const r = prefs.routine
+  if (Number.isInteger(r?.minute) && r.minute >= 240 && r.minute < 720 && typeof r.afternoon === 'boolean')
+    preferences.routine = { minute: r.minute, afternoon: r.afternoon }
   const savedTasks: Task[] = []
   if (Array.isArray(tasks))
     for (const task of tasks) {

@@ -55,7 +55,17 @@ function Mobile() {
             <Router />
           </Enter>
           {prefs.ready && main.includes(screen) && !typing && <Dock current={screen} go={go} />}
-          <Sheet visible={!!panel} title={t(titles[panel] || '')} onClose={() => open('')}>
+          <Sheet
+            visible={!!panel}
+            title={
+              panel === 'brief'
+                ? t('Your day')
+                : panel === 'routine'
+                  ? session.briefing.labels[0]
+                  : t(titles[panel] || '')
+            }
+            onClose={() => open('')}
+          >
             <Settings />
           </Sheet>
         </KeyboardAvoidingView>

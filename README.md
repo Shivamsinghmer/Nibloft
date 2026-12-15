@@ -12,6 +12,18 @@ Nibloft is a student companion for Android and iOS. Choose Zippy, Folio or Inky,
 
 Drag the 3D characters to turn them and tap for a signature gesture. Chat keeps the companion visible during speech. In eligible profiles, try “Remind me to stretch in 10 minutes”, or open **Plan my day** to create a task list. [See the agent walkthrough and interaction review](docs/agent-design.md).
 
+## Morning briefings and day planning
+
+Tap the sunrise on **Home** or **My day → Plan my day** for an on-device briefing. Tap **Read aloud** for device speech. Completed tasks and future one-time reminders are left out. The briefing shows overdue work, fixed reminders, and up to five suggested blocks for tasks with no time. When enabled, the current companion’s memory check-in can also appear here.
+
+Choose a block length, delay the start or skip individual suggestions. The planner keeps five minutes free between blocks and finishes suggestions by 9 pm. It has no access to your calendar. Tap **Set a reminder** to schedule the displayed suggestions against the existing tasks. Use each task’s bell to change or remove an alert.
+
+In **Settings → Morning briefing**, choose a local time from 4 am to 11:45 am, optionally add a 3 pm check-in, then enable notifications. Delivery starts at the next selected time. **Test alert** requests a sample in one minute. The off control stops the daily routine and any pending sample or snooze. Existing task alarms stay in place.
+
+- The Android APK computes the pending count at delivery using only counts, reminder times and localized labels. The 3 pm check-in skips days without open work. Notifications open the briefing and can be snoozed for 20 minutes. The scheduler restores its alarms after reboot or clock changes. Android can delay [inexact alarms](https://developer.android.com/develop/background-work/services/alarms), especially during power saving. Reopen the app after a force-stop.
+- iOS uses recurring local notifications with a general prompt. The optional afternoon alert is scheduled when the last saved task list has unfinished work. Tap through for the current plan.
+- The routine belongs to the local planner and follows the selected mascot and language. It starts off. Closing the app does not keep a microphone, AI chat or server job running. No titles or memories are included in scheduled alerts.
+
 ## Remember a conversation
 
 On a college, postgraduate or doctoral profile, open **Chat → My memory book**. The three options are independent and start off.

@@ -1,3 +1,4 @@
+import { applySlots, type Slot } from '../services/day'
 import { runPlan, type Plan, type Step } from '../services/actions'
 import { persist } from '../services/storage'
 import { useEffect, useRef, useState } from 'react'
@@ -14,7 +15,7 @@ export function usePlanner(
   allowSave: RefObject<boolean>,
   { t, name }: Language,
   sheet: (panel: string) => void,
-  showPlanner: () => void,
+  showPlanner: (brief: boolean) => void,
 ) {
   const [newTask, taskText] = useState('')
   const [selected, select] = useState('')
@@ -74,13 +75,13 @@ export function usePlanner(
     }
   }
   const chosen = tasks.find((task) => task.id === selected)
-  const reminders = tasks.some((x) => !!x.alarm)
+  const reminders = prefs.ready
   useEffect(() => {
     if (!reminders) return
     let alive = true,
       remove: (() => void) | undefined
-    onReminder(() => {
-      if (alive) showPlanner()
+    onReminder((brief) => {
+      if (alive) showPlanner(brief)
     })
       .then((off) => {
         if (alive) remove = off
@@ -132,5 +133,41 @@ export function usePlanner(
       working(false)
     }
   }
-  return { approvePlan, undoRun, newTask, taskText, select, chosen, busy, add, edit }
+  async function saveDay(slots: Slot[]) {
+    if (locked.current || busy || !allowSave.current || !slots.length) return
+    working(true)
+    locked.current = true
+    try {
+      await applySlots(
+        slots,
+        (time, id) => schedule(time, t('Your companion has a reminder for you.'), name, id),
+        cancel,
+        async (updates) => {
+          if (
+            current.current.prefs !== prefs ||
+            current.current.tasks !== tasks ||
+            updates.some((item) => !tasks.some((v) => v.id === item.id && !v.alarm && !v.done))
+          )
+            throw Error('changed')
+          const next = tasks.map((item) => updates.find((u) => u.id === item.id) ?? item)
+          await persist(prefs, next)
+          setTasks((prev) => prev.map((item) => updates.find((u) => u.id === item.id) ?? item))
+        },
+      )
+      Alert.alert(t('Your reminder is set.'), t('My tasks') + ' · ' + slots.length)
+    } catch (e) {
+      Alert.alert(
+        t('Notifications'),
+        t(
+          e instanceof Error && e.message === 'changed'
+            ? 'Choose a time'
+            : 'Allow notifications in your device settings to get reminders.',
+        ),
+      )
+    } finally {
+      working(false)
+      locked.current = false
+    }
+  }
+  return { saveDay, approvePlan, undoRun, newTask, taskText, select, chosen, busy, add, edit }
 }

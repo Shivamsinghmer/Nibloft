@@ -89,9 +89,10 @@ export function Home({
     { height, width } = useWindowDimensions()
   const [beat, setBeat] = useState(0)
   const { who } = prefs
-  const { recall, resumeMemory, listening, waiting, lang } = useSession()
+  const { briefing, recall, resumeMemory, listening, waiting, lang } = useSession()
   const follow = !listening && !waiting && !beat && height > 610 ? recall.suggestion : undefined
-  const prompt = follow ? followPrompt(follow, who, lang, t) : ''
+  const morning = briefing.morning && !listening && !waiting
+  const prompt = morning ? briefing.summary : follow ? followPrompt(follow, who, lang, t) : ''
   const [space, setSpace] = useState(height * 0.36)
   const small = height < 760
   const line = beat
@@ -107,7 +108,7 @@ export function Home({
       return () => clearTimeout(timer)
     }
   }, [beat])
-  const size = Math.min(space * 1.12, width * 0.92, 415)
+  const size = Math.max(1, Math.min(space * 1.12, width * 0.92, 415))
   return (
     <ImageBackground source={rooms[who]} style={{ flex: 1 }}>
       <LinearGradient
@@ -115,8 +116,9 @@ export function Home({
         style={StyleSheet.absoluteFillObject}
       />
       <View style={[s.between, s.wrap, { paddingTop: inset.top + 10, marginBottom: small ? 12 : 20 }]}>
-        <Image source={light} style={s.logo} />
+        <Image source={light} style={[s.logo, width < 350 && { width: 98 }]} />
         <View style={{ flexDirection: 'row', gap: 9 }}>
+          <Round icon="sunrise" label={briefing.labels[0]} onPress={() => open('brief')} glass />
           <Round
             icon={prefs.sound ? 'hear' : 'mute'}
             label={t(prefs.sound ? 'Mute' : 'Sound on')}
@@ -128,7 +130,7 @@ export function Home({
       </View>
       <Bubble
         who={who}
-        text={line ? t(line) : prompt || greeting}
+        text={line ? t(line) : prompt.length > 88 ? prompt.slice(0, 85) + '…' : prompt || greeting}
         onSound={() => (line ? talk(t(line)) : prompt ? talk(prompt) : speak(who, 2))}
       />
       <View
@@ -148,7 +150,28 @@ export function Home({
           }}
         />
       </View>
-      {follow ? (
+      {morning ? (
+        <Tap
+          style={[
+            s.shadow,
+            {
+              backgroundColor: '#FFF8DF',
+              alignSelf: 'center',
+              paddingHorizontal: 18,
+              paddingVertical: 12,
+              borderRadius: 26,
+              marginBottom: 16,
+            },
+          ]}
+          onPress={() => open('brief')}
+        >
+          <Icon n="sunrise" color="#995704" size={22} />
+          <Txt font="Bold" size={15} style={{ marginHorizontal: 8 }}>
+            {briefing.labels[0]}
+          </Txt>
+          <Icon n="next" size={17} />
+        </Tap>
+      ) : follow ? (
         <View style={[s.wrap, { marginBottom: small ? 10 : 16 }]}>
           <View
             style={[

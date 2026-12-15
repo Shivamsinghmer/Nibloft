@@ -1,3 +1,4 @@
+import { BriefRow } from '../components/Briefing'
 import { Due, RunSummary } from '../components/AgentCard'
 import { LinearGradient } from 'expo-linear-gradient'
 import React from 'react'
@@ -52,6 +53,7 @@ export function Planner() {
         </View>
         <Mascot who={who} size={122} motion={tasks.length > 0 && done === tasks.length ? 4 : 2} />
       </LinearGradient>
+      <BriefRow />
       <View style={[s.between, s.card, { flexDirection: 'row', padding: 6 }]}>
         <TextInput
           accessibilityLabel={t('New task')}
