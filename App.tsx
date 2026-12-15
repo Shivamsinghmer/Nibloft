@@ -2,8 +2,9 @@ import { callWords } from './src/components/CallNotes'
 import { CallRoom, CallPrivacy } from './src/components/VoiceCall'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
-import React from 'react'
-import { Image, KeyboardAvoidingView, View } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { preventScreenCaptureAsync, allowScreenCaptureAsync } from 'expo-screen-capture'
+import { Alert, Image, KeyboardAvoidingView, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Dock } from './src/components/Navigation'
 import { Enter, Sheet, Theme, paper } from './src/ui'
@@ -38,6 +39,32 @@ export default function App() {
     </SafeAreaProvider>
   )
 }
+// Android copies FLAG_SECURE from the Activity when the dialog is created.
+// Mount a separate dialog only after the OS has applied capture protection.
+let capture = Promise.resolve()
+function ProtectedSheet(props: React.ComponentProps<typeof Sheet>) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let active = true
+    const tag = 'nibloft-private'
+    capture = capture
+      .then(() => preventScreenCaptureAsync(tag))
+      .then(() => {
+        if (active) setReady(true)
+      })
+      .catch(() => {
+        if (active) {
+          props.onClose()
+          Alert.alert('Nibloft', 'Screen protection unavailable. Please try again.')
+        }
+      })
+    return () => {
+      active = false
+      capture = capture.then(() => allowScreenCaptureAsync(tag)).catch(() => {})
+    }
+  }, [])
+  return ready ? <Sheet {...props} /> : null
+}
 function Mobile() {
   const [fonts, err] = useFonts({
     Round: require('@expo-google-fonts/fredoka/600SemiBold/Fredoka_600SemiBold.ttf'),
@@ -45,6 +72,7 @@ function Mobile() {
     Bold: require('@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf'),
   })
   const session = useSessionState()
+  const Panel = ['memory', 'live', 'callNote', 'callStart'].includes(session.panel) ? ProtectedSheet : Sheet
   const { prefs, loaded, screen, panel, reduce, typing, open, go, t, rtl } = session
   if (!loaded || (!fonts && !err))
     return (
@@ -67,7 +95,7 @@ function Mobile() {
           {!session.inCall && prefs.ready && main.includes(screen) && !typing && (
             <Dock current={screen} go={go} />
           )}
-          <Sheet
+          <Panel
             visible={!!panel}
             title={
               panel === 'callStart'
@@ -87,7 +115,7 @@ function Mobile() {
             notice={session.inCall ? <CallPrivacy /> : undefined}
           >
             <Settings />
-          </Sheet>
+          </Panel>
         </KeyboardAvoidingView>
       </Theme.Provider>
     </SessionContext.Provider>

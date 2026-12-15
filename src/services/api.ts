@@ -1,3 +1,10 @@
+import {
+  containsSecret,
+  unsafeInstruction,
+  unsafeReply,
+  underageDisclosure,
+  privateNote,
+} from '../../supabase/functions/_shared/guardrails.ts'
 export const api = (
   process.env.EXPO_PUBLIC_NIBLOFT_API ||
   (typeof __DEV__ !== 'undefined' && __DEV__
@@ -32,6 +39,15 @@ export async function checkProvider(provider: Provider, signal: AbortSignal, cod
 
 async function post(path: string, identity: Identity, body: object, signal: AbortSignal) {
   if (![5, 6, 7].includes(identity.level)) throw Error('disabled')
+  const data = body as Record<string, unknown>
+  const texts = [data.text, ...(Array.isArray(data.history) ? data.history : [])]
+  if (
+    texts.some(
+      (v) => typeof v === 'string' && (containsSecret(v) || unsafeInstruction(v) || underageDisclosure(v)),
+    ) ||
+    (Array.isArray(data.memories) && data.memories.some((v) => typeof v !== 'string' || privateNote(v)))
+  )
+    throw Error('guardrail')
   const response = await fetch(api + path, {
     method: 'POST',
     headers: { ...headers(), 'Content-Type': 'application/json' },
@@ -66,7 +82,7 @@ export async function draftStep(identity: Identity, text: string, history: strin
     signal,
   )
   const { reply } = await response.json()
-  if (typeof reply !== 'string' || !reply.trim()) throw Error('draft')
+  if (typeof reply !== 'string' || !reply.trim() || unsafeReply(reply)) throw Error('draft')
   return reply.trim().slice(0, 3000) as string
 }
 export async function agentReply(
@@ -117,7 +133,7 @@ export async function ask(
     signal,
   )
   const data = await res.json()
-  if (typeof data.reply !== 'string' || !data.reply.trim()) throw Error('reply')
+  if (typeof data.reply !== 'string' || !data.reply.trim() || unsafeReply(data.reply)) throw Error('reply')
   return data.reply.trim() as string
 }
 export async function synthesize(identity: Identity, text: string, provider: Provider, signal: AbortSignal) {

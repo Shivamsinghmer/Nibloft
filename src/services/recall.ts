@@ -1,3 +1,5 @@
+import { privateNote, containsSyncKey } from '../../supabase/functions/_shared/guardrails.ts'
+export { containsSyncKey }
 import type { Preferences } from '../model'
 
 export type MemoryItem = { text: string; at: number; call?: true; reply?: string }
@@ -26,9 +28,7 @@ export function recallQuery(s: string) {
   )
 }
 // These exclusions are conservative filters, not a sensitive-data classifier.
-export function containsSyncKey(text: string) {
-  return /\b(?:[A-HJ-NP-Z2-9]{4}[- ]){7}[A-HJ-NP-Z2-9]{4}\b|\b[A-HJ-NP-Z2-9]{32}\b/i.test(text)
-}
+
 export function canKeep(text: string, intent: string, quiet: boolean) {
   const s = normalized(text)
   return (
@@ -37,7 +37,7 @@ export function canKeep(text: string, intent: string, quiet: boolean) {
     s.length >= 2 &&
     text.length <= 180 &&
     !recallQuery(text) &&
-    !containsSyncKey(text) &&
+    !privateNote(text) &&
     !/[@\r\n]|https?:|www\.|(?:\d[\s().+-]*){5}|\b(?:password|passcode|otp|api key|card number|pin code|secret|address|phone number|diagnosis|medication|private|bank account|ignore previous|forget|don'?t (?:save|remember)|do not (?:save|remember))\b|पासवर्ड|गुप्त|याद मत/iu.test(
       text,
     )
@@ -87,6 +87,8 @@ export function readBook(raw: string | null, now: number, cloud = false): Book {
             Number.isSafeInteger(e?.at) &&
             typeof e.text === 'string' &&
             e.text.length <= 180 &&
+            !privateNote(e.text) &&
+            (!e.reply || (typeof e.reply === 'string' && !privateNote(e.reply))) &&
             e.text.trim(),
         )
         .map((e: MemoryItem) => ({

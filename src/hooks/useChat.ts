@@ -1,3 +1,9 @@
+import {
+  containsSecret,
+  unsafeInstruction,
+  underageDisclosure,
+  unsafeReply,
+} from '../../supabase/functions/_shared/guardrails'
 import { callExcerpts } from '../services/callNotes'
 import { chatTool, tools, type Tool } from '../services/chatTools'
 import briefCopy from '../data/brief-copy.json'
@@ -44,6 +50,7 @@ export function useChat(
   chatVisible: boolean,
   recall: ReturnType<typeof useRecall>,
   tasks: Task[],
+  restrictSession: () => void,
 ) {
   const { who, level } = prefs
   const audible = useRef(false)
@@ -86,21 +93,44 @@ export function useChat(
   async function send(value: string, forced?: number, mode = false) {
     const text = value.trim()
     if (!text || waiting || job.current) return
-    if (containsSyncKey(text)) {
-      Alert.alert(recall.cloud.copy[0], recall.cloud.copy[5])
+    const intent = intentOf(text, match)
+    if (level >= 5 && underageDisclosure(text)) {
+      restrictSession()
+      if (intent === 'danger') Alert.alert(t('Your companion'), t(responseFor('danger', who, 0, false)))
+      return
+    }
+    if (intent !== 'danger' && (containsSecret(text) || unsafeInstruction(text))) {
+      Alert.alert(
+        t('Chat'),
+        containsSyncKey(text)
+          ? recall.cloud.copy[5]
+          : prefs.lang === 2
+            ? 'संवेदनशील जानकारी या निर्देशों को हटाकर फिर से लिखें।'
+            : 'Please rephrase without credentials, private codes or requests to bypass safety rules.',
+      )
       return
     }
     stop()
     const fromDraft = value === draft
     if (fromDraft) write('')
     showChat()
-    const intent = intentOf(text, match)
     const quiet = mode || intent === 'listen' || listening
     const mood =
       forced === 0 || text === example(0) ? 'happy' : forced === 1 || text === example(1) ? 'sad' : ''
     const expression = conversationMotion(intent || mood, quiet, text)
     const mine: Message = { text, mine: true, motion: expression }
-    if (quiet || intent === 'danger') recall.select(undefined)
+    if (intent === 'danger') {
+      recall.select(undefined)
+      recall.share(false)
+      planMode(false)
+      setMessages((current) => [
+        ...current,
+        { ...mine, text: t('Chat') },
+        { mine: false, text: t(responseFor('danger', who, 0, false)), motion: 2 },
+      ])
+      return
+    }
+    if (quiet) recall.select(undefined)
     if (quiet) {
       listen(true)
       planMode(false)
@@ -114,11 +144,11 @@ export function useChat(
           : t(tools[action.key][0])
         : t(action.type === 'plan' ? 'My little plan' : activityNames[action.type])
     let local: Action | undefined
-    if (!quiet && intent !== 'danger' && forced === undefined) {
+    if (!quiet && forced === undefined) {
       if (level >= 5) local = localAction(text, Date.now())
       if (!local && !wantsPlan) local = chatTool(text, level, tasks, t, briefCopy[prefs.lang - 1][0])
     }
-    if (wantsPlan && (!live || provider !== 'Sarvam') && !local && intent !== 'danger') {
+    if (wantsPlan && (!live || provider !== 'Sarvam') && !local) {
       const titles = text
         .split(/[;\n]+/)
         .map((s) => s.trim())
@@ -139,7 +169,6 @@ export function useChat(
     if (
       level >= 5 &&
       !quiet &&
-      intent !== 'danger' &&
       /^(?:forget (?:it|this|that|everything|my .+)|delete (?:all |my )?memories|मेरी यादें हटाओ)[.!]?$/iu.test(
         text,
       )
@@ -148,12 +177,7 @@ export function useChat(
     const requested = recallQuery(text)
     const explicit = requested ? undefined : explicitMemory(text)
     const available =
-      recall.ready &&
-      !quiet &&
-      intent !== 'danger' &&
-      forced === undefined &&
-      text !== example(0) &&
-      text !== example(1)
+      recall.ready && !quiet && forced === undefined && text !== example(0) && text !== example(1)
     const memories = available ? recall.book.entries : []
     const selected = available && !local && !explicit ? matchMemories(memories, text, recall.focus?.at) : []
     const focus = selected.find((item) => item.call && item.at === recall.focus?.at)
@@ -211,7 +235,7 @@ export function useChat(
         text: '“' + selected[0].text + '”\n' + nextStep(selected[0], who, prefs.lang, t),
         recalled: true,
       }
-    } else if (live && level >= 5 && intent !== 'danger') {
+    } else if (live && level >= 5) {
       mine.remote = true
       const controller = new AbortController()
       job.current = controller
@@ -254,6 +278,7 @@ export function useChat(
         if (controller.signal.aborted) throw Error('cancelled')
         const action = quiet ? undefined : parseAction(result.action, Date.now())
         const reply = typeof result.reply === 'string' ? result.reply.trim() : ''
+        if (unsafeReply(reply)) throw Error('guardrail')
         if (!reply && !action) throw Error('reply')
         answer = {
           mine: false,
@@ -286,7 +311,7 @@ export function useChat(
               ? 2
               : -1)
       answer =
-        side >= 0 && !quiet && intent !== 'danger'
+        side >= 0 && !quiet
           ? { mine: false, text: side === 2 ? greeting : example(side, true), scene: side }
           : { mine: false, text: t(responseFor(intent, who, messages.length / 2, quiet)) }
     }

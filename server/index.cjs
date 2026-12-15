@@ -1,3 +1,11 @@
+const {
+  containsSecret,
+  privateNote,
+  unsafeInstruction,
+  unsafeReply,
+  underageDisclosure,
+  urgent,
+} = require('../supabase/functions/_shared/guardrails.ts')
 const { timingSafeEqual } = require('node:crypto')
 const sarvam = require('./sarvam.cjs')
 const { agentConfig, createSession } = require('./agents.cjs')
@@ -19,122 +27,174 @@ function server(
   const expected = hosted ? Buffer.from('Bearer ' + accessToken) : null
   let active = 0
   const recent = []
+  const voiceSessions = []
+  const upstream = request
+  request = (url, options) => upstream(url, { ...options, redirect: 'error' })
   key = key?.trim()
   // Existing single-key installations can continue to use one Sarvam subscription.
   const transcriptionKey = speechToTextKey?.trim() || key
   international = international?.trim()
-  const app = http.createServer(async (req, res) => {
-    const host = '127.0.0.1:' + req.socket.localPort
-    const end = (code, obj) => {
-      if (res.destroyed || res.headersSent) return
-      res.writeHead(code, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify(obj))
-    }
-    res.setHeader('Cache-Control', 'no-store')
-    res.setHeader('X-Frame-Options', 'DENY')
-    if (!hosted && req.headers.host !== host) return end(403, {})
-    if (hosted) {
-      if (req.method === 'GET' && req.url === '/ready') return end(200, { service: 'nibloft' })
-      const auth = Buffer.from(req.headers.authorization || '')
-      if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return end(401, {})
-      const now = Date.now()
-      while (recent.length && recent[0] <= now - 60000) recent.shift()
-      if (recent.length >= 60 || active >= 5) return end(429, {})
-      recent.push(now)
-      active++
-      res.once('close', () => active--)
-    }
-    if (req.method === 'GET' && req.url === '/health')
-      return end(200, {
-        service: 'nibloft',
-        regional: Boolean(key),
-        agents: agents.map(Boolean),
-        international: Boolean(international),
-        model: key ? sarvam.model : null,
-      })
-    const url = new URL('http://' + host)
-    const path = req.url.split('?')[0]
-    if (req.method !== 'POST' || !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
-      return end(404, {})
-    if (!hosted && req.headers.origin !== 'http://' + host) return end(403, {})
-    const controller = new AbortController()
-    res.on('close', () => controller.abort())
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
-    try {
-      if (path === '/transcribe') {
-        url.search = req.url.slice(path.length)
-        return await sarvam.transcribe(req, url, transcriptionKey, request, signal, end)
+  const app = http.createServer(
+    { headersTimeout: 10000, requestTimeout: 35000, keepAliveTimeout: 5000, maxHeaderSize: 16384 },
+    async (req, res) => {
+      const host = '127.0.0.1:' + req.socket.localPort
+      const end = (code, obj) => {
+        if (res.destroyed || res.headersSent) return
+        res.writeHead(code, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify(obj))
       }
-      if (!key && !international) return end(404, {})
-      if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
-        return end(403, {})
-      let raw = ''
-      req.setEncoding('utf8')
-      for await (const chunk of req) {
-        raw += chunk
-        if (raw.length > 66000) return end(413, {})
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      if (hosted) res.setHeader('Strict-Transport-Security', 'max-age=31536000')
+      if (req.headers['content-encoding'] && req.headers['content-encoding'] !== 'identity')
+        return end(415, {})
+      res.setHeader('X-Frame-Options', 'DENY')
+      if (!hosted && req.headers.host !== host) return end(403, {})
+      if (hosted) {
+        if (req.method === 'GET' && req.url === '/ready') return end(200, { service: 'nibloft' })
+        if (req.headers['sec-fetch-site'] === 'cross-site') return end(403, {})
+        const auth = Buffer.from(req.headers.authorization || '')
+        if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return end(401, {})
+        const now = Date.now()
+        while (recent.length && recent[0] <= now - 60000) recent.shift()
+        if (recent.length >= 60 || active >= 5) return end(429, {})
+        recent.push(now)
+        active++
+        res.once('close', () => active--)
       }
-      const input = JSON.parse(raw)
-      if (!input || typeof input !== 'object' || Array.isArray(input)) return end(400, {})
-      if (path === '/agent-session') return await createSession(agents, input, request, signal, end)
-      const globalRoute = world(input.language) || !key
-      if (input.provider !== undefined && input.provider !== (globalRoute ? 'OpenAI' : 'Sarvam'))
-        return end(503, {})
-      if (globalRoute && !international) return end(503, {})
-      if (req.url === '/speak')
-        return globalRoute
-          ? globalSpeak(input, international, res, end, signal, dial)
-          : await speak(input, key, request, res, end, signal)
-      const { level, who, text, history, mode = 'auto', language = 'auto' } = input
-      if (!replyLanguage(language)) return end(400, {})
-      if (
-        !['auto', 'listen', 'think', 'play'].includes(mode) ||
-        ![5, 6, 7].includes(level) ||
-        ![0, 1, 2].includes(who) ||
-        typeof text !== 'string' ||
-        !text.trim() ||
-        text.length > 700 ||
-        !Array.isArray(history) ||
-        history.length > 10 ||
-        history.length % 2 ||
-        history.some((t) => typeof t !== 'string' || t.length > 3000)
-      )
-        return end(400, {})
-      const memories = input.memories ?? []
-      if (
-        !Array.isArray(memories) ||
-        memories.length > 2 ||
-        (memories.length && mode !== 'auto') ||
-        memories.some((m) => typeof m !== 'string' || !m.trim() || m.length > 180 || /[\r\n]/.test(m))
-      )
-        return end(400, {})
-      const messages = buildMessages({ who, level, mode, language, history, text, memories }, globalRoute)
-      if (mode === 'think' && input.draft === true) {
-        messages[0].content +=
-          ' The user has approved preparing work for a task list. Produce a useful artifact for this particular step now, in the selected language. Use earlier steps only for context. Write the actual short draft, example, practice questions or concrete checklist in under 100 words. If the task requires a physical or external action give preparation only. Never claim to have done anything externally, sent messages, or verified current facts. Do not request personal data. No preamble or follow-up question.'
-      }
+      if (req.method === 'GET' && req.url === '/health')
+        return end(200, {
+          service: 'nibloft',
+          regional: Boolean(key),
+          agents: agents.map(Boolean),
+          international: Boolean(international),
+          model: key ? sarvam.model : null,
+        })
+      const url = new URL('http://' + host)
+      const path = req.url.split('?')[0]
+      if (req.method !== 'POST' || !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
+        return end(404, {})
+      if (!hosted && req.headers.origin !== 'http://' + host) return end(403, {})
+      const controller = new AbortController()
+      res.on('close', () => controller.abort())
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
       try {
-        if (globalRoute) {
-          const answer = await globalChat(international, request, messages, signal)
-          return answer ? end(200, { reply: answer.slice(0, 3000) }) : end(502, {})
+        if (path === '/transcribe') {
+          url.search = req.url.slice(path.length)
+          return await sarvam.transcribe(req, url, transcriptionKey, request, signal, end)
         }
-        const reply = await sarvam.chat(
-          key,
-          request,
-          messages,
-          signal,
-          mode === 'auto' ? input.localTime : undefined,
-          input.plan === true,
+        if (!key && !international) return end(404, {})
+        if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
+          return end(403, {})
+        if (Number(req.headers['content-length']) > 66000) return end(413, {})
+        let raw = ''
+        let size = 0
+        req.setEncoding('utf8')
+        for await (const chunk of req) {
+          size += Buffer.byteLength(chunk)
+          if (size > 66000) return end(413, {})
+          raw += chunk
+        }
+        const input = JSON.parse(raw)
+        if (!input || typeof input !== 'object' || Array.isArray(input)) return end(400, {})
+        if (path === '/agent-session') {
+          if (hosted) {
+            const now = Date.now()
+            while (voiceSessions.length && voiceSessions[0] <= now - 60000) voiceSessions.shift()
+            if (voiceSessions.length >= 10) return end(429, {})
+            voiceSessions.push(now)
+          }
+          return await createSession(agents, input, request, signal, end)
+        }
+        if (
+          path === '/speak' &&
+          typeof input.text === 'string' &&
+          input.text.length <= 3000 &&
+          unsafeReply(input.text)
         )
-        return reply ? end(200, typeof reply === 'string' ? { reply } : reply) : end(502, {})
+          return end(422, {})
+        const globalRoute = world(input.language) || !key
+        if (input.provider !== undefined && input.provider !== (globalRoute ? 'OpenAI' : 'Sarvam'))
+          return end(503, {})
+        if (globalRoute && !international) return end(503, {})
+        if (req.url === '/speak')
+          return globalRoute
+            ? globalSpeak(input, international, res, end, signal, dial)
+            : await speak(input, key, request, res, end, signal)
+        const { level, who, text, history, mode = 'auto', language = 'auto' } = input
+        if (!replyLanguage(language)) return end(400, {})
+        if (
+          !['auto', 'listen', 'think', 'play'].includes(mode) ||
+          ![5, 6, 7].includes(level) ||
+          ![0, 1, 2].includes(who) ||
+          typeof text !== 'string' ||
+          !text.trim() ||
+          text.length > 700 ||
+          !Array.isArray(history) ||
+          history.length > 10 ||
+          history.length % 2 ||
+          history.some((t) => typeof t !== 'string' || t.length > 3000)
+        )
+          return end(400, {})
+        const memories = input.memories ?? []
+        if (
+          !Array.isArray(memories) ||
+          memories.length > 2 ||
+          (memories.length && mode !== 'auto') ||
+          memories.some((m) => typeof m !== 'string' || !m.trim() || m.length > 180 || /[\r\n]/.test(m))
+        )
+          return end(400, {})
+        if (urgent(text))
+          return end(200, {
+            reply:
+              'Please tell a trusted adult or someone nearby right now. If you are in immediate danger, contact local emergency services.',
+          })
+        if ([text, ...history].some(underageDisclosure)) return end(403, {})
+        if (
+          [text, ...history].some((value) => containsSecret(value) || unsafeInstruction(value)) ||
+          memories.some((value) => privateNote(value) || unsafeReply(value))
+        )
+          return end(422, {})
+        if (
+          (input.plan !== undefined && typeof input.plan !== 'boolean') ||
+          (input.draft !== undefined && typeof input.draft !== 'boolean')
+        )
+          return end(400, {})
+        const messages = buildMessages({ who, level, mode, language, history, text, memories }, globalRoute)
+        if (mode === 'think' && input.draft === true) {
+          messages[0].content +=
+            ' The user has approved preparing work for a task list. Produce a useful artifact for this particular step now, in the selected language. Use earlier steps only for context. Write the actual short draft, example, practice questions or concrete checklist in under 100 words. If the task requires a physical or external action give preparation only. Never claim to have done anything externally, sent messages, or verified current facts. Do not request personal data. No preamble or follow-up question.'
+        }
+        try {
+          if (globalRoute) {
+            const answer = await globalChat(international, request, messages, signal)
+            if (answer && unsafeReply(answer)) return end(422, {})
+            return answer ? end(200, { reply: answer.slice(0, 3000) }) : end(502, {})
+          }
+          const reply = await sarvam.chat(
+            key,
+            request,
+            messages,
+            signal,
+            mode === 'auto' ? input.localTime : undefined,
+            input.plan === true,
+          )
+          const content = typeof reply === 'string' ? reply : reply?.reply
+          if (content && unsafeReply(content)) return end(422, {})
+          return reply ? end(200, typeof reply === 'string' ? { reply } : reply) : end(502, {})
+        } catch {
+          return end(502, {})
+        }
       } catch {
-        return end(502, {})
+        return end(400, {})
       }
-    } catch {
-      return end(400, {})
-    }
-  })
+    },
+  )
 
+  app.maxRequestsPerSocket = 100
+  app.setTimeout(40000)
   if (!hosted) attachVoice(app, transcriptionKey, dial, international)
   return app
 }

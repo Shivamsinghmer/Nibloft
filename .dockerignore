@@ -9,4 +9,11 @@ src/*
 !src/data/
 src/data/*
 !src/data/languages.json
+!supabase/
+supabase/*
+!supabase/functions/
+supabase/functions/*
+!supabase/functions/_shared/
+supabase/functions/_shared/*
+!supabase/functions/_shared/guardrails.ts
 

@@ -1,3 +1,4 @@
+import { unsafeReply } from '../../supabase/functions/_shared/guardrails.ts'
 import { callerTurns } from './callActions'
 import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
@@ -51,6 +52,7 @@ export function startCall(
     try {
       const reply = await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts)
       if (!valid()) return
+      if (unsafeReply(reply)) throw Error('guardrail')
       const { pcm, rate } = await synthesize(identity, reply, 'Sarvam', turn.signal)
       if (!valid()) return
       if (rate !== 24000 || pcm.byteLength % 2 || pcm.byteLength < 6 || pcm.byteLength > 7990000)
@@ -217,6 +219,7 @@ export function startCall(
       if (signal.aborted) return
       lastAudio = Date.now()
       try {
+        if (typeof data !== 'string' || data.length > 1024 * 1024) return finish(true)
         const msg = JSON.parse(data)
         switch (msg.type) {
           case 'server.action.interaction_connected':
@@ -236,8 +239,13 @@ export function startCall(
               msg.partial !== true &&
               msg.final !== false &&
               typeof msg.content === 'string'
-            )
+            ) {
+              if (unsafeReply(msg.content)) {
+                suppressReply = true
+                interrupt()
+              }
               memory?.onReply(msg.content)
+            }
             const text = nextTranscript(msg, Date.now())
             if (text && !reviewing()) {
               // A handled tool replaces the remote conversational response for this turn.

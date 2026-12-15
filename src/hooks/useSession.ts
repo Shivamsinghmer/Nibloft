@@ -34,7 +34,8 @@ export function useSessionState() {
   const { t } = language
   const playback = useSpeech(prefs, language)
   const { stop, speak } = playback
-  const recall = useRecall(prefs, t)
+  const [restricted, restrict] = useState(false)
+  const recall = useRecall(restricted ? { ...prefs, ready: false } : prefs, t)
   const chat = useChat(
     prefs,
     language,
@@ -46,6 +47,7 @@ export function useSessionState() {
     screen === 'chat' && !calling,
     recall,
     tasks,
+    restrictSession,
   )
   const { clearChat, connect, messages, draft } = chat
   const inCall = calling && chat.live && screen === 'chat' && level >= 5 && language.provider === 'Sarvam'
@@ -89,6 +91,19 @@ export function useSessionState() {
     if (draftNote && !inCall && !panel && screen === 'chat' && scope === noteScope.current && chat.live)
       open('callNote')
   }, [draftNote, inCall, panel, screen, scope, chat.live])
+  function restrictSession() {
+    resetConversation()
+    restrict(true)
+    connect(false)
+    setCalling(false)
+    sheet('')
+    Alert.alert(
+      t('Live replies'),
+      t(
+        'Live chat is for adults. Your messages and recent conversation will be sent to the AI provider. Do not include personal details.',
+      ),
+    )
+  }
   function resetConversation() {
     notebook.current?.discard()
     stageNote(undefined)
@@ -143,6 +158,10 @@ export function useSessionState() {
     if (added && action && screen === 'chat' && !panel && !planner.busy) review(action)
   }, [messages])
   function open(id: string, action?: Action) {
+    if (restricted && ['memory', 'live', 'callStart', 'callNote'].includes(id)) {
+      restrictSession()
+      return
+    }
     if (id === 'sound') {
       if (prefs.sound) stop()
       update({ sound: !prefs.sound })
@@ -288,6 +307,7 @@ export function useSessionState() {
     ...chat,
     clearChat: resetConversation,
     beginCall,
+    restrictSession,
     notebook,
     resumeAt,
     draftNote,

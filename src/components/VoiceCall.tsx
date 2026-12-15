@@ -1,3 +1,9 @@
+import {
+  containsSecret,
+  unsafeInstruction,
+  underageDisclosure,
+  unsafeReply,
+} from '../../supabase/functions/_shared/guardrails'
 import { callWords } from './CallNotes'
 import { callExcerpts, openingFor } from '../services/callNotes'
 import { tools } from '../services/chatTools'
@@ -7,7 +13,7 @@ import { activityNames, localTime, parseAction } from '../services/actions'
 import { VoiceMeter } from './VoiceMeter'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Alert, AppState, ImageBackground, Keyboard, View } from 'react-native'
-import { intentOf, conversationMotion } from '../model'
+import { intentOf, conversationMotion, responseFor } from '../model'
 import { useSession } from '../hooks/useSession'
 import { microphoneReady } from '../services/microphone'
 import { canCall, startCall, type CallPhase } from '../services/call'
@@ -300,6 +306,19 @@ export function CallRoom() {
         const intent = intentOf(text, match)
         express(text ? conversationMotion(intent, false, text) : 2)
         if (!text || current.panel || current.busy || job.current || !current.inCall) return false
+        if (
+          intent === 'danger' ||
+          underageDisclosure(text) ||
+          containsSecret(text) ||
+          unsafeInstruction(text)
+        ) {
+          current.notebook.current?.discard()
+          setCalling(false)
+          if (underageDisclosure(text)) current.restrictSession()
+          if (intent === 'danger') Alert.alert(t('Your companion'), t(responseFor('danger', who, 0, false)))
+          else if (!underageDisclosure(text)) Alert.alert(t('Voice'), callWords(current.lang).invalid)
+          return true
+        }
         const action = voiceProposal(
           text,
           {
@@ -335,6 +354,12 @@ export function CallRoom() {
           if (alive) replyError(true)
         },
         onReply: (text) => {
+          if (alive && unsafeReply(text)) {
+            latest.current.notebook.current?.discard()
+            setCalling(false)
+            Alert.alert(t('Voice'), callWords(latest.current.lang).invalid)
+            return
+          }
           if (alive) latest.current.notebook.current?.reply(text)
         },
       },

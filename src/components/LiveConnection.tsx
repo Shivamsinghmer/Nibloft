@@ -49,7 +49,9 @@ export function LiveConnection() {
         return
       }
       if (hosted) {
-        await SecureStore.setItemAsync(codeKey, code.trim())
+        await SecureStore.setItemAsync(codeKey, code.trim(), {
+          keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+        })
         if (pending.current !== job) return
         setAccessCode(code.trim())
       }

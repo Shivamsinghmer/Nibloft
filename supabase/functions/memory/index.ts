@@ -1,3 +1,5 @@
+import { privateNote, unsafeReply, containsSecret, unsafeInstruction } from '../_shared/guardrails.ts'
+
 // Supabase Edge Runtime. Keep the caller's JWT on every PostgREST operation.
 const url = Deno.env.get('SUPABASE_URL')!
 const apikey = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -13,12 +15,33 @@ Deno.serve(async (request) => {
   if (!/^Bearer [^ ]+$/i.test(authorization)) return result(401)
   const headers = { authorization, apikey, 'content-type': 'application/json' }
   try {
-    const user = await fetch(url + '/auth/v1/user', { headers })
+    const user = await fetch(url + '/auth/v1/user', { headers, redirect: 'error' })
     if (!user.ok) return result(401)
     const identity = await user.json()
     if (!identity.id || identity.is_anonymous || identity.role !== 'authenticated') return result(403)
     if (Number(request.headers.get('content-length')) > 4096) return result(413)
-    const data = await request.json().catch(() => null)
+    if (!request.headers.get('content-type')?.startsWith('application/json')) return result(415)
+    // Enforce the same byte limit on streamed requests with no declared size.
+    const reader = request.body?.getReader()
+    if (!reader) return result(400)
+    const buffer = new Uint8Array(4096)
+    let size = 0
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      if (size + value.length > buffer.length) {
+        await reader.cancel()
+        return result(413)
+      }
+      buffer.set(value, size)
+      size += value.length
+    }
+    let data
+    try {
+      data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size)))
+    } catch {
+      return result(400)
+    }
     if (
       !data ||
       typeof data.scope !== 'string' ||
@@ -37,6 +60,20 @@ Deno.serve(async (request) => {
         (reply !== undefined && (!voice || !valid(reply))))
     )
       return result(400)
+    if (
+      containsSecret(text) ||
+      unsafeInstruction(text) ||
+      (save && (privateNote(text) || (reply && (privateNote(reply) || unsafeReply(reply)))))
+    )
+      return result(422)
+    const allowed = await fetch(url + '/rest/v1/rpc/reserve_memory_embedding', {
+      method: 'POST',
+      headers,
+      body: '{}',
+      redirect: 'error',
+    })
+    if (!allowed.ok) return result(503)
+    if ((await allowed.json()) !== true) return result(429)
     model ??= new Supabase.ai.Session('gte-small')
     const vector = Array.from(
       await model.run(save && reply ? text + '\n' + reply : text, {
@@ -51,6 +88,7 @@ Deno.serve(async (request) => {
       : { notebook: scope, query_vector: vector, chat_only: data.chatOnly === true }
     const response = await fetch(url + '/rest/v1/' + path, {
       method: 'POST',
+      redirect: 'error',
       headers: save ? { ...headers, Prefer: 'resolution=ignore-duplicates,return=minimal' } : headers,
       body: JSON.stringify(payload),
     })

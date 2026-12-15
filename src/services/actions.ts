@@ -1,3 +1,4 @@
+import { invalidTask } from '../../supabase/functions/_shared/guardrails.ts'
 import type { Tool } from './chatTools'
 import type { Task } from '../model'
 export type Step = { title: string; due?: number; daily?: boolean }
@@ -39,7 +40,7 @@ export function nextClock(now: number, clock: string, tomorrow = false) {
   if (target.getHours() === hour && target.getMinutes() === m) return +target
 }
 function step(title: string, when: string, now: number): Step {
-  if (!title || title.length > 110) throw Error('title')
+  if (!title || title.length > 110 || invalidTask(title)) throw Error('title')
   if (when === 'none') return { title }
   const daily = when.startsWith('daily ')
   const due = daily
@@ -127,7 +128,7 @@ export async function runPlan(
   try {
     for (const [index, item] of items.entries()) {
       const name = item.title.trim()
-      if (!name || name.length > 110) throw Error('title')
+      if (!name || name.length > 110 || invalidTask(name)) throw Error('title')
       if (item.due && item.due <= Date.now()) throw Error('expired')
       const task: Task = { id: plan.id + '-' + index, name, done: false, run: plan.id }
       if (item.due) {

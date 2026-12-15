@@ -1,3 +1,4 @@
+import { urgent } from '../supabase/functions/_shared/guardrails.ts'
 import type { Action } from './services/actions'
 export type Preferences = {
   routine?: import('./services/day').Routine
@@ -170,6 +171,7 @@ export function intentOf(input: string, dictionary: Record<string, string[]> = {
       .toLowerCase()
       .replace(/[\s.,!?…'’“”¡¿।。！،؟:;()"-]+/g, ' ')
       .trim()
+  if (urgent(input)) return 'danger'
   const text = normalize(input)
   if (!text) return ''
   for (const key of [

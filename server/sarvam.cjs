@@ -1,5 +1,6 @@
 'use strict'
 const languages = require('../src/data/languages.json')
+const { containsSecret } = require('../supabase/functions/_shared/guardrails.ts')
 const { tools, proposal } = require('./tools.cjs')
 const model = 'sarvam-105b-conversations'
 const base = 'https://api.sarvam.ai'
@@ -40,7 +41,6 @@ async function chat(key, request, messages, signal, localTime, plan = false) {
   if (enabled && message?.tool_calls?.length) {
     const action = proposal(message)
     if (
-      choosingPlan &&
       action?.action.type === 'plan' &&
       !/(remind|alert|notif|alarm|schedule|every day|daily|याद|रोज़)/i.test(messages.at(-1).content)
     ) {
@@ -88,6 +88,7 @@ async function transcribe(req, url, key, request, signal, end) {
     const { transcript } = await result.json()
     if (typeof transcript !== 'string' || !transcript.trim() || transcript.trim().length > 700)
       return end(422, {})
+    if (containsSecret(transcript)) return end(422, {})
     return end(200, { transcript: transcript.trim() })
   } catch {
     return end(502, {})

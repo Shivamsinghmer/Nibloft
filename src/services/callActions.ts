@@ -1,3 +1,9 @@
+import {
+  containsSecret,
+  unsafeInstruction,
+  underageDisclosure,
+  urgent,
+} from '../../supabase/functions/_shared/guardrails.ts'
 import type { Task } from '../model'
 import { localAction, type Action } from './actions.ts'
 import { chatTool } from './chatTools.ts'
@@ -120,7 +126,11 @@ export function voiceProposal(raw: string, ctx: CallContext, now: number): CallP
     ![5, 6, 7].includes(ctx.level) ||
     ctx.listening ||
     ['danger', 'listen'].includes(ctx.intent) ||
-    raw.length > 700
+    raw.length > 700 ||
+    containsSecret(raw) ||
+    unsafeInstruction(raw) ||
+    underageDisclosure(raw) ||
+    urgent(raw)
   )
     return
   const input = spokenRequest(raw)

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Alert, AppState, TextInput, View } from 'react-native'
+import { authenticateAsync } from 'expo-local-authentication'
+import { containsSecret, unsafeInstruction } from '../../supabase/functions/_shared/guardrails'
 import { getRandomBytesAsync } from 'expo-crypto'
 import { useSession } from '../hooks/useSession'
-import { containsSyncKey } from '../services/recall'
 import keyLabels from '../data/key-labels.json'
 import { formatKey } from '../services/cloud'
 import { Action, Round, Row, Tap, Txt, styles as s, sub, purple } from '../ui'
@@ -46,6 +47,22 @@ function SavedKey() {
     )
   const reveal = async () => {
     try {
+      const auth = await authenticateAsync({
+        promptMessage: keyLabels[lang - 1] ?? keyLabels[0],
+        cancelLabel: t('Cancel'),
+        biometricsSecurityLevel: 'strong',
+        disableDeviceFallback: false,
+      })
+      if (!auth.success) {
+        if (!['user_cancel', 'system_cancel', 'app_cancel'].includes(auth.error))
+          Alert.alert(
+            cloud.copy[0],
+            lang === 2
+              ? 'फ़ोन का स्क्रीन लॉक सेट करें और दोबारा कोशिश करें।'
+              : 'Unlock with your device PIN or biometrics to show this key. Set a screen lock first if needed.',
+          )
+        return
+      }
       const code = await cloud.reveal()
       if (code && AppState.currentState === 'active') display(code)
       if (!code) {
@@ -66,6 +83,12 @@ export function CloudMemory() {
   const [key, edit] = useState('')
   const [generated, show] = useState(false)
   const [input, enter] = useState(false)
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (s) => {
+      if (s === 'background') reset()
+    })
+    return () => listener.remove()
+  }, [])
   const busy = cloud.busy || inCall || waiting
   function reset() {
     edit('')
@@ -218,7 +241,7 @@ export function CloudSearch({ filter }: { filter: (times?: number[]) => void }) 
   const label = cloud.copy[4]
   async function search() {
     if (busy || !cloud.notebook || text.trim().length < 2) return
-    if (containsSyncKey(text)) {
+    if (containsSecret(text) || unsafeInstruction(text)) {
       Alert.alert(cloud.copy[0], cloud.copy[5])
       return
     }

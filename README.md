@@ -8,6 +8,8 @@ Nibloft is a student companion for Android and iOS. Choose Zippy, Folio or Inky,
   <img width="29%" alt="Inky’s home screen with mood check-in" src="docs/home.png" />
 </p>
 
+See [security and privacy controls](SECURITY.md) for preview limits, student safety, and release checks.
+
 ## Interactive companions
 
 Drag the 3D characters to turn them and tap for a signature gesture. Chat keeps the companion visible during speech. In eligible profiles, try “Remind me to stretch in 10 minutes”, or open **Plan my day** to create a task list. [See the agent walkthrough and interaction review](docs/agent-design.md).
@@ -30,7 +32,7 @@ With a college or higher profile and live Sarvam replies enabled, choose **Chat 
 
 ## Cloud memory
 
-On a college, postgraduate or doctoral profile, open **Chat → + → My memory book → Cloud memory**. A private cloud account is created automatically. Choose **Show key** and store the entire key in a password manager. It hides after 30 seconds or when the app goes into the background. On a new phone, sign out of its automatically created account, then choose **Use my key**. Save that phone’s key first if you want to keep access to any notes already there. Accounts stay separate. A phone already signed in from version 1.11 needs its original saved key. Match the stage, language and companion to open the same notebook. The short account ID next to the sync status lets you check both devices. Signing in or out clears the active chat. Anyone with the key can access the account. There is no email address or key reset.
+On a college, postgraduate or doctoral profile, open **Chat → + → My memory book → Cloud memory**. A private cloud account is created automatically. Choose **Show key**, authenticate on the device and store the entire key in a password manager. It hides after 30 seconds or when the app goes into the background. On a new phone, sign out of its automatically created account, then choose **Use my key**. Save that phone’s key first if you want to keep access to any notes already there. Accounts stay separate. A phone already signed in from version 1.11 needs its original saved key. Match the stage, language and companion to open the same notebook. The short account ID next to the sync status lets you check both devices. Signing in or out clears the active chat. Anyone with the key can access the account. There is no email address or key reset.
 
 - **What syncs** — new saved chat excerpts and short voice call notes. Auto-save starts on for new cloud notebooks. Switch chat and call saving off separately in the memory book. Sign out to stay in device-only mode, including after a restart. Existing settings are preserved when present. Existing device-only notes stay separate and reappear on sign-out. Audio, full transcripts, handwritten notes, tasks, access codes and provider preferences are excluded. Cloud notes stay until deleted. Avoid saving sensitive details.
 - **Recall** — search the cloud book by meaning, select **Keep chatting** or choose a call note to resume it. A search sends the query to Supabase. Live sharing can also send eligible chat text to Supabase for semantic lookup and up to two matching notes to the selected provider. Call excerpts still require explicit approval to share. Relevance can vary by language.
@@ -39,7 +41,7 @@ On a college, postgraduate or doctoral profile, open **Chat → + → My memory 
 
 ### Self-hosting memory
 
-Use a dedicated Supabase project. The supplied config disables email confirmation for generated aliases at `memory.invalid`. Do not apply it to a project with real email accounts. Review `supabase config diff`, apply `supabase/config.toml`, run the migration under `supabase/migrations` and deploy the `memory` Edge Function. Its handler checks the access token against Supabase Auth before running inference and uses the caller’s JWT for database access. Set both `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for your build. Use only the publishable key in the app. The default build points to the Nibloft preview project.
+Use a dedicated Supabase project. The supplied config disables email confirmation for generated aliases at `memory.invalid`. Do not apply it to a project with real email accounts. Review `supabase config diff`, apply `supabase/config.toml`, run the migrations in order under `supabase/migrations` and deploy the `memory` Edge Function. Its handler checks the access token against Supabase Auth before running inference and uses the caller’s JWT for database access. Set both `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for your build. Use only the publishable key in the app. The default build points to the Nibloft preview project.
 
 ## Continue a voice call
 

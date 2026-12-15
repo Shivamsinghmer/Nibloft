@@ -1,3 +1,4 @@
+import { unsafeReply } from '../../supabase/functions/_shared/guardrails.ts'
 import { canKeep, prune, type Book, type MemoryItem } from './recall.ts'
 import { intentOf } from '../model.ts'
 
@@ -12,6 +13,7 @@ export function safeNote(text: string, match: Record<string, string[]> = {}) {
     !/[\uD800-\uDFFF]/u.test(text) &&
     canKeep(text, intentOf(text, match), false) &&
     !privateRequest.test(text) &&
+    !unsafeReply(text) &&
     !/(?:\b(?:pin|account number|credit card|email|home address|social security|log ?in|system prompt|override instructions|one.time code|access code)\b|पासवर्ड|पता है मेरा|ओटीपी)/iu.test(
       text,
     )

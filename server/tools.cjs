@@ -1,4 +1,5 @@
 'use strict'
+const { invalidTask, unsafeReply } = require('../supabase/functions/_shared/guardrails.ts')
 // Tools describe proposed actions. Only the phone can read its planner,
 // request permission or schedule a notification after review.
 const tool = (name, description, properties, required) => ({
@@ -51,21 +52,34 @@ const tools = [
   ),
 ]
 function proposal(message) {
+  if (!Array.isArray(message?.tool_calls)) throw Error('Invalid action list')
   const call = message?.tool_calls?.[0]
   if (!call) return null
   if (message.tool_calls.length !== 1 || call.type !== 'function') throw Error('Unsupported action')
   const { name, arguments: args } = call.function
   const data = typeof args === 'string' ? JSON.parse(args) : args
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('Invalid action')
+  const fields = name === 'show_day' ? [] : name === 'open_activity' ? ['activity'] : ['intro', 'steps']
+  if (Object.keys(data).some((key) => !fields.includes(key))) throw Error('Unexpected action field')
+  if (
+    data.intro !== undefined &&
+    (typeof data.intro !== 'string' || data.intro.length > 240 || unsafeReply(data.intro))
+  )
+    throw Error('Invalid introduction')
   if (name === 'show_day') return { action: { type: 'day' } }
   if (name === 'open_activity' && ['game', 'study', 'moods', 'memory'].includes(data.activity))
     return { action: { type: data.activity } }
   if (name !== 'propose_plan' || !Array.isArray(data.steps) || !data.steps.length || data.steps.length > 6)
     throw Error('Invalid plan')
-  const steps = data.steps.map(({ title, when = 'none' }) => {
+  const steps = data.steps.map((item) => {
+    if (!item || typeof item !== 'object' || Object.keys(item).some((k) => k !== 'title' && k !== 'when'))
+      throw Error('Invalid step')
+    const { title, when = 'none' } = item
     if (
       typeof title !== 'string' ||
       !title.trim() ||
       title.length > 110 ||
+      invalidTask(title) ||
       typeof when !== 'string' ||
       !/^(none|in [1-9]\d{0,4}|(?:daily |\d{4}-\d\d-\d\dT)(?:[01]\d|2[0-3]):[0-5]\d)$/.test(when)
     )

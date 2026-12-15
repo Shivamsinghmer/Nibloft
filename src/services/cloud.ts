@@ -196,8 +196,8 @@ export function createCloud(storage: Storage) {
       }),
     disconnect: () =>
       queue(async () => {
+        const old = await current().catch(() => session)
         await storage.write(JSON.stringify({ off: true }))
-        const old = session
         session = undefined
         if (old)
           await request(auth + 'logout?scope=local', old.access_token, {}, 'POST', 4000).catch(() => {})

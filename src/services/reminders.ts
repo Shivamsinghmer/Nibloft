@@ -5,6 +5,7 @@ export async function schedule(due: number, text: string, who: string, id: strin
     await n.setNotificationChannelAsync('reminders', {
       name: 'Nibloft',
       importance: n.AndroidImportance.HIGH,
+      lockscreenVisibility: n.AndroidNotificationVisibility.PRIVATE,
     })
   let grant = await n.getPermissionsAsync()
   if (!grant.granted && grant.canAskAgain) grant = await n.requestPermissionsAsync()
