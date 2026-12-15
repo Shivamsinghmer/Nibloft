@@ -257,6 +257,12 @@ function Footer() {
       </Reveal>
       <Reveal className="colophon" rise={14} distance={0.09}>
         <small>© 2026 Nibloft</small>
+        <small className="maker">
+          Built by{' '}
+          <a href="https://www.shivammer.me/" target="_blank" rel="noopener noreferrer">
+            Shivam Singh Mer <span data-i="ArrowUp02" />
+          </a>
+        </small>
         <button data-sound="" aria-label="Sound effects" hidden></button>
         <button data-privacy="">Privacy</button>
       </Reveal>

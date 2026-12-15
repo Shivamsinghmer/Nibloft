@@ -256,6 +256,25 @@ footer {
     margin-top: 0;
     color: #d3c8eb;
   }
+  .maker {
+    margin-right: auto;
+  }
+  .maker a {
+    color: var(--sun);
+    font-weight: 650;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .maker a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .maker .icon {
+    width: 1em;
+    height: 1em;
+    rotate: 45deg;
+  }
   small,
   .colophon button {
     font-size: 14px;
@@ -396,6 +415,13 @@ footer {
     .colophon {
       margin-top: 0;
       padding-top: 21px;
+      flex-wrap: wrap;
+    }
+    .maker {
+      order: 1;
+      flex-basis: 100%;
+      text-align: center;
+      padding-top: 8px;
     }
     .to-top {
       width: 44px;
