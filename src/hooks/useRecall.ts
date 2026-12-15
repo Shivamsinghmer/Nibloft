@@ -1,3 +1,4 @@
+import { storeCall, type CallNote } from '../services/callNotes'
 import { useState, useEffect, useRef } from 'react'
 import { Alert, AppState } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
@@ -10,7 +11,12 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
   const key = bookKey(prefs)
   const [snapshot, show] = useState({ key: '', book: emptyBook })
   const current = useRef(snapshot)
-  const [focus, select] = useState<number>()
+  const [focus, setFocus] = useState<number>()
+  const [once, permit] = useState(false)
+  function select(at?: number, allowOnce = false) {
+    setFocus(at)
+    permit(!!at && allowOnce)
+  }
   const [sharing, share] = useState(false)
   const [now, clock] = useState(Date.now)
   const ready = !!key && snapshot.key === key
@@ -50,7 +56,8 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
     apply(key, next)
     pending = pending
       .then(async () => {
-        if (!next.auto && !next.entries.length && !next.prompts) await SecureStore.deleteItemAsync(key)
+        if (!next.calls && !next.auto && !next.entries.length && !next.prompts)
+          await SecureStore.deleteItemAsync(key)
         else await SecureStore.setItemAsync(key, JSON.stringify(next))
       })
       .catch(() => {
@@ -84,6 +91,15 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
     clock(at)
     update((v) => remember(v, text, at))
   }
+  function keepCall(note: CallNote) {
+    if (!ready || current.current.key !== key) return
+    const at = Date.now()
+    const next = storeCall(current.current.book, note, at)
+    if (next === current.current.book) return
+    clock(at)
+    update(() => next)
+    return at
+  }
   function forget(at?: number) {
     select(undefined)
     share(false)
@@ -99,6 +115,8 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
     book,
     update,
     keep,
+    keepCall,
+    once: ready && once,
     forget,
     select,
     share,

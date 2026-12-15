@@ -1,3 +1,5 @@
+import { callWords } from './CallNotes'
+import { callExcerpts, findCall, openingFor } from '../services/callNotes'
 import { tools } from '../services/chatTools'
 import { voiceProposal } from '../services/callActions'
 import { agentReply } from '../services/api'
@@ -9,12 +11,12 @@ import { intentOf, conversationMotion } from '../model'
 import { useSession } from '../hooks/useSession'
 import { microphoneReady } from '../services/microphone'
 import { canCall, startCall, type CallPhase } from '../services/call'
-import { Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui'
+import { Action, Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui'
 
 const labels = {
   en: [
     'Call',
-    'Your microphone streams live to Sarvam. Sarvam may retain audio and transcripts. Requests can open a review. Only explicit planning or reminder requests may also go through Nibloft to Sarvam for a draft. No chat history is shared. Calls end after 3 minutes.',
+    'Your microphone streams live to Sarvam. Sarvam may retain audio and transcripts. Requests can open a review. Planning and reminder requests may also go through Nibloft to Sarvam. Starting fresh shares no saved notes. Calls end after 3 minutes.',
     'Connecting…',
     'Listening',
     'Speaking',
@@ -22,7 +24,7 @@ const labels = {
   ],
   hi: [
     'कॉल',
-    'आपकी आवाज़ सीधे Sarvam को भेजी जाएगी। Sarvam आवाज़ और बातचीत का टेक्स्ट रख सकता है। योजना और रिमाइंडर के अनुरोध Nibloft के ज़रिए Sarvam को भेजे जा सकते हैं। पिछली चैट नहीं भेजी जाएगी। कॉल 3 मिनट बाद बंद हो जाएगी।',
+    'आपकी आवाज़ सीधे Sarvam को भेजी जाएगी। Sarvam आवाज़ और बातचीत का टेक्स्ट रख सकता है। योजना और रिमाइंडर के अनुरोध Nibloft के ज़रिए Sarvam को भेजे जा सकते हैं। बाकी चैट नहीं भेजी जाएगी। कॉल 3 मिनट बाद बंद हो जाएगी।',
     'जुड़ रहे हैं…',
     'सुन रहा है',
     'बोल रहा है',
@@ -30,7 +32,7 @@ const labels = {
   ],
   mix: [
     'Call',
-    'Aapki voice live Sarvam ko jayegi. Sarvam audio aur transcript rakh sakta hai. Plan aur reminder requests Nibloft se Sarvam ko ja sakti hain. Purani chat share nahi hogi. Call 3 minute mein band ho jayegi.',
+    'Aapki voice live Sarvam ko jayegi. Sarvam audio aur transcript rakh sakta hai. Plan aur reminder requests Nibloft se Sarvam ko ja sakti hain. Baaki chat share nahi hogi. Call 3 minute mein band ho jayegi.',
     'Connect ho raha hai…',
     'Sun raha hai',
     'Bol raha hai',
@@ -41,54 +43,116 @@ function copy(code: string) {
   return labels[code === 'hi-IN' ? 'hi' : code === 'hinglish' ? 'mix' : 'en']
 }
 export function VoiceCall({ disabled }: { disabled: boolean }) {
-  const { name, language, stop, t, live, open, setCalling } = useSession()
+  const { name, language, live, open } = useSession()
+  const [call] = copy(language[0])
+  if (!canCall) return null
+  return (
+    <Tap
+      disabled={disabled}
+      label={call + ' · ' + name}
+      onPress={() => open(live ? 'callStart' : 'live')}
+      style={{
+        backgroundColor: '#ECE6FF',
+        borderRadius: 22,
+        height: 44,
+        justifyContent: 'center',
+        paddingHorizontal: 15,
+        marginEnd: 6,
+      }}
+    >
+      <Txt size={15} color={purple} font="Bold">
+        {call}
+      </Txt>
+    </Tap>
+  )
+}
+
+export function CallSetup() {
+  const {
+    language,
+    live,
+    stop,
+    t,
+    beginCall,
+    recall,
+    lang,
+    waiting,
+    work,
+    busy,
+    level,
+    provider,
+    listening,
+    open,
+  } = useSession()
   const [call, info] = copy(language[0])
-  const mounted = useRef(false)
+  const words = callWords(lang)
+  const mounted = useRef(true)
   const requesting = useRef(false)
+  const [starting, start] = useState(false)
   useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
     }
   }, [])
-  async function begin() {
-    if (requesting.current || !mounted.current || AppState.currentState !== 'active') return
+  const note = !listening
+    ? findCall(recall.book, Date.now(), recall.focus?.call ? recall.focus.at : undefined)
+    : undefined
+  const intro = note ? openingFor(note, lang) : undefined
+  const disabled = starting || waiting || !!work || busy
+  async function begin(at?: number) {
+    if (disabled || requesting.current || !mounted.current || AppState.currentState !== 'active') return
     Keyboard.dismiss()
     stop()
     requesting.current = true
+    start(true)
     const ready = await microphoneReady().catch(() => false)
     requesting.current = false
-    if (!mounted.current || AppState.currentState !== 'active') return
+    if (!mounted.current) return
+    start(false)
+    if (AppState.currentState !== 'active') return
     if (!ready) return Alert.alert(t('Microphone access was declined. You can still type in Chat.'))
-    setCalling(true)
+    beginCall(at)
   }
-  if (!canCall) return null
+  if (!canCall || !live || level < 5 || provider !== 'Sarvam') return null
   return (
     <>
-      <Tap
+      <Txt color={sub} size={14}>
+        {info}
+      </Txt>
+      {recall.ready && !listening && (
+        <Tap
+          style={{ padding: 10, borderRadius: 14, backgroundColor: '#EEE9FF' }}
+          onPress={() => open('memory')}
+        >
+          <Icon n="bookmark" size={16} color={purple} />
+          <Txt size={14} color={purple} style={{ flex: 1, marginHorizontal: 9 }}>
+            {recall.book.calls ? words.save : words.review}
+          </Txt>
+          <Icon n="sliders" color={purple} size={17} />
+        </Tap>
+      )}
+      {intro && note && (
+        <>
+          <View style={{ padding: 16, gap: 8, borderRadius: 20, backgroundColor: 'white' }}>
+            <Txt font="Bold" color={purple} size={14}>
+              {words.last}
+            </Txt>
+            <Txt>{intro}</Txt>
+            <Txt color={sub} size={13}>
+              {words.say}
+            </Txt>
+          </View>
+          <Action icon="voice" disabled={disabled} text={words.resume} onPress={() => void begin(note.at)} />
+        </>
+      )}
+      <Action
+        icon="mic"
+        soft={!!intro}
         disabled={disabled}
-        label={call + ' · ' + name}
-        onPress={() =>
-          !live
-            ? open('live')
-            : Alert.alert(name + ' · Sarvam', info, [
-                { text: t('Cancel'), style: 'cancel' },
-                { text: call, onPress: begin },
-              ])
-        }
-        style={{
-          backgroundColor: '#ECE6FF',
-          borderRadius: 22,
-          height: 44,
-          justifyContent: 'center',
-          paddingHorizontal: 15,
-          marginEnd: 6,
-        }}
-      >
-        <Txt size={15} color={purple} font="Bold">
-          {call}
-        </Txt>
-      </Tap>
+        text={intro ? words.fresh : call}
+        onPress={() => void begin()}
+      />
     </>
   )
 }
@@ -145,6 +209,9 @@ export function CallRoom() {
   const [expression, express] = useState(1)
   const [seconds, setSeconds] = useState(0)
   const [preparing, prepare] = useState(false)
+  const [pending, thinking] = useState(false)
+  const [failedReply, replyError] = useState(false)
+  const resumed = session.resumeAt ? findCall(session.recall.book, Date.now(), session.resumeAt) : undefined
   const initialAction = useRef(messages.at(-1)?.action)
   const latest = useRef(session)
   const pause = useRef(false)
@@ -179,6 +246,12 @@ export function CallRoom() {
       pause.current = true
       latest.current.offerCallAction(action)
     }
+    function context() {
+      const { resumeAt, recall, listening } = latest.current
+      if (!resumeAt || listening || !alive) return []
+      const item = findCall(recall.book, Date.now(), resumeAt)
+      return item ? callExcerpts(item) : []
+    }
     async function plan(text: string) {
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 22000)
@@ -195,6 +268,7 @@ export function CallRoom() {
           controller.signal,
           localTime(new Date()),
           true,
+          context(),
         )
         if (!alive || controller.signal.aborted) return
         const action = parseAction(result.action, Date.now())
@@ -237,15 +311,37 @@ export function CallRoom() {
           },
           Date.now(),
         )
+        const question =
+          action?.type === 'memory' && current.resumeAt && /^(?:what|do you|can you)\b/i.test(text)
+        current.notebook.current?.hear(text, !!action, current.listening, Date.now())
+        if (question) return false
         if (!action) return false
         if (action.type === 'draftPlan') void plan(action.text)
         else offer(action)
         return true
       },
       () => pause.current || !!job.current,
+      {
+        context,
+        pending: (value) => {
+          if (alive) {
+            thinking(value)
+            if (value) replyError(false)
+          }
+        },
+        failed: () => {
+          if (alive) replyError(true)
+        },
+        onReply: (text) => {
+          if (alive) latest.current.notebook.current?.reply(text)
+        },
+      },
     )
     const watcher = AppState.addEventListener('change', (value) => {
-      if (value === 'background') end()
+      if (value === 'background') {
+        if (!latest.current.recall.book.calls) latest.current.notebook.current?.discard()
+        end()
+      }
     })
     return () => {
       alive = false
@@ -272,12 +368,29 @@ export function CallRoom() {
       <Txt size={15} color={sub}>
         Sarvam · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
       </Txt>
+      {resumed && (
+        <Tap
+          style={{
+            paddingHorizontal: 14,
+            paddingVertical: 9,
+            borderRadius: 15,
+            backgroundColor: '#EAE4FF',
+            maxWidth: 370,
+          }}
+          onPress={() => open('memory')}
+        >
+          <Icon n="bookmark" size={17} color={purple} />
+          <Txt style={{ flexShrink: 1, marginStart: 8 }} numberOfLines={2} color={purple} size={13}>
+            {callWords(session.lang).last} · {resumed.text}
+          </Txt>
+        </Tap>
+      )}
       <ImageBackground
         imageStyle={{ width: '100%', height: '100%' }}
         source={rooms[who]}
         style={{
           width: '100%',
-          height: '40%',
+          height: resumed ? '34%' : '40%',
           maxWidth: 400,
           alignItems: 'center',
           justifyContent: 'center',
@@ -288,7 +401,7 @@ export function CallRoom() {
         <Mascot
           model
           who={who}
-          size={245}
+          size={resumed ? 204 : 245}
           motion={phase === 'speaking' || expression === 3 || expression === 6 ? expression : 2}
           beat={phase === 'speaking' ? 1 : 0}
         />
@@ -305,13 +418,17 @@ export function CallRoom() {
         </View>
       </ImageBackground>
       <Txt font="Bold" color={purple} accessibilityLiveRegion="polite">
-        {preparing
-          ? t('Plan my day') + '…'
-          : phase === 'connecting'
-            ? connecting
-            : phase === 'speaking'
-              ? speaking
-              : listening}
+        {pending
+          ? t('Let’s think it through together.')
+          : failedReply
+            ? t('Couldn’t connect. Try again.')
+            : preparing
+              ? t('Plan my day') + '…'
+              : phase === 'connecting'
+                ? connecting
+                : phase === 'speaking'
+                  ? speaking
+                  : listening}
       </Txt>
       {last && (
         <Tap

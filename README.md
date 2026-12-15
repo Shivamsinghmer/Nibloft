@@ -26,7 +26,15 @@ With a college or higher profile and live Sarvam replies enabled, choose **Chat 
 
 - Check titles, times and permissions on screen. Tap to approve, edit or cancel. A spoken yes cannot approve a request. Closing the popup leaves the proposal available in the current chat. Use **End call** on the popup to disconnect while you review.
 - While a sheet is open, the audio session stays active and sends silence in place of microphone samples. Closing the sheet resumes live audio. The three-minute limit still applies. Backgrounding the app, switching profile or leaving live mode ends the call.
-- Sarvam receives live audio and may retain it and the transcript. The phone checks caller text for commands. For complex planning and reminder requests it can send just that request through the Nibloft backend to Sarvam for proposed steps. This request has no conversation history or stored memories. The app keeps action cards in the current chat and drops ordinary call transcripts. Only approved changes are saved.
+- Sarvam receives live audio and may retain it and the transcript. The phone checks caller text for commands. For planning and reminder requests it can send the request through the Nibloft backend to Sarvam for proposed steps. Resumed calls can include the selected note. Action cards stay in the current chat. Only approved changes are saved.
+
+## Continue a voice call
+
+After an eligible live call, review one short exchange. Edit the note, remove the companion’s reply, save it or skip it. Nibloft stores no audio or full call transcript. A call with only tool commands, private turns or short acknowledgements may leave no note. In **Chat → + → My memory book**, you can separately opt into automatic call notes or delete them. This setting starts off.
+
+- **Chat** shows a recent call card when a new conversation opens. Select a note, then tap **Share with Sarvam for my next reply** before sending a follow-up. This choice covers the selected note for one request. Later replies can still use the current conversation history. Clear the chat to reset that history.
+- **Call** previews the latest call note, or the older call you selected in the memory book. Choose **Start fresh** to leave saved context out or **Resume call** to use the displayed exchange. During a resumed call, Sarvam still receives live audio. The app sends the selected context, current turn and up to five preceding exchanges in this call through Nibloft to Sarvam chat and synthesizes spoken replies in the mascot voice. This can add latency. The same action popups stay available.
+- Saved call notes share the existing eight-entry, 30-day secure memory book and byte budget. Short exchanges can contain up to 180 characters per speaker. This feature cannot recover calls made before saving was available.
 
 ## Morning briefings and day planning
 
@@ -42,13 +50,13 @@ In **Settings → Morning briefing**, choose a local time from 4 am to 11:45 am,
 
 ## Remember a conversation
 
-On a college, postgraduate or doctoral profile, open **Chat → + → My memory book**. The three options are independent and start off.
+On a college, postgraduate or doctoral profile, open **Chat → + → My memory book**. Optional saving, suggestions and sharing start off.
 
 - **Automatic saving** keeps short personal statements such as “I have a job interview tomorrow”. You can also tap the bookmark beside an eligible message and confirm **Save**. Ask “What do you remember about my interview?” to see matching words on your device.
 - **Home follow-ups** bring back a recent topic with a question or practice suggestion. Tap the card to continue, prepare a plan or review a reminder for 9 am tomorrow. Close it to skip the rest of the day. A reminder needs your approval before it can send a notification.
 - **Live sharing** appears during a live text chat. If you enable it, a reply can use up to two matching excerpts. It switches off when you clear chat, change profiles, disconnect or restart. Choosing a memory for a plan copies it into an editable message that you can send yourself.
 
-Each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full chat transcripts and ordinary voice turns are excluded from saved memory. Approving an explicit spoken memory request can save that excerpt. A reviewed microphone message counts as text when you send it.
+Each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full transcripts are excluded from saved memory. An approved call note or an explicit memory request can save an excerpt. A reviewed microphone message counts as text when you send it.
 
 **Clear conversation** removes the current chat. To forget saved excerpts, delete one or all in **My memory book**. Deletion also clears the current chat and live sharing. Saved plans and the separate handwritten note are managed independently. Anyone using the same phone and profile can see the collection.
 

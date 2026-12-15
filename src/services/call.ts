@@ -3,7 +3,7 @@ import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
-import { agentSession, type Identity } from './api'
+import { agentSession, ask, synthesize, type Identity } from './api'
 
 // Use the Android PCM and echo cancellation modules from sarvam-conv-ai-sdk.
 // Keeping the transport separate avoids passing an API key to the mobile SDK.
@@ -20,10 +20,71 @@ export function startCall(
   ended: (failed: boolean) => void,
   onTurn: (text: string) => boolean,
   reviewing: () => boolean,
+  memory?: {
+    context: () => string[]
+    pending: (value: boolean) => void
+    failed: () => void
+    onReply: (text: string) => void
+  },
 ) {
   const nextTranscript = callerTurns()
   let suppressReply = false
   const controller = new AbortController()
+  let response: AbortController | undefined
+  let history: string[] = []
+  function cancelResponse() {
+    if (response) {
+      response.abort()
+      response = undefined
+      memory?.pending(false)
+    }
+  }
+  // The live agent's greeting is not reliable conversation history. For
+  // resumed calls, supply the approved note explicitly on each text turn,
+  // keeping Sarvam's audio capture, interruption events and native playback.
+  async function respond(text: string, excerpts: string[]) {
+    const turn = new AbortController()
+    response = turn
+    memory?.pending(true)
+    const timer = setTimeout(() => turn.abort(), 24000)
+    const valid = () => response === turn && !signal.aborted && !reviewing() && !!memory?.context().length
+    try {
+      const reply = await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts)
+      if (!valid()) return
+      const { pcm, rate } = await synthesize(identity, reply, 'Sarvam', turn.signal)
+      if (!valid()) return
+      if (rate !== 24000 || pcm.byteLength % 2 || pcm.byteLength < 6 || pcm.byteLength > 7990000)
+        throw Error('audio')
+      const raw = new Int16Array(pcm)
+      const samples = new Int16Array(Math.floor((raw.length * 2) / 3) + 1600)
+      for (let i = 0; i < samples.length - 1600; i++) {
+        const j = Math.floor(i * 1.5)
+        samples[i] = i % 2 ? (raw[j] + raw[j + 1]) / 2 : raw[j]
+      }
+      timeline.append(voice(samples))
+      // Keep 4–24 buffers within the native queue's limits.
+      const size = Math.max(
+        1,
+        Math.ceil(samples.length / Math.min(24, Math.max(4, Math.ceil(samples.length / 3200)))),
+      )
+      const bytes = new Uint8Array(samples.buffer)
+      for (let i = 0; i < bytes.length; i += size * 2) {
+        if (!valid()) return
+        await output.playAudioChunk(fromByteArray(bytes.subarray(i, i + size * 2)))
+      }
+      if (!valid()) return
+      history = [...history, text, reply].slice(-10)
+      memory?.onReply(reply)
+    } catch {
+      if (valid()) memory?.failed()
+    } finally {
+      clearTimeout(timer)
+      if (response === turn) {
+        response = undefined
+        memory?.pending(false)
+      }
+    }
+  }
   const { signal } = controller
   let socket: WebSocket | undefined
   let subscription: { remove: () => void } | undefined
@@ -41,7 +102,8 @@ export function startCall(
     if (paused !== wasReviewing) {
       wasReviewing = paused
       if (paused) {
-        if (ready && !suppressReply) interrupt()
+        cancelResponse()
+        if (ready) interrupt()
       } else {
         // A local read-aloud preview may have temporarily owned the face.
         releaseFace()
@@ -98,6 +160,8 @@ export function startCall(
   function finish(failed = false) {
     if (signal.aborted) return
     controller.abort()
+    cancelResponse()
+    history = []
     clearTimeout(timeout)
     clearTimeout(limit)
     clearInterval(clock)
@@ -138,7 +202,9 @@ export function startCall(
     ws.onclose = () => finish(true)
     ws.onopen = () => {
       if (signal.aborted) return ws.close()
-      send('action.interaction_start', { initial_language_name: info.language })
+      send('action.interaction_start', {
+        initial_language_name: info.language,
+      })
       subscription = new NativeEventEmitter(input).addListener('onAudioData', ({ audioData }) => {
         if (signal.aborted) return
         // Preserve the call clock with zero PCM while a private sheet is open.
@@ -162,17 +228,33 @@ export function startCall(
             send('system.pong', { event_id: msg.event_id })
             break
           case 'server.event.transcription': {
+            if (
+              msg.role === 'bot' &&
+              !suppressReply &&
+              !reviewing() &&
+              msg.is_final !== false &&
+              msg.partial !== true &&
+              msg.final !== false &&
+              typeof msg.content === 'string'
+            )
+              memory?.onReply(msg.content)
             const text = nextTranscript(msg, Date.now())
             if (text && !reviewing()) {
               // A handled tool replaces the remote conversational response for this turn.
-              suppressReply = onTurn(text)
+              cancelResponse()
+              const handled = onTurn(text)
+              const excerpts = handled ? [] : (memory?.context() ?? [])
+              if (!handled && !excerpts.length) history = []
+              suppressReply = handled || !!excerpts.length
               if (suppressReply) interrupt()
+              if (excerpts.length) void respond(text, excerpts)
             }
             break
           }
           case 'server.event.user_speech_start':
           case 'server.event.user_interrupt':
             if (!reviewing()) {
+              cancelResponse()
               suppressReply = false
               onTurn('')
             }

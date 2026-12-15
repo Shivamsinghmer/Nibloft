@@ -1,3 +1,4 @@
+import { RecentCall } from '../components/CallNotes'
 import { Bookmark, RecallChip, FollowUp } from '../components/Recollections'
 import { AgentCard } from '../components/AgentCard'
 import { VoiceMeter } from '../components/VoiceMeter'
@@ -195,6 +196,7 @@ export function Chat() {
             {m.action && <AgentCard action={m.action} />}
           </React.Fragment>
         ))}
+        {!messages.length && !waiting && !listening && !planning && <RecentCall />}
         {!waiting && !listening && <FollowUp />}
         {waiting && (
           <View style={[s.between, { backgroundColor: '#EDE7FF', borderRadius: 20, padding: 12 }]}>

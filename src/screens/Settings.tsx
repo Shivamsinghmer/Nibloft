@@ -1,3 +1,5 @@
+import { ReviewCallNote } from '../components/CallNotes'
+import { CallSetup } from '../components/VoiceCall'
 import React from 'react'
 import { ChatTools, PermissionRequest, ComposeReminder } from '../components/ChatTools'
 import { Review } from '../components/AgentCard'
@@ -17,6 +19,7 @@ import { useSession } from '../hooks/useSession'
 export function Settings() {
   const {
     prefs,
+    draftNote,
     inCall,
     request,
     notes,
@@ -49,6 +52,10 @@ export function Settings() {
 
   const { height } = useWindowDimensions()
   switch (panel) {
+    case 'callStart':
+      return <CallSetup />
+    case 'callNote':
+      return draftNote && recall.ready ? <ReviewCallNote item={draftNote} /> : null
     case 'tools':
       return <ChatTools />
     case 'review':

@@ -1,7 +1,13 @@
 import type { Preferences } from '../model'
 
-export type MemoryItem = { text: string; at: number }
-export type Book = { auto: boolean; prompts: boolean; entries: MemoryItem[]; dismissed?: number }
+export type MemoryItem = { text: string; at: number; call?: true; reply?: string }
+export type Book = {
+  calls?: true
+  auto: boolean
+  prompts: boolean
+  entries: MemoryItem[]
+  dismissed?: number
+}
 export const emptyBook: Book = { auto: false, prompts: false, entries: [] }
 const day = 86400000
 export function bookKey({ level, lang, who, ready }: Preferences) {
@@ -65,13 +71,30 @@ export function readBook(raw: string | null, now: number): Book {
   if (!Array.isArray(parsed?.entries)) throw Error('memory')
   return prune(
     {
+      ...(parsed.calls === true ? { calls: true as const } : {}),
       auto: parsed.auto === true,
       prompts: parsed.prompts === true,
       dismissed: Number.isFinite(parsed.dismissed) ? parsed.dismissed : undefined,
-      entries: parsed.entries.filter(
-        (e: MemoryItem) =>
-          Number.isSafeInteger(e?.at) && typeof e.text === 'string' && e.text.length <= 180 && e.text.trim(),
-      ),
+      entries: parsed.entries
+        .filter(
+          (e: MemoryItem) =>
+            Number.isSafeInteger(e?.at) &&
+            typeof e.text === 'string' &&
+            e.text.length <= 180 &&
+            e.text.trim(),
+        )
+        .map((e: MemoryItem) => ({
+          text: e.text,
+          at: e.at,
+          ...(e.call === true
+            ? {
+                call: true as const,
+                ...(typeof e.reply === 'string' && e.reply.trim() && e.reply.length <= 180
+                  ? { reply: e.reply }
+                  : {}),
+              }
+            : {}),
+        })),
     },
     now,
   )
@@ -79,7 +102,7 @@ export function readBook(raw: string | null, now: number): Book {
 export function remember(book: Book, text: string, now: number) {
   const key = topic(text)
   const rest = book.entries.filter(
-    (e) => normalized(text) !== normalized(e.text) && (!key || topic(e.text) !== key),
+    (e) => e.call || (normalized(text) !== normalized(e.text) && (!key || topic(e.text) !== key)),
   )
   return prune({ ...book, entries: [{ text: text.trim(), at: now }, ...rest] }, now)
 }

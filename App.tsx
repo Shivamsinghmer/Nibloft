@@ -1,3 +1,4 @@
+import { callWords } from './src/components/CallNotes'
 import { CallRoom, CallPrivacy } from './src/components/VoiceCall'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
@@ -69,11 +70,15 @@ function Mobile() {
           <Sheet
             visible={!!panel}
             title={
-              panel === 'brief'
-                ? t('Your day')
-                : panel === 'routine'
-                  ? session.briefing.labels[0]
-                  : t(titles[panel] || '')
+              panel === 'callStart'
+                ? session.name + ' · ' + callWords(session.lang).call
+                : panel === 'callNote'
+                  ? callWords(session.lang).title
+                  : panel === 'brief'
+                    ? t('Your day')
+                    : panel === 'routine'
+                      ? session.briefing.labels[0]
+                      : t(titles[panel] || '')
             }
             onClose={() => {
               if (!session.busy && !session.briefing.saving) open('')

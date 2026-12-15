@@ -1,3 +1,4 @@
+import { CallContinuation, callWords } from './CallNotes'
 import React from 'react'
 import { Alert, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
@@ -6,7 +7,8 @@ import copy from '../data/memory-copy.json'
 import { nextStep, type MemoryItem } from '../services/recall'
 
 export function RecallSettings() {
-  const { recall, live, language, t, provider, who, locale, clearChat, waiting, resumeMemory } = useSession()
+  const { recall, live, language, t, provider, who, locale, clearChat, waiting, resumeMemory, lang, name } =
+    useSession()
   const { book, ready, sharing, share, forget, update } = recall
   const [automatic, home, send] = (copy as Record<string, string[]>)[language[0].split('-')[0]] ?? copy.en
   function remove(item?: MemoryItem) {
@@ -42,6 +44,23 @@ export function RecallSettings() {
         chosen={book.auto}
         onPress={() => update((v) => ({ ...v, auto: !v.auto }))}
       />
+      {provider === 'Sarvam' && ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
+        <Row
+          icon="voice"
+          tone={who}
+          title={callWords(lang).save}
+          end={state(!!book.calls)}
+          chosen={!!book.calls}
+          onPress={() => {
+            if (book.calls) update((v) => ({ ...v, calls: undefined }))
+            else
+              Alert.alert(callWords(lang).title, callWords(lang).help, [
+                { text: t('Cancel') },
+                { text: t('On'), onPress: () => update((v) => ({ ...v, calls: true })) },
+              ])
+          }}
+        />
+      )}
       <Row
         icon="sun"
         tone={who}
@@ -94,6 +113,7 @@ export function RecallSettings() {
             <View key={item.at} style={[s.card, { gap: 7, padding: 14 }]}>
               <View style={s.between}>
                 <Txt size={13} color={sub}>
+                  {item.call ? callWords(lang).title + ' · ' : ''}
                   {new Date(item.at).toLocaleDateString(locale, {
                     day: 'numeric',
                     month: 'short',
@@ -103,6 +123,11 @@ export function RecallSettings() {
                 <Round icon="delete" size={34} label={t('Delete')} onPress={() => remove(item)} />
               </View>
               <Txt selectable>{item.text}</Txt>
+              {!!item.reply && (
+                <Txt selectable color={sub} size={14}>
+                  {name} · {item.reply}
+                </Txt>
+              )}
               <Tap
                 style={[s.chip, { alignSelf: 'flex-start' }]}
                 disabled={waiting}
@@ -189,12 +214,12 @@ export function FollowUp() {
     <View style={{ gap: 9, borderRadius: 19, padding: 15, backgroundColor: tints[who] }}>
       <View style={s.between}>
         <Txt font="Bold" color={inks[who]} style={{ flex: 1 }}>
-          {t('A quick check-in')}
+          {item.call ? callWords(lang).title : t('A quick check-in')}
         </Txt>
         <Round label={t('Cancel')} icon="close" size={34} onPress={() => recall.select(undefined)} />
       </View>
       <Txt>“{item.text}”</Txt>
-      <Txt size={15}>{nextStep(item, who, lang, t)}</Txt>
+      {item.call ? <CallContinuation item={item} /> : <Txt size={15}>{nextStep(item, who, lang, t)}</Txt>}
       <View style={s.chips}>
         <Tap
           style={s.chip}
@@ -218,7 +243,7 @@ export function FollowUp() {
           </Txt>
         </Tap>
       </View>
-      {live && (
+      {live && !item.call && (
         <Tap style={{ alignSelf: 'flex-start', paddingVertical: 5 }} onPress={() => open('memory')}>
           <Icon n="cloud" size={16} color={purple} />
           <Txt color={purple} size={14}>

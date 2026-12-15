@@ -1,3 +1,5 @@
+import { callNotebook, findCall, openingFor, type CallNote } from '../services/callNotes'
+import { bookKey } from '../services/recall'
 import { permitted } from '../services/chatTools'
 import type { Action } from '../services/actions'
 import { useBriefing } from './useBriefing'
@@ -50,6 +52,48 @@ export function useSessionState() {
   useEffect(() => {
     if (!inCall && calling) setCalling(false)
   }, [inCall, calling])
+  const notebook = useRef<ReturnType<typeof callNotebook> | null>(null)
+  const [resumeAt, setResumeAt] = useState<number>()
+  const [draftNote, stageNote] = useState<CallNote>()
+  const scope = bookKey(prefs)
+  const noteScope = useRef('')
+  function beginCall(at?: number) {
+    if (!scope || !chat.live || screen !== 'chat' || inCall) return
+    const saved = at ? findCall(recall.book, Date.now(), at) : undefined
+    const intro = saved ? openingFor(saved, lang) : undefined
+    if (at && !intro) return
+    setResumeAt(at)
+    recall.select(undefined)
+    noteScope.current = scope
+    notebook.current = recall.ready && !chat.listening ? callNotebook(language.match) : null
+    stageNote(undefined)
+    open('')
+    setCalling(true)
+  }
+  useEffect(() => {
+    if (inCall) return
+    setResumeAt(undefined)
+    const note = notebook.current?.finish()
+    notebook.current = null
+    if (!scope || scope !== noteScope.current || !recall.ready || !chat.live) {
+      stageNote(undefined)
+      return
+    }
+    if (!note) return
+    if (recall.book.calls) {
+      const at = recall.keepCall(note)
+      if (at) recall.select(at)
+    } else stageNote(note)
+  }, [inCall, scope, chat.live, recall.ready])
+  useEffect(() => {
+    if (draftNote && !inCall && !panel && screen === 'chat' && scope === noteScope.current && chat.live)
+      open('callNote')
+  }, [draftNote, inCall, panel, screen, scope, chat.live])
+  function resetConversation() {
+    notebook.current?.discard()
+    stageNote(undefined)
+    clearChat()
+  }
   const workspace = useAgentWork(
     prefs,
     chat.live,
@@ -104,6 +148,7 @@ export function useSessionState() {
       update({ sound: !prefs.sound })
       return
     }
+    if (panel === 'callNote' && id !== 'callNote') stageNote(undefined)
     setRequest(action)
     if (id === 'brief' || id === 'routine') briefing.refresh()
     if (!id && (inCall || panel === 'brief' || panel === 'routine')) stop()
@@ -241,12 +286,17 @@ export function useSessionState() {
     ...language,
     ...playback,
     ...chat,
+    clearChat: resetConversation,
+    beginCall,
+    notebook,
+    resumeAt,
+    draftNote,
     ...planner,
     ...workspace,
     recall,
     briefing,
-    resumeMemory: (at: number) => {
-      recall.select(at)
+    resumeMemory: (at: number, shareOnce = false) => {
+      recall.select(at, shareOnce)
       recall.dismiss()
       chat.listen(false)
       chat.planMode(false)

@@ -1,3 +1,4 @@
+import { callExcerpts, findCall } from '../services/callNotes'
 import { chatTool, tools, type Tool } from '../services/chatTools'
 import briefCopy from '../data/brief-copy.json'
 import { useEffect, useRef, useState } from 'react'
@@ -151,7 +152,20 @@ export function useChat(
       text !== example(1)
     const memories = available ? prune(recall.book, Date.now()).entries : []
     const selected = available && !local && !explicit ? matchMemories(memories, text, recall.focus?.at) : []
-    const attached = recall.sharing ? selected.map((v) => v.text) : []
+    const focus = selected.find((item) => item.call && item.at === recall.focus?.at)
+    const attached =
+      focus && recall.once
+        ? callExcerpts(focus)
+        : recall.sharing
+          ? selected.filter((item) => !item.call).map((v) => v.text)
+          : []
+    const lastCall =
+      available &&
+      /^(?:(?:what|where|do you|can you|let.s|continue|resume).{0,65}(?:last|previous|our|the) (?:voice )?call(?: about)?|(?:continue|resume) (?:our |the )?(?:voice )?call|पिछली कॉल.*|last call.*)[?.!।]*$/iu.test(
+        text,
+      )
+        ? findCall(recall.book, Date.now())
+        : undefined
     const localRecall =
       selected.length &&
       !live &&
@@ -160,6 +174,12 @@ export function useChat(
       !['angry', 'sad', 'worry', 'tired', 'lonely'].includes(intent)
     if (local) {
       answer = { mine: false, text: actionLabel(local), action: local }
+    } else if (lastCall && !wantsPlan) {
+      answer = {
+        mine: false,
+        text: [lastCall.text, lastCall.reply].filter(Boolean).join('\n'),
+        recalled: true,
+      }
     } else if (
       available &&
       explicit &&
@@ -250,6 +270,7 @@ export function useChat(
     if (
       available &&
       !requested &&
+      !lastCall &&
       !wantsPlan &&
       !answer.action &&
       canKeep(snippet, intent, quiet) &&
@@ -258,7 +279,7 @@ export function useChat(
       mine.keepsake = snippet
       if (recall.book.auto && (!!explicit || isPersonal(text))) recall.keep(snippet)
     }
-    if (available) recall.select(undefined)
+    if (available) recall.select(lastCall?.at)
     if (fromDraft) planMode(false)
     answer.motion = answer.action ? 5 : expression
     setMessages((current) => [...current.filter((m) => m !== mine), mine, answer])

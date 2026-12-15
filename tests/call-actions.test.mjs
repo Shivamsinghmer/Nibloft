@@ -261,4 +261,59 @@ test('a single voice session stays connected for review, mutes private audio and
   assert.equal(closed, 1)
   assert.equal(ended, 1)
   assert.equal(capture, null)
+  // A resumed call uses the selected exchange for speech and aborts stale
+  // responses when the caller interrupts. Fresh calls above used neither API.
+  globalThis.fetch.mock.restore()
+  reviewing = false
+  const requests = [],
+    replies = []
+  let delayed
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url.endsWith('/agent-session'))
+      return Response.json({ url: 'wss://apps.sarvam.ai/test', language: 'English' })
+    if (url.endsWith('/chat')) {
+      const body = JSON.parse(init.body)
+      requests.push(body)
+      if (body.text === 'pause here')
+        await new Promise((resolve) => {
+          delayed = resolve
+        })
+      return Response.json({ reply: 'Mango plays ball.' })
+    }
+    return new Response(new Uint8Array(12000), {
+      headers: { 'Content-Type': 'audio/pcm', 'x-audio-rate': '24000' },
+    })
+  })
+  const resumed = startCall(
+    { who: 1, level: 5, language: 'en-IN' },
+    () => {},
+    () => {},
+    () => false,
+    () => reviewing,
+    {
+      context: () => ['My dog is Mango'],
+      pending: () => {},
+      failed: () => assert.fail('speech'),
+      onReply: (s) => replies.push(s),
+    },
+  )
+  t.after(resumed)
+  const tick = () => new Promise((r) => setImmediate(r))
+  await tick()
+  ws.event('server.action.interaction_connected')
+  say('What was his name?')
+  await tick()
+  assert.deepEqual(requests[0].memories, ['My dog is Mango'])
+  assert.deepEqual(requests[0].history, [])
+  assert.deepEqual(replies, ['Mango plays ball.'])
+  assert.ok(played.length > 1)
+  const playedCount = played.length
+  say('pause here')
+  await tick()
+  ws.event('server.event.user_interrupt')
+  delayed()
+  await tick()
+  assert.equal(played.length, playedCount)
+  assert.deepEqual(requests[1].history, ['What was his name?', 'Mango plays ball.'])
+  resumed()
 })

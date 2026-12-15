@@ -102,11 +102,18 @@ export async function ask(
   listen: boolean,
   provider: Provider,
   signal: AbortSignal,
+  memories: string[] = [],
 ) {
   const res = await post(
     '/chat',
     identity,
-    { text, provider, history: history.slice(-10), mode: listen ? 'listen' : 'auto' },
+    {
+      text,
+      provider,
+      history: history.slice(-10),
+      mode: listen ? 'listen' : 'auto',
+      ...(!listen && memories.length ? { memories: memories.slice(0, 2) } : {}),
+    },
     signal,
   )
   const data = await res.json()
