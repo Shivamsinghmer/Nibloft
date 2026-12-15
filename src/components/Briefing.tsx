@@ -23,14 +23,27 @@ export function BriefRow({ settings = false }: { settings?: boolean }) {
   )
 }
 
-export function RoutineSettings() {
+export function RoutineSettings({
+  initialMinute,
+  checkIn,
+  onApplied,
+}: {
+  initialMinute?: number
+  checkIn?: boolean
+  onApplied?: () => void
+}) {
   const { briefing: b, prefs, t, locale, open, name, lang } = useSession()
   const [, daily, check, , , test] = b.labels
-  const [minute, choose] = useState(b.start)
-  const [afternoon, setAfternoon] = useState(!!prefs.routine?.afternoon)
+  const [minute, choose] = useState(initialMinute ?? b.start)
+  const [afternoon, setAfternoon] = useState(checkIn ?? !!prefs.routine?.afternoon)
   const changed = minute !== prefs.routine?.minute || afternoon !== prefs.routine?.afternoon
   async function save(enabled: boolean) {
-    if ((await b.configure(enabled ? { minute, afternoon } : undefined)) && !enabled) open('brief')
+    if (await b.configure(enabled ? { minute, afternoon } : undefined)) {
+      if (onApplied) {
+        onApplied()
+        open('')
+      } else if (!enabled) open('brief')
+    }
   }
   return (
     <>
@@ -42,11 +55,11 @@ export function RoutineSettings() {
           <Icon n="sunrise" size={26} color="#995704" />
         </View>
         <View style={s.between}>
-          <Round icon="back" label="−15" onPress={() => choose(minute <= 240 ? 705 : minute - 15)} />
+          <Round icon="back" label="−15" onPress={() => choose(minute < 255 ? 705 : minute - 15)} />
           <Txt font="Round" size={32} color="#55310D">
             {time(atMinute(b.now, minute), locale)}
           </Txt>
-          <Round icon="next" label="+15" onPress={() => choose(minute >= 705 ? 240 : minute + 15)} />
+          <Round icon="next" label="+15" onPress={() => choose(minute > 704 ? 240 : minute + 15)} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {[360, 420, 480, 540].map((m) => (

@@ -144,43 +144,45 @@ export function Chat() {
       >
         {[opening, ...messages].map((m, i) => (
           <React.Fragment key={i}>
-            <Enter
-              style={{
-                backgroundColor: m.mine ? purple : 'white',
-                borderColor: m.mine ? purple : line,
-                borderWidth: 1,
-                alignSelf: m.mine ? 'flex-end' : 'flex-start',
-                maxWidth: '92%',
-                borderRadius: 23,
-                borderBottomStartRadius: m.mine ? 23 : 6,
-                borderBottomEndRadius: m.mine ? 6 : 23,
-                paddingStart: 16,
-                paddingEnd: m.mine ? 16 : 9,
-                paddingVertical: 11,
-                flexDirection: 'row',
-                gap: 8,
-                alignItems: 'center',
-              }}
-            >
-              <Txt color={m.mine ? 'white' : ink} style={{ flexShrink: 1, lineHeight: 23 }}>
-                {m.text}
-              </Txt>
-              {m.keepsake && recall.ready && <Bookmark text={m.keepsake} />}
-              {!m.mine && (
-                <Round
-                  icon="hear"
-                  size={37}
-                  label={t('Read aloud')}
-                  onPress={() =>
-                    m.scene !== undefined
-                      ? speak(who, m.scene, m.motion)
-                      : m.remote && live
-                        ? void speakReply(m.text, m.motion)
-                        : say(m.text, m.motion)
-                  }
-                />
-              )}
-            </Enter>
+            {(!m.action || m.remote) && (
+              <Enter
+                style={{
+                  backgroundColor: m.mine ? purple : 'white',
+                  borderColor: m.mine ? purple : line,
+                  borderWidth: 1,
+                  alignSelf: m.mine ? 'flex-end' : 'flex-start',
+                  maxWidth: '92%',
+                  borderRadius: 23,
+                  borderBottomStartRadius: m.mine ? 23 : 6,
+                  borderBottomEndRadius: m.mine ? 6 : 23,
+                  paddingStart: 16,
+                  paddingEnd: m.mine ? 16 : 9,
+                  paddingVertical: 11,
+                  flexDirection: 'row',
+                  gap: 8,
+                  alignItems: 'center',
+                }}
+              >
+                <Txt color={m.mine ? 'white' : ink} style={{ flexShrink: 1, lineHeight: 23 }}>
+                  {m.text}
+                </Txt>
+                {m.keepsake && recall.ready && <Bookmark text={m.keepsake} />}
+                {!m.mine && (
+                  <Round
+                    icon="hear"
+                    size={37}
+                    label={t('Read aloud')}
+                    onPress={() =>
+                      m.scene !== undefined
+                        ? speak(who, m.scene, m.motion)
+                        : m.remote && live
+                          ? void speakReply(m.text, m.motion)
+                          : say(m.text, m.motion)
+                    }
+                  />
+                )}
+              </Enter>
+            )}
             {m.recalled && (
               <Tap style={{ alignSelf: 'flex-start', padding: 5 }} onPress={() => open('memory')}>
                 <Icon n="bookmark" size={15} color={purple} />
@@ -260,8 +262,8 @@ export function Chat() {
         </View>
       )}
       <View style={[s.wrap, s.between, { paddingVertical: 10, paddingHorizontal: 12, gap: 6 }]}>
-        {!capturing && !typing && (
-          <Round disabled={waiting} label={t('Pick a mood')} icon="smile" onPress={() => open('moods')} />
+        {!capturing && (
+          <Round disabled={waiting} label={t('Explore')} icon="plus" active onPress={() => open('tools')} />
         )}
         {level < 2 ? (
           <Txt size={14} color={sub} style={{ flex: 1 }}>

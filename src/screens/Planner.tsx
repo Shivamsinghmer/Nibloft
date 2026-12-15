@@ -7,7 +7,7 @@ import { Icon, Mascot, Round, Tap, Txt, inks, purple, styles as s, sub } from '.
 
 import { useSession } from '../hooks/useSession'
 export function Planner() {
-  const { tasks, who, open, t, locale, newTask, taskText, select, add, edit } = useSession()
+  const { tasks, who, open, review, screen, t, locale, newTask, taskText, select, add, edit } = useSession()
 
   const done = tasks.filter((v) => v.done).length
   return (
@@ -129,7 +129,14 @@ export function Planner() {
                 }}
               />
             )}
-            <Round icon="delete" size={41} label={t('Delete')} onPress={() => edit(v, 'delete')} />
+            <Round
+              icon="delete"
+              size={41}
+              label={t('Delete')}
+              onPress={() =>
+                screen === 'chat' ? review({ type: 'tool', key: 'remove', taskId: v.id }) : edit(v, 'delete')
+              }
+            />
           </View>
         </React.Fragment>
       ))}

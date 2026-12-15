@@ -1,3 +1,5 @@
+import { chatTool, tools, type Tool } from '../services/chatTools'
+import briefCopy from '../data/brief-copy.json'
 import { useEffect, useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import {
@@ -8,6 +10,7 @@ import {
   conversationMotion,
   recentChat,
   type Message,
+  type Task,
   type Preferences,
 } from '../model'
 import {
@@ -39,6 +42,7 @@ export function useChat(
   showChat: () => void,
   chatVisible: boolean,
   recall: ReturnType<typeof useRecall>,
+  tasks: Task[],
 ) {
   const { who, level } = prefs
   const audible = useRef(false)
@@ -60,6 +64,9 @@ export function useChat(
         m.action?.type === 'plan' && m.action.id === id ? { ...m, action: { ...m.action, status } } : m,
       ),
     )
+  }
+  function resolveTool(tool: Tool, status: 'dismissed' | 'saved') {
+    setMessages((old) => old.map((m) => (m.action === tool ? { ...m, action: { ...tool, status } } : m)))
   }
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
@@ -96,8 +103,16 @@ export function useChat(
     let answer: Message
     const wantsPlan = planning && fromDraft && !quiet && level >= 5
     const actionLabel = (action: Action) =>
-      t(action.type === 'plan' ? 'My little plan' : activityNames[action.type])
-    let local = level >= 5 && !quiet && intent !== 'danger' ? localAction(text, Date.now()) : undefined
+      action.type === 'tool'
+        ? action.key === 'routine' || action.key === 'disableRoutine'
+          ? briefCopy[prefs.lang - 1][0]
+          : t(tools[action.key][0])
+        : t(action.type === 'plan' ? 'My little plan' : activityNames[action.type])
+    let local: Action | undefined
+    if (!quiet && intent !== 'danger' && forced === undefined) {
+      if (level >= 5) local = localAction(text, Date.now())
+      if (!local && !wantsPlan) local = chatTool(text, level, tasks, t, briefCopy[prefs.lang - 1][0])
+    }
     if (wantsPlan && (!live || provider !== 'Sarvam') && !local && intent !== 'danger') {
       const titles = text
         .split(/[;\n]+/)
@@ -119,6 +134,7 @@ export function useChat(
     if (
       level >= 5 &&
       !quiet &&
+      intent !== 'danger' &&
       /^(?:forget (?:it|this|that|everything|my .+)|delete (?:all |my )?memories|मेरी यादें हटाओ)[.!]?$/iu.test(
         text,
       )
@@ -153,13 +169,8 @@ export function useChat(
     ) {
       answer = {
         mine: false,
-        text: recall.book.auto
-          ? t('My memory book') + ' · ' + t('On')
-          : language[0] === 'en-IN'
-            ? 'Tap the bookmark on your message to save this on your phone.'
-            : language[0] === 'hi-IN'
-              ? 'इसे फ़ोन में सहेजने के लिए अपने संदेश पर बुकमार्क दबाएं।'
-              : t('Remember on this device') + ' · ' + t('Save'),
+        text: t('Remember on this device'),
+        action: { type: 'tool', key: 'remember', note: explicit },
       }
     } else if (available && requested && !wantsPlan) {
       answer = {
@@ -256,29 +267,35 @@ export function useChat(
   }
   function prepareReminder(value: string) {
     if (level < 5 || waiting || listening || job.current || recall.focus?.text !== value) return
+    propose(value, 0, t('Tomorrow morning'))
+    recall.select(undefined)
+    planMode(false)
+  }
+  function propose(value: string, minutes: number, label = t('Set a reminder')) {
+    if (level < 5 || waiting || job.current || !value.trim()) return
     const now = Date.now()
     const action: Plan = {
       type: 'plan',
       id: 'run-' + now,
-      steps: [{ title: value.slice(0, 110), due: dueTime(now, 0) }],
+      steps: [{ title: value.slice(0, 110), due: dueTime(now, minutes) }],
     }
     setMessages((old) => [
       ...old,
-      { mine: true, text: t('Tomorrow morning') },
+      { mine: true, text: label + ' · ' + value.slice(0, 110) },
       { mine: false, motion: 5, text: t('My little plan'), action },
     ])
-    recall.select(undefined)
-    planMode(false)
   }
   const choose = (i: number) => {
     if (!waiting) void send(t(moods[i]), [0, 5].includes(i) ? 0 : [2, 3, 4, 6].includes(i) ? 1 : -1)
   }
   return {
     prepareReminder,
+    propose,
     planning,
     planMode,
     stopRun,
     closePlan,
+    resolveTool,
     messages,
     draft,
     write,

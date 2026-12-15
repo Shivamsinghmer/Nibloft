@@ -1,7 +1,8 @@
+import type { Tool } from './chatTools'
 import type { Task } from '../model'
 export type Step = { title: string; due?: number; daily?: boolean }
 export type Plan = { type: 'plan'; id: string; steps: Step[]; status?: 'saved' | 'dismissed' }
-export type Action = Plan | { type: 'day' | 'game' | 'study' | 'moods' | 'memory' }
+export type Action = Plan | Tool | { type: 'day' | 'game' | 'study' | 'moods' | 'memory' }
 export const activityNames = {
   day: 'My day',
   game: 'Play a game',

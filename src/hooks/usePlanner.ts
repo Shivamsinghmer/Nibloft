@@ -100,7 +100,8 @@ export function usePlanner(
     Keyboard.dismiss()
   }
   async function edit(task: Task, kind: 'delete' | 'check' | 'remove' | number) {
-    if (busy || locked.current || !allowSave.current) return
+    if (busy || locked.current || !allowSave.current || !current.current.tasks.includes(task)) return false
+    locked.current = true
     working(true)
     try {
       let due: number | undefined, alarm: string | undefined
@@ -124,12 +125,15 @@ export function usePlanner(
             ),
       )
       sheet('')
+      return true
     } catch {
       Alert.alert(t('Notifications'), t('Allow notifications in your device settings to get reminders.'), [
         { text: t('Cancel') },
         { text: t('Open settings'), onPress: () => void Linking.openSettings() },
       ])
+      return false
     } finally {
+      locked.current = false
       working(false)
     }
   }

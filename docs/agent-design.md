@@ -2,6 +2,12 @@
 
 Imagine a student saying “I’m nervous about tomorrow’s presentation.” Start by listening. If they choose **Plan my day** and ask for a practice session, offer an editable set of steps. With permission, prepare a first draft of their opening, likely questions and a rehearsal checklist. Leave the student in charge of deciding when they have practised.
 
+## Approvals inside Chat
+
+The **+** menu and recognized requests share one set of native sheets. Each plan stays in the conversation as a tappable card. Closing the sheet leaves the original proposal available for review. Approving saves the reviewed steps, and cancelling retires the proposal. A task edit looks up the local task by ID. A missing or ambiguous name opens the planner for manual selection. Switching profiles, erasing a conversation and enabling online chat retain separate confirmation flows.
+
+The [Tool Call Card](https://www.affectui.com/components/tool-call-card) informed the compact status row. The public [Approval Card](https://www.affectui.com/components/approval-card), [Permission Request](https://www.affectui.com/components/permission-request) and [Agent Plan](https://www.affectui.com/components/agent-plan) previews informed the decision and review flows. These are custom React Native controls. There is no web registry, Pro source or MCP dependency in the app.
+
 ## Try the Android preview
 
 1. With a college or higher profile, open **Chat**. Try “Remind me to stretch every day at 8 am” or “Show my tasks”. These English examples work locally. For a local list, tap **Plan my day** and separate short tasks with semicolons.

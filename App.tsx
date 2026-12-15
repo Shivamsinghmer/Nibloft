@@ -10,6 +10,14 @@ import { SessionContext, useSessionState } from './src/hooks/useSession'
 import { Router } from './src/screens/Router'
 import { Settings } from './src/screens/Settings'
 const titles: Record<string, string> = {
+  tools: 'Explore',
+  review: 'Add to My day',
+  request: 'Your companion',
+  day: 'My day',
+  compose: 'Set a reminder',
+  study: 'Study',
+  play: 'Play',
+  game: 'Play',
   settings: 'Settings',
   buddy: 'Change companion',
   language: 'Your language',
@@ -64,7 +72,10 @@ function Mobile() {
                   ? session.briefing.labels[0]
                   : t(titles[panel] || '')
             }
-            onClose={() => open('')}
+            onClose={() => {
+              if (!session.busy && !session.briefing.saving) open('')
+            }}
+            page={panel}
           >
             <Settings />
           </Sheet>

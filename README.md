@@ -12,6 +12,14 @@ Nibloft is a student companion for Android and iOS. Choose Zippy, Folio or Inky,
 
 Drag the 3D characters to turn them and tap for a signature gesture. Chat keeps the companion visible during speech. In eligible profiles, try “Remind me to stretch in 10 minutes”, or open **Plan my day** to create a task list. [See the agent walkthrough and interaction review](docs/agent-design.md).
 
+## Actions in Chat
+
+Tap **+** beside the message box to open a tool without leaving Chat. Review the day, set a reminder, check in, play a game, study, change companions or open settings. Available tools depend on the profile. Closing a tool returns to the conversation. Changing the language, stage or companion asks before clearing an active chat.
+
+Try typing **Plan my day** for today's agenda or **Set my morning briefing for 7:30 am** to preview a recurring alert. On a college or higher profile, try **Remind me to bring lunch in 10 minutes**, **Mark bring lunch done** or **Remember that I like chess**. Review the details in the popup. Close it to keep the proposal in this chat or tap **Cancel** to decline a plan. A saved plan appears with its progress and a delete button.
+
+The picker uses your selected app language. Local command recognition covers English, selected Hindi phrases and translated tool labels. The same commands work in reviewed voice transcripts. Free-form live calls cannot grant permissions or make changes.
+
 ## Morning briefings and day planning
 
 Tap the sunrise on **Home** or **My day → Plan my day** for an on-device briefing. Tap **Read aloud** for device speech. Completed tasks and future one-time reminders are left out. The briefing shows overdue work, fixed reminders, and up to five suggested blocks for tasks with no time. When enabled, the current companion’s memory check-in can also appear here.
@@ -26,7 +34,7 @@ In **Settings → Morning briefing**, choose a local time from 4 am to 11:45 am,
 
 ## Remember a conversation
 
-On a college, postgraduate or doctoral profile, open **Chat → My memory book**. The three options are independent and start off.
+On a college, postgraduate or doctoral profile, open **Chat → + → My memory book**. The three options are independent and start off.
 
 - **Automatic saving** keeps short personal statements such as “I have a job interview tomorrow”. You can also tap the bookmark beside an eligible message and confirm **Save**. Ask “What do you remember about my interview?” to see matching words on your device.
 - **Home follow-ups** bring back a recent topic with a question or practice suggestion. Tap the card to continue, prepare a plan or review a reminder for 9 am tomorrow. Close it to skip the rest of the day. A reminder needs your approval before it can send a notification.

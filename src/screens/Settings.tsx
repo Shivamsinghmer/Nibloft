@@ -1,5 +1,11 @@
 import React from 'react'
-import { Alert } from 'react-native'
+import { ChatTools, PermissionRequest, ComposeReminder } from '../components/ChatTools'
+import { Review } from '../components/AgentCard'
+import { Planner } from './Planner'
+import { Games } from './Games'
+import { Playground } from './Playground'
+import { Study } from './Study'
+import { Alert, View, useWindowDimensions } from 'react-native'
 import { BuddyList, MoodRow, Stages } from '../components/Choices'
 import { languages, study } from '../data/catalog'
 import { LiveConnection } from '../components/LiveConnection'
@@ -11,6 +17,13 @@ import { useSession } from '../hooks/useSession'
 export function Settings() {
   const {
     prefs,
+    request,
+    notes,
+    setNotes,
+    playing,
+    words,
+    resolveTool,
+    review,
     panel,
     reduce,
     lang,
@@ -25,7 +38,6 @@ export function Settings() {
     provider,
     messages,
     live,
-    connect,
     clearChat,
     recall,
     choose,
@@ -34,11 +46,47 @@ export function Settings() {
     edit,
   } = useSession()
 
+  const { height } = useWindowDimensions()
   switch (panel) {
+    case 'tools':
+      return <ChatTools />
+    case 'review':
+      return level >= 5 && request?.type === 'plan' ? <Review plan={request} /> : null
+    case 'request':
+      return request?.type === 'tool' ? <PermissionRequest tool={request} /> : null
+    case 'compose':
+      return level >= 5 ? <ComposeReminder /> : null
+    case 'day':
+      return <Planner />
+    case 'study':
+      return (
+        <Study
+          prefs={prefs}
+          update={update}
+          notes={notes}
+          writeNote={(id, value) => setNotes((prev) => ({ ...prev, [id]: value }))}
+        />
+      )
+    case 'play':
+      return <Games />
+    case 'game':
+      return (
+        <View style={{ height: Math.max(320, height * 0.7), overflow: 'hidden', borderRadius: 24 }}>
+          <Playground who={playing ?? who} copy={words} exit={() => open('play')} />
+        </View>
+      )
     case 'brief':
       return <Briefing />
     case 'routine':
-      return <RoutineSettings />
+      return request?.type === 'tool' ? (
+        <RoutineSettings
+          initialMinute={request.minute}
+          checkIn={request.afternoon}
+          onApplied={() => resolveTool(request, 'saved')}
+        />
+      ) : (
+        <RoutineSettings />
+      )
     case 'language':
       return languages.map(
         ([code, english, local], i) =>
@@ -149,11 +197,7 @@ export function Settings() {
               icon="cloud"
               subtext={provider}
               onPress={() => {
-                if (live) {
-                  clearChat()
-                  connect(false)
-                  open('')
-                } else open('live')
+                review({ type: 'tool', key: 'live' })
               }}
             />
           )}

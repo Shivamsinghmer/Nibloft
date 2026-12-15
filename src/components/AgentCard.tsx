@@ -1,3 +1,4 @@
+import { tools } from '../services/chatTools'
 import React, { useState } from 'react'
 import { ActivityIndicator, Alert, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
@@ -57,59 +58,76 @@ export function Due({ due, daily }: { due: number; daily?: boolean }) {
   )
 }
 export function AgentCard({ action }: { action: Action }) {
-  const { go, t, tasks, open, who } = useSession()
-  if (action.type === 'plan') return <Review plan={action} />
-  const type = action.type
-  const next = tasks.find((task) => !task.done)
+  const { review, t, tasks, who, open, briefing } = useSession()
+  if (action.type === 'plan' && tasks.some((v) => v.run === action.id))
+    return <RunSummary id={action.id} onPress={() => open('day')} />
+  const plan = action.type === 'plan' ? action : undefined
+  const status = 'status' in action ? action.status : undefined
+  const [title, icon] =
+    action.type === 'plan'
+      ? [t('My little plan'), 'plan']
+      : action.type === 'tool'
+        ? [
+            action.key === 'routine' || action.key === 'disableRoutine'
+              ? briefing.labels[0]
+              : action.key === 'audio'
+                ? t('Voice')
+                : t(tools[action.key][0]),
+            tools[action.key][1],
+          ]
+        : [
+            t(activityNames[action.type]),
+            { day: 'plan', study: 'cap', game: 'game', memory: 'bookmark', moods: 'smile' }[action.type],
+          ]
+  const resolved = status === 'saved'
+  const tone = resolved ? 1 : who
+  const detail =
+    plan?.steps[0].title || (action.type === 'day' ? tasks.find((task) => !task.done)?.name : undefined)
   return (
     <Tap
-      style={[s.card, { backgroundColor: tints[who], padding: 13 }]}
-      onPress={() => (type === 'memory' || type === 'moods' ? open(type) : go(type))}
+      disabled={!!status}
+      onPress={() => review(action)}
+      style={[s.card, { padding: 12, borderRadius: 20, backgroundColor: 'white' }]}
     >
-      <Icon
-        n={
-          type === 'day'
-            ? 'plan'
-            : type === 'study'
-              ? 'cap'
-              : type === 'game'
-                ? 'game'
-                : type === 'memory'
-                  ? 'bookmark'
-                  : 'smile'
-        }
-        color={inks[who]}
-      />
-      <View style={{ flex: 1, marginHorizontal: 12, gap: 3 }}>
-        <Txt font="Bold" color={inks[who]}>
-          {t(activityNames[type])}
+      <View style={{ backgroundColor: tints[tone], padding: 11, borderRadius: 15 }}>
+        <Icon n={resolved ? 'check' : status ? 'close' : icon} color={inks[tone]} />
+      </View>
+      <View style={{ flex: 1, marginHorizontal: 10, gap: 3 }}>
+        <Txt font="Bold" size={15}>
+          {title}
+          {plan ? ' · ' + plan.steps.length : ''}
         </Txt>
-        {type === 'day' && (
-          <Txt size={14} numberOfLines={2}>
-            {next
-              ? t('Next') + ' · ' + next.name
-              : t(tasks.length ? 'All done for today' : 'Nothing planned yet')}
+        {detail && (
+          <Txt color={sub} size={13} numberOfLines={2}>
+            {detail}
           </Txt>
         )}
       </View>
-      <Icon n="next" color={inks[who]} />
+      {status ? (
+        <Txt color={inks[tone]} size={13} font="Bold">
+          {t(resolved ? 'Done' : 'Cancel')}
+        </Txt>
+      ) : (
+        <Icon n="next" color={inks[tone]} />
+      )}
     </Tap>
   )
 }
 
-function Review({ plan }: { plan: Plan }) {
-  const { t, who, approvePlan, closePlan, tasks, go, busy, waiting } = useSession()
+export function Review({ plan }: { plan: Plan }) {
+  const { t, who, approvePlan, closePlan, open, busy, waiting } = useSession()
   const [steps, set] = useState(plan.steps)
   const [editing, edit] = useState(false)
   const [running, run] = useState(false)
-  const saved = tasks.filter((task) => task.run === plan.id)
-  if (saved.length) return <RunSummary id={plan.id} onPress={() => go('day')} />
-  if (plan.status) return null
+  function finish(status: Plan['status']) {
+    closePlan(plan.id, status)
+    open('')
+  }
   async function confirm() {
     if (busy || running || waiting) return
     run(true)
     try {
-      if (await approvePlan(plan, steps)) closePlan(plan.id, 'saved')
+      if (await approvePlan(plan, steps)) finish('saved')
     } finally {
       run(false)
     }
@@ -222,7 +240,7 @@ function Review({ plan }: { plan: Plan }) {
         </View>
       ))}
       <View style={[s.between, { padding: 12 }]}>
-        <Tap disabled={running} style={{ padding: 8 }} onPress={() => closePlan(plan.id, 'dismissed')}>
+        <Tap disabled={running} style={{ padding: 8 }} onPress={() => finish('dismissed')}>
           <Txt color={sub} size={14}>
             {t('Cancel')}
           </Txt>

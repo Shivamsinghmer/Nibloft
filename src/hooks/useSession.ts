@@ -1,3 +1,5 @@
+import { permitted } from '../services/chatTools'
+import type { Action } from '../services/actions'
 import { useBriefing } from './useBriefing'
 import { useRecall } from './useRecall'
 import { useAgentWork } from './useAgentWork'
@@ -40,6 +42,7 @@ export function useSessionState() {
     },
     screen === 'chat',
     recall,
+    tasks,
   )
   const { clearChat, connect, messages, draft } = chat
   const workspace = useAgentWork(
@@ -60,18 +63,53 @@ export function useSessionState() {
   function update(delta: Partial<Preferences>) {
     save((v) => ({ ...v, ...delta }))
   }
-  function open(id: string) {
+  const [request, setRequest] = useState<Action>()
+  function review(action: Action) {
+    if (action.type === 'plan' && (action.status || level < 5)) return
+    if (action.type === 'tool') {
+      if (action.status || !permitted(action.key, level)) return
+      if (action.key === 'live' && action.enabled === chat.live) return open('settings')
+      if (action.key === 'reschedule') {
+        if (!tasks.some((item) => item.id === action.taskId && !item.done)) return open('day')
+        planner.select(action.taskId!)
+        return open('reminder')
+      }
+      if (
+        ['complete', 'remove', 'clear', 'audio', 'motion', 'remember', 'auto', 'disableRoutine'].includes(
+          action.key,
+        ) ||
+        (action.key === 'live' && chat.live)
+      )
+        return open('request', action)
+      return open(action.key, action)
+    }
+    open(action.type === 'plan' ? 'review' : action.type === 'game' ? 'play' : action.type, action)
+  }
+  // Present each new proposal once. A dismissed sheet remains accessible in the chat.
+  const seen = useRef(0)
+  useEffect(() => {
+    const added = messages.length > seen.current
+    seen.current = messages.length
+    const action = messages.at(-1)?.action
+    if (added && action && screen === 'chat' && !panel && !planner.busy) review(action)
+  }, [messages])
+  function open(id: string, action?: Action) {
     if (id === 'sound') {
       if (prefs.sound) stop()
       update({ sound: !prefs.sound })
       return
     }
+    setRequest(action)
     if (id === 'brief' || id === 'routine') briefing.refresh()
     if (!id && (panel === 'brief' || panel === 'routine')) stop()
     Keyboard.dismiss()
     sheet(id)
   }
   function go(page: string) {
+    if (screen === 'chat' && panel && ['day', 'study', 'play', 'game'].includes(page)) {
+      open(page)
+      return
+    }
     if (page !== 'game') setPlaying(null)
     Keyboard.dismiss()
     stop()
@@ -93,7 +131,7 @@ export function useSessionState() {
     }
     const apply = () => {
       change(delta)
-      if (home) go('home')
+      if (home && screen !== 'chat') go('home')
     }
     if (!messages.length && !draft.trim()) {
       apply()
@@ -171,6 +209,8 @@ export function useSessionState() {
     next,
     screen,
     panel,
+    request,
+    review,
     reduce,
     typing,
     lang,
