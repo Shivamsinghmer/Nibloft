@@ -18,7 +18,7 @@ $('.descriptions').replaceChildren()
 crew.forEach(([name, role, copy, art], i) => {
   $('.buddies').insertAdjacentHTML(
     'beforeend',
-    `<button class="buddy" aria-label="Play with ${name}" data-who="${i}"><span class="shade"></span><img alt="" src="/${name}.webp"><canvas aria-hidden="true"></canvas><span class="bubble">${name}</span></button>`,
+    `<button class="buddy" aria-label="Play with ${name}" data-who="${i}"><span class="buddy-art"><span class="shade"></span><img alt="" src="/${name}.webp"><canvas aria-hidden="true"></canvas></span><span class="bubble">${name}</span></button>`,
   )
   $('.descriptions').insertAdjacentHTML(
     'beforeend',

@@ -6,48 +6,100 @@ import { icon } from './icons'
 const still = () => document.documentElement.classList.contains('paused')
 const $ = (selector) => document.querySelector(selector)
 
-// Only run this sequence on an ordinary arrival at the meadow. Animating
-// individual CSS properties leaves the 3D renderer's transforms intact.
-export function playIntroduction() {
-  if (still() || location.hash || scrollY > 0) return
+// The renderer owns the sky and each buddy's position. Animate their wrappers
+// so the end of the entrance is also the first frame of the scroll scene.
+export async function playIntroduction() {
+  const stage = $('.stage')
+  const backdrop = $('.backdrop')
   const events = new AbortController()
   const effects = []
+  const restore = []
+  let timeout
   function finish() {
+    if (events.signal.aborted) return
+    clearTimeout(timeout)
     events.abort()
+    stage.removeAttribute('data-arrival')
     for (const effect of effects) effect.cancel()
+    for (const reset of restore) reset()
   }
-  const rise = { opacity: [0.65, 1], translate: ['0 12px', '0 0'] }
-  const pop = { opacity: [0, 1, 1], scale: [0.65, 1.045, 1], translate: ['0 34px', '0 -6px', '0 0'] }
-  const glint = { opacity: [0, 1, 1], scale: [0, 1.18, 1] }
-  const steps = [
-    ['header .brand', 0],
-    ['header nav a', 0.06],
-    ['header .watch', 0.2],
-    ['.headline-line', 0.28, rise, 0.53, 0.16],
-    ['h1 .highlight', 0.57, glint, 0.43],
-    ['h1 .spark', 0.63, glint, 0.43, 0.06],
-    ['.intro > p', 0.77],
-    ['#signup', 0.91],
-    ['.buddy', 1.07, pop, 0.54, 0.15],
-    ['.explore', 1.6],
-    ['.motion, .effects', 1.69],
-  ]
-  for (const [selector, start, frames = rise, duration = 0.44, gap = 0.045] of steps) {
-    const elements = document.querySelectorAll(selector)
-    effects.push(
-      enter(elements, frames, {
-        duration,
-        delay: stagger(gap, { startDelay: start * 0.54 }),
-        ease: [0.2, 0.76, 0.24, 1],
-      }),
-    )
-  }
-  Promise.all(effects).then(finish)
-  // Scrolling, keyboard navigation or a tap takes priority over the intro.
-  for (const type of ['wheel', 'pointerdown', 'keydown', 'scroll', 'pagehide']) {
+  const skip = () =>
+    still() || location.hash || scrollY > 0 || getComputedStyle($('.opening')).opacity !== '0'
+  if (skip()) return finish()
+
+  for (const type of ['wheel', 'pointerdown', 'keydown', 'scroll', 'pagehide', 'hashchange', 'focusin']) {
     window.addEventListener(type, finish, { passive: true, signal: events.signal })
   }
   document.addEventListener('motionchange', finish, { signal: events.signal })
+
+  // Reuse the preloaded CSS image. Slow or failed requests must never lock out signup.
+  const meadow = new Image()
+  meadow.src = '/meadow.webp'
+  timeout = setTimeout(finish, 1600)
+  try {
+    await meadow.decode()
+    if (events.signal.aborted) return
+    if (skip()) return finish()
+    clearTimeout(timeout)
+    const preview = getComputedStyle(backdrop)
+    const landscape = {
+      opacity: [Number(preview.opacity), 1],
+      clipPath: [preview.clipPath, 'inset(0% round 0%)'],
+      filter: [preview.filter, 'blur(0px)'],
+      scale: [Number(preview.scale), 1],
+    }
+    stage.dataset.arrival = 'playing'
+    const rise = {
+      opacity: [0, 1],
+      filter: ['blur(9px)', 'blur(0px)'],
+      scale: ['0.91 0.76', '1 1'],
+      translate: ['0 18px', '0 0px'],
+    }
+    const pop = {
+      opacity: [0, 1, 1, 1],
+      filter: ['blur(8px)', 'blur(1px)', 'blur(0px)', 'blur(0px)'],
+      scale: ['0.44 0.32', '0.95 1.09', '1.04 0.96', '1 1'],
+      translate: ['0 22px', '0 -10px', '0 0px', '0 0px'],
+    }
+    const glint = { opacity: [0, 1, 1], scale: [0, 1.18, 1] }
+    const steps = [
+      ['.backdrop', 0, landscape, 0.82],
+      ['header .brand', 0.64],
+      ['header nav a', 0.73, rise, 0.4, 0.07],
+      ['header .watch', 0.94],
+      ['.headline-line', 1.03, rise, 0.5, 0.14],
+      ['h1 .highlight', 1.31, glint],
+      ['h1 .spark', 1.39, glint, 0.38, 0.08],
+      ['.intro > p', 1.53],
+      ['#signup', 1.67],
+      ['.buddy-art', 1.82, pop, 0.57, 0.15],
+      ['.explore', 2.28],
+      ['.effects, .motion', 2.36, rise, 0.38, 0.08],
+    ]
+    for (const [selector, start, frames = rise, duration = 0.44, gap = 0] of steps) {
+      const elements = stage.querySelectorAll(selector)
+      // Motion commits its final frame inline. Remove only the entrance properties
+      // so blur and scale don't leave extra compositing layers while scrolling.
+      for (const { style } of elements) {
+        for (const key of Object.keys(frames)) {
+          const initial = style[key]
+          restore.push(() => (style[key] = initial))
+        }
+      }
+      effects.push(
+        enter(elements, frames, {
+          duration,
+          delay: stagger(gap, { startDelay: start }),
+          ease: frames === landscape ? [0.38, 0.03, 0.21, 1] : [0.22, 0.72, 0.25, 1],
+        }),
+      )
+    }
+    await Promise.all(effects)
+  } catch {
+    // Leave the site usable if image decoding or browser animation fails.
+  } finally {
+    finish()
+  }
 }
 
 export function startSceneMotion() {
