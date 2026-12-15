@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import * as SecureStore from 'expo-secure-store'
+import { savedPreviewCode } from '../hooks/useLiveReplies'
 import { View, ActivityIndicator, TextInput, Keyboard } from 'react-native'
 import { useSession } from '../hooks/useSession'
-import { api, checkProvider, hosted, setAccessCode } from '../services/api'
+import { api, checkProvider, hosted } from '../services/api'
 import { Action, Icon, Txt, sub, purple, tints, styles, line } from '../ui'
 
-const codeKey = 'nibloft.preview.v1'
 export function LiveConnection() {
-  const { provider, who, t, language, go, connect } = useSession()
+  const { provider, who, t, language, go, enableLive, live, connecting } = useSession()
   const [state, setState] = useState<'ready' | 'checking' | 'offline' | 'key' | 'access'>('ready')
   const [code, setCode] = useState('')
   const [paired, setPaired] = useState(false)
   useEffect(() => {
     if (!hosted) return
     let active = true
-    SecureStore.getItemAsync(codeKey)
+    savedPreviewCode()
       .then((saved) => {
         if (active && saved) {
           setCode(saved)
@@ -34,6 +33,9 @@ export function LiveConnection() {
     },
     [],
   )
+  useEffect(() => {
+    if (live) go('chat')
+  }, [live])
   async function start() {
     if (pending.current) return
     Keyboard.dismiss()
@@ -48,15 +50,7 @@ export function LiveConnection() {
         setState('key')
         return
       }
-      if (hosted) {
-        await SecureStore.setItemAsync(codeKey, code.trim(), {
-          keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-        })
-        if (pending.current !== job) return
-        setAccessCode(code.trim())
-      }
-      connect(true)
-      go('chat')
+      await enableLive(code.trim())
     } catch (e) {
       if (pending.current === job) {
         if (e instanceof Error && e.message === 'access') {
@@ -136,7 +130,7 @@ export function LiveConnection() {
         </View>
       )}
       <Action
-        disabled={state === 'checking' || (hosted && !code.trim())}
+        disabled={connecting || state === 'checking' || (hosted && !code.trim())}
         text={t('I’m 18 or older. Enable live chat')}
         onPress={start}
       />

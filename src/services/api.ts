@@ -53,7 +53,11 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
     headers: { ...headers(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...identity, ...body }),
     signal,
+  }).catch(() => {
+    throw Error('connection')
   })
+  if (response.status === 401) throw Error('access')
+  if (response.status >= 500 || response.status === 408) throw Error('connection')
   if (!response.ok) throw Error('response')
   return response
 }

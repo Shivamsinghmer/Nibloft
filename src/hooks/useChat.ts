@@ -30,6 +30,8 @@ import {
   matchMemories,
 } from '../services/recall'
 import type { useRecall } from './useRecall'
+import { useLiveReplies } from './useLiveReplies'
+import { liveEligible } from '../services/livePreference'
 import { agentReply } from '../services/api'
 import {
   activityNames,
@@ -51,6 +53,7 @@ export function useChat(
   recall: ReturnType<typeof useRecall>,
   tasks: Task[],
   restrictSession: () => void,
+  restricted: boolean,
 ) {
   const { who, level } = prefs
   const audible = useRef(false)
@@ -58,7 +61,12 @@ export function useChat(
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, write] = useState('')
   const [listening, listen] = useState(false)
-  const [live, connect] = useState(false)
+  const { disconnected, ...connection } = useLiveReplies(
+    liveEligible(prefs.ready, level, restricted),
+    provider,
+    () => Alert.alert(t('Could not save changes.')),
+  )
+  const { live } = connection
   const [waiting, wait] = useState(false)
   const [planning, planMode] = useState(false)
   const cancelled = useRef<AbortController | null>(null)
@@ -287,12 +295,22 @@ export function useChat(
           action,
           recalled: !!attached.length,
         }
-      } catch {
+      } catch (error) {
         if (job.current !== controller) return
-        setMessages((current) => current.filter((m) => m !== mine))
-        if (fromDraft) write((current) => current || text)
-        if (cancelled.current !== controller) Alert.alert(t('Couldn’t connect. Try again.'))
-        return
+        const cancelledByUser = cancelled.current === controller
+        const reason = error instanceof Error ? error.message : ''
+        const unavailable = !cancelledByUser && (controller.signal.aborted || reason === 'connection')
+        if (unavailable || reason === 'access') disconnected(reason === 'access')
+        if (!unavailable || wantsPlan) {
+          setMessages((current) => current.filter((m) => m !== mine))
+          if (fromDraft) write((current) => current || text)
+          if (!cancelledByUser) Alert.alert(t('Couldn’t connect. Try again.'))
+          return
+        }
+        // This turn stays local, including after reconnect. Never replay it.
+        mine.remote = false
+        answer = offlineAnswer()
+        answer.text = t('Offline replies') + ' · ' + answer.text
       } finally {
         clearTimeout(timer)
         if (job.current === controller) {
@@ -300,7 +318,8 @@ export function useChat(
           wait(false)
         }
       }
-    } else {
+    } else answer = offlineAnswer()
+    function offlineAnswer(): Message {
       const side =
         forced ??
         (text === example(0) || intent === 'happy'
@@ -310,10 +329,9 @@ export function useChat(
             : intent === 'hi'
               ? 2
               : -1)
-      answer =
-        side >= 0 && !quiet
-          ? { mine: false, text: side === 2 ? greeting : example(side, true), scene: side }
-          : { mine: false, text: t(responseFor(intent, who, messages.length / 2, quiet)) }
+      return side >= 0 && !quiet
+        ? { mine: false, text: side === 2 ? greeting : example(side, true), scene: side }
+        : { mine: false, text: t(responseFor(intent, who, messages.length / 2, quiet)) }
     }
     const snippet = explicit || text
     if (
@@ -381,8 +399,7 @@ export function useChat(
     write,
     listening,
     listen,
-    live,
-    connect,
+    ...connection,
     waiting,
     clearChat,
     send,

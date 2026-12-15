@@ -48,8 +48,9 @@ export function useSessionState() {
     recall,
     tasks,
     restrictSession,
+    restricted,
   )
-  const { clearChat, connect, messages, draft } = chat
+  const { clearChat, disableLive, messages, draft } = chat
   const inCall = calling && chat.live && screen === 'chat' && level >= 5 && language.provider === 'Sarvam'
   useEffect(() => {
     if (!inCall && calling) setCalling(false)
@@ -94,7 +95,7 @@ export function useSessionState() {
   function restrictSession() {
     resetConversation()
     restrict(true)
-    connect(false)
+    void disableLive()
     setCalling(false)
     sheet('')
     Alert.alert(
@@ -132,7 +133,7 @@ export function useSessionState() {
     if (action.type === 'plan' && (action.status || level < 5)) return
     if (action.type === 'tool') {
       if (action.status || !permitted(action.key, level)) return
-      if (action.key === 'live' && action.enabled === chat.live) return open('settings')
+      if (action.key === 'live' && action.enabled === chat.liveEnabled) return open('settings')
       if (action.key === 'reschedule') {
         if (!tasks.some((item) => item.id === action.taskId && !item.done)) return open('day')
         planner.select(action.taskId!)
@@ -142,7 +143,7 @@ export function useSessionState() {
         ['complete', 'remove', 'clear', 'audio', 'motion', 'remember', 'auto', 'disableRoutine'].includes(
           action.key,
         ) ||
-        (action.key === 'live' && chat.live)
+        (action.key === 'live' && chat.liveEnabled)
       )
         return open('request', action)
       return open(action.key, action)
@@ -190,7 +191,6 @@ export function useSessionState() {
     if (delta.who !== undefined || delta.lang !== undefined || delta.level !== undefined) {
       setCalling(false)
       clearChat()
-      connect(false)
     }
     update(delta)
     open('')

@@ -58,6 +58,7 @@ export function Chat() {
     listening,
     listen,
     live,
+    connecting,
     waiting,
     send,
     planning,
@@ -94,7 +95,7 @@ export function Chat() {
               {name}
             </Txt>
             <Txt color={sub} numberOfLines={1} size={12}>
-              {live ? provider : t('Offline replies')} · {language[1]}
+              {live ? provider : connecting ? t('Connecting') + '…' : t('Offline replies')} · {language[1]}
             </Txt>
           </View>
         </Tap>

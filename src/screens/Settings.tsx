@@ -42,7 +42,7 @@ export function Settings() {
     language,
     provider,
     messages,
-    live,
+    liveEnabled,
     clearChat,
     recall,
     choose,
@@ -202,7 +202,7 @@ export function Settings() {
           {level >= 5 && <Row icon="book" title={t('My memory book')} onPress={() => open('memory')} />}
           {level >= 5 && (
             <Row
-              title={t(live ? 'Return to offline replies' : 'Live replies')}
+              title={t(liveEnabled ? 'Return to offline replies' : 'Live replies')}
               icon="cloud"
               subtext={provider}
               onPress={() => {

@@ -7,14 +7,14 @@ import { Action, Icon, Mascot, Tap, Txt, inks, tints, purple, styles as s, sub }
 import memoryCopy from '../data/memory-copy.json'
 
 export function ChatTools() {
-  const { level, t, name, who, review, briefing, live, messages, draft } = useSession()
+  const { level, t, name, who, review, briefing, liveEnabled, messages, draft } = useSession()
   function tile(key: ToolKey, index: number) {
     if (!permitted(key, level) || (key === 'clear' && !messages.length && !draft)) return null
     const [label, icon] = tools[key]
     const title =
       key === 'routine'
         ? briefing.labels[0]
-        : key === 'live' && live
+        : key === 'live' && liveEnabled
           ? t('Return to offline replies')
           : t(label)
     const tone = [2, 1, 0, 2][index % 4]
@@ -90,13 +90,13 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
     briefing,
     resolveTool,
     clearChat,
-    connect,
+    disableLive,
     edit,
     tasks,
     busy,
     work,
     stop,
-    live,
+    liveEnabled,
   } = useSession()
   const { key, enabled } = tool
   const task = tasks.find((v) => v.id === tool.taskId && (key === 'remove' || !v.done))
@@ -115,13 +115,15 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
               ? t('Voice')
               : t(label)
   const state =
-    key === 'audio'
-      ? prefs.sound
-      : key === 'motion'
-        ? !prefs.paused
-        : key === 'auto'
-          ? recall.book.auto
-          : !!prefs.routine
+    key === 'live'
+      ? liveEnabled
+      : key === 'audio'
+        ? prefs.sound
+        : key === 'motion'
+          ? !prefs.paused
+          : key === 'auto'
+            ? recall.book.auto
+            : !!prefs.routine
   const toggle = enabled !== undefined || key === 'disableRoutine'
   const already = toggle && state === !!enabled
   const confirm = already
@@ -148,7 +150,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
           case 'clear':
           case 'live':
             clearChat()
-            if (key === 'live') connect(false)
+            if (key === 'live') await disableLive()
             open('')
             return
           case 'remember':
@@ -182,7 +184,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
     }
   }
   if (tool.taskId && !task) return <Action text={t('My tasks')} onPress={() => open('day')} />
-  if (key === 'live' && !live) return <Action text={t('Live replies')} onPress={() => open('live')} />
+  if (key === 'live' && !liveEnabled) return <Action text={t('Live replies')} onPress={() => open('live')} />
   return (
     <>
       <View style={[s.card, { padding: 17, gap: 14 }]}>
