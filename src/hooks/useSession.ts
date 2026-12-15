@@ -22,6 +22,7 @@ export function useSessionState() {
     [panel, sheet] = useState(''),
     [reduce, motion] = useState(false)
 
+  const [calling, setCalling] = useState(false)
   const [typing, type] = useState(false)
   const [playing, setPlaying] = useState<number | null>(null)
   const [notes, setNotes] = useState<Record<string, string>>({})
@@ -40,11 +41,15 @@ export function useSessionState() {
       sheet('')
       route('chat')
     },
-    screen === 'chat',
+    screen === 'chat' && !calling,
     recall,
     tasks,
   )
   const { clearChat, connect, messages, draft } = chat
+  const inCall = calling && chat.live && screen === 'chat' && level >= 5 && language.provider === 'Sarvam'
+  useEffect(() => {
+    if (!inCall && calling) setCalling(false)
+  }, [inCall, calling])
   const workspace = useAgentWork(
     prefs,
     chat.live,
@@ -101,7 +106,7 @@ export function useSessionState() {
     }
     setRequest(action)
     if (id === 'brief' || id === 'routine') briefing.refresh()
-    if (!id && (panel === 'brief' || panel === 'routine')) stop()
+    if (!id && (inCall || panel === 'brief' || panel === 'routine')) stop()
     Keyboard.dismiss()
     sheet(id)
   }
@@ -110,6 +115,7 @@ export function useSessionState() {
       open(page)
       return
     }
+    if (inCall) setCalling(false)
     if (page !== 'game') setPlaying(null)
     Keyboard.dismiss()
     stop()
@@ -118,6 +124,7 @@ export function useSessionState() {
   }
   function change(delta: Partial<Preferences>) {
     if (delta.who !== undefined || delta.lang !== undefined || delta.level !== undefined) {
+      setCalling(false)
       clearChat()
       connect(false)
     }
@@ -133,7 +140,7 @@ export function useSessionState() {
       change(delta)
       if (home && screen !== 'chat') go('home')
     }
-    if (!messages.length && !draft.trim()) {
+    if (!inCall && !messages.length && !draft.trim()) {
       apply()
       return
     }
@@ -145,6 +152,10 @@ export function useSessionState() {
   function close() {
     if (panel) {
       open('')
+      return true
+    }
+    if (inCall) {
+      setCalling(false)
       return true
     }
     if (!prefs.ready) {
@@ -209,6 +220,8 @@ export function useSessionState() {
     next,
     screen,
     panel,
+    inCall,
+    setCalling,
     request,
     review,
     reduce,

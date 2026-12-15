@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "app.nibloft.companion",
-      "versionCode": 10,
+      "versionCode": 11,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",

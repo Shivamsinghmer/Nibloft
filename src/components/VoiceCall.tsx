@@ -1,16 +1,20 @@
+import { tools } from '../services/chatTools'
+import { voiceProposal } from '../services/callActions'
+import { agentReply } from '../services/api'
+import { activityNames, localTime, parseAction } from '../services/actions'
 import { VoiceMeter } from './VoiceMeter'
-import React, { useEffect, useRef, useState } from 'react'
-import { Alert, AppState, ImageBackground, Keyboard, Modal, View } from 'react-native'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Alert, AppState, ImageBackground, Keyboard, View } from 'react-native'
 import { intentOf, conversationMotion } from '../model'
 import { useSession } from '../hooks/useSession'
 import { microphoneReady } from '../services/microphone'
 import { canCall, startCall, type CallPhase } from '../services/call'
-import { Icon, Mascot, Tap, Txt, purple, rooms, sub } from '../ui'
+import { Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui'
 
 const labels = {
   en: [
     'Call',
-    'Your microphone streams live to Sarvam. Sarvam may retain audio and transcripts. No chat history is shared. Calls end after 3 minutes.',
+    'Your microphone streams live to Sarvam. Sarvam may retain audio and transcripts. Requests can open a review. Only explicit planning or reminder requests may also go through Nibloft to Sarvam for a draft. No chat history is shared. Calls end after 3 minutes.',
     'Connecting…',
     'Listening',
     'Speaking',
@@ -18,7 +22,7 @@ const labels = {
   ],
   hi: [
     'कॉल',
-    'आपकी आवाज़ सीधे Sarvam को भेजी जाएगी। Sarvam आवाज़ और बातचीत का टेक्स्ट रख सकता है। पिछली चैट नहीं भेजी जाएगी। कॉल 3 मिनट बाद बंद हो जाएगी।',
+    'आपकी आवाज़ सीधे Sarvam को भेजी जाएगी। Sarvam आवाज़ और बातचीत का टेक्स्ट रख सकता है। योजना और रिमाइंडर के अनुरोध Nibloft के ज़रिए Sarvam को भेजे जा सकते हैं। पिछली चैट नहीं भेजी जाएगी। कॉल 3 मिनट बाद बंद हो जाएगी।',
     'जुड़ रहे हैं…',
     'सुन रहा है',
     'बोल रहा है',
@@ -26,44 +30,29 @@ const labels = {
   ],
   mix: [
     'Call',
-    'Aapki voice live Sarvam ko jayegi. Sarvam audio aur transcript rakh sakta hai. Purani chat share nahi hogi. Call 3 minute mein band ho jayegi.',
+    'Aapki voice live Sarvam ko jayegi. Sarvam audio aur transcript rakh sakta hai. Plan aur reminder requests Nibloft se Sarvam ko ja sakti hain. Purani chat share nahi hogi. Call 3 minute mein band ho jayegi.',
     'Connect ho raha hai…',
     'Sun raha hai',
     'Bol raha hai',
     'Call band karein',
   ],
 }
+function copy(code: string) {
+  return labels[code === 'hi-IN' ? 'hi' : code === 'hinglish' ? 'mix' : 'en']
+}
 export function VoiceCall({ disabled }: { disabled: boolean }) {
-  const { name, who, level, language, stop, t, live, open, match } = useSession()
-  const code = language[0]
-  const [call, info, connecting, listening, speaking, hangup] =
-    labels[code === 'hi-IN' ? 'hi' : code === 'hinglish' ? 'mix' : 'en']
-  const [phase, setPhase] = useState<CallPhase | null>(null)
-  const [expression, express] = useState(1)
-  const [seconds, setSeconds] = useState(0)
-  const active = useRef<null | (() => void)>(null)
+  const { name, language, stop, t, live, open, setCalling } = useSession()
+  const [call, info] = copy(language[0])
   const mounted = useRef(false)
   const requesting = useRef(false)
   useEffect(() => {
-    if (!canCall) return
     mounted.current = true
-    const watcher = AppState.addEventListener('change', (value) => {
-      if (value === 'background') active.current?.()
-    })
     return () => {
       mounted.current = false
-      watcher.remove()
-      active.current?.()
     }
-  }, [who])
-  const running = phase !== null
-  useEffect(() => {
-    if (!running) return
-    const timer = setInterval(() => setSeconds((n) => n + 1), 1000)
-    return () => clearInterval(timer)
-  }, [running])
+  }, [])
   async function begin() {
-    if (active.current || requesting.current || !mounted.current || AppState.currentState !== 'active') return
+    if (requesting.current || !mounted.current || AppState.currentState !== 'active') return
     Keyboard.dismiss()
     stop()
     requesting.current = true
@@ -71,23 +60,7 @@ export function VoiceCall({ disabled }: { disabled: boolean }) {
     requesting.current = false
     if (!mounted.current || AppState.currentState !== 'active') return
     if (!ready) return Alert.alert(t('Microphone access was declined. You can still type in Chat.'))
-    setSeconds(0)
-    express(1)
-    setPhase('connecting')
-    active.current = startCall(
-      { who, level, language: code },
-      setPhase,
-      (failed) => {
-        active.current = null
-        if (!mounted.current) return
-        setPhase(null)
-        if (failed) Alert.alert(t('Voice unavailable'))
-      },
-      (text) => {
-        if (!mounted.current) return
-        express(text ? conversationMotion(intentOf(text, match), false, text) : 2)
-      },
-    )
+    setCalling(true)
   }
   if (!canCall) return null
   return (
@@ -116,78 +89,275 @@ export function VoiceCall({ disabled }: { disabled: boolean }) {
           {call}
         </Txt>
       </Tap>
-      <Modal visible={running} animationType="fade" onRequestClose={() => active.current?.()}>
+    </>
+  )
+}
+
+export function CallPrivacy() {
+  const { language, setCalling, name } = useSession()
+  const paused =
+    language[0] === 'hi-IN' ? 'माइक बंद है' : language[0] === 'hinglish' ? 'Mic band hai' : 'Mic paused'
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: 8,
+        alignItems: 'center',
+        backgroundColor: '#EDE7FF',
+        borderRadius: 18,
+        padding: 10,
+        marginBottom: 10,
+      }}
+    >
+      <Icon n="mute" size={18} color={purple} />
+      <Txt font="Bold" size={13} color={purple} style={{ flex: 1 }}>
+        {name} · {paused}
+      </Txt>
+      <Tap onPress={() => setCalling(false)} style={{ padding: 5 }}>
+        <Txt font="Bold" size={13} color="#A12547">
+          {copy(language[0])[5]}
+        </Txt>
+      </Tap>
+    </View>
+  )
+}
+
+export function CallRoom() {
+  const session = useSession()
+  const {
+    name,
+    who,
+    level,
+    language,
+    t,
+    match,
+    open,
+    review,
+    live,
+    messages,
+    panel,
+    setCalling,
+    offerCallAction,
+  } = session
+  const code = language[0]
+  const [, , connecting, listening, speaking, hangup] = copy(code)
+  const [phase, setPhase] = useState<CallPhase>('connecting')
+  const [expression, express] = useState(1)
+  const [seconds, setSeconds] = useState(0)
+  const [preparing, prepare] = useState(false)
+  const initialAction = useRef(messages.at(-1)?.action)
+  const latest = useRef(session)
+  const pause = useRef(false)
+  const job = useRef<AbortController | null>(null)
+  useLayoutEffect(() => {
+    latest.current = session
+    pause.current = !!panel || preparing
+  })
+  const last = messages.at(-1)?.action !== initialAction.current ? messages.at(-1)?.action : undefined
+  const status = last && 'status' in last ? last.status : undefined
+  const saved = last?.type === 'plan' && status === 'saved'
+  const again = last && (!status || saved)
+  const lastTitle =
+    last?.type === 'plan'
+      ? (session.tasks.find((item) => item.run === last.id)?.name ?? last.steps[0].title)
+      : last?.type === 'tool'
+        ? last.key === 'routine' || last.key === 'disableRoutine'
+          ? session.briefing.labels[0]
+          : t(tools[last.key][0])
+        : last
+          ? t(activityNames[last.type])
+          : ''
+  useEffect(() => {
+    if (!live || !canCall || AppState.currentState !== 'active') {
+      setCalling(false)
+      return
+    }
+    let alive = true
+    const timer = setInterval(() => setSeconds((n) => n + 1), 1000)
+    function offer(action: Parameters<typeof offerCallAction>[0]) {
+      if (!alive || latest.current.panel || !latest.current.inCall) return
+      pause.current = true
+      latest.current.offerCallAction(action)
+    }
+    async function plan(text: string) {
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 22000)
+      job.current = controller
+      prepare(true)
+      pause.current = true
+      try {
+        const result = await agentReply(
+          { who, level, language: code },
+          text,
+          [],
+          false,
+          'Sarvam',
+          controller.signal,
+          localTime(new Date()),
+          true,
+        )
+        if (!alive || controller.signal.aborted) return
+        const action = parseAction(result.action, Date.now())
+        if (action?.type !== 'plan') throw Error('plan')
+        offer(action)
+      } catch {
+        if (alive) Alert.alert(t('My little plan'), t('Couldn’t connect. Try again.'))
+      } finally {
+        clearTimeout(timeout)
+        job.current = null
+        if (alive) prepare(false)
+      }
+    }
+    const end = startCall(
+      { who, level, language: code },
+      setPhase,
+      (failed) => {
+        if (!alive) return
+        alive = false
+        job.current?.abort()
+        setCalling(false)
+        if (failed) Alert.alert(t('Voice unavailable'))
+      },
+      (text) => {
+        if (!alive) return false
+        const current = latest.current
+        const intent = intentOf(text, match)
+        express(text ? conversationMotion(intent, false, text) : 2)
+        if (!text || current.panel || current.busy || job.current || !current.inCall) return false
+        const action = voiceProposal(
+          text,
+          {
+            level,
+            t,
+            tasks: current.tasks,
+            briefing: current.briefing.labels[0],
+            intent,
+            memoryReady: current.recall.ready,
+            listening: current.listening,
+          },
+          Date.now(),
+        )
+        if (!action) return false
+        if (action.type === 'draftPlan') void plan(action.text)
+        else offer(action)
+        return true
+      },
+      () => pause.current || !!job.current,
+    )
+    const watcher = AppState.addEventListener('change', (value) => {
+      if (value === 'background') end()
+    })
+    return () => {
+      alive = false
+      watcher.remove()
+      clearInterval(timer)
+      job.current?.abort()
+      end()
+    }
+  }, [who, level, code, live, setCalling])
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: '#FAF8FF',
+        padding: 24,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 13,
+      }}
+    >
+      <Txt size={34} font="Round">
+        {name}
+      </Txt>
+      <Txt size={15} color={sub}>
+        Sarvam · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      </Txt>
+      <ImageBackground
+        imageStyle={{ width: '100%', height: '100%' }}
+        source={rooms[who]}
+        style={{
+          width: '100%',
+          height: '40%',
+          maxWidth: 400,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 40,
+          overflow: 'hidden',
+        }}
+      >
+        <Mascot
+          model
+          who={who}
+          size={245}
+          motion={phase === 'speaking' || expression === 3 || expression === 6 ? expression : 2}
+          beat={phase === 'speaking' ? 1 : 0}
+        />
         <View
           style={{
-            flex: 1,
-            backgroundColor: '#FAF8FF',
-            padding: 24,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 18,
+            position: 'absolute',
+            bottom: 9,
+            backgroundColor: '#211342D9',
+            padding: 7,
+            borderRadius: 18,
           }}
         >
-          <Txt size={34} font="Round">
-            {name}
-          </Txt>
-          <Txt size={15} color={sub}>
-            Sarvam · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-          </Txt>
-          <ImageBackground
-            imageStyle={{ width: '100%', height: '100%' }}
-            source={rooms[who]}
-            style={{
-              width: '100%',
-              height: '44%',
-              maxWidth: 400,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: 40,
-              overflow: 'hidden',
-            }}
-          >
-            <Mascot
-              model
-              who={who}
-              size={245}
-              motion={phase === 'speaking' || expression === 3 || expression === 6 ? expression : 2}
-              beat={phase === 'speaking' ? 1 : 0}
-            />
-            {running && (
-              <View
-                style={{
-                  position: 'absolute',
-                  bottom: 9,
-                  backgroundColor: '#211342D9',
-                  padding: 7,
-                  borderRadius: 18,
-                }}
-              >
-                <VoiceMeter who={who} />
-              </View>
-            )}
-          </ImageBackground>
-          <Txt font="Bold" color={purple} accessibilityLiveRegion="polite">
-            {phase === 'connecting' ? connecting : phase === 'speaking' ? speaking : listening}
-          </Txt>
-          <Tap
-            onPress={() => active.current?.()}
-            label={hangup}
-            style={{
-              backgroundColor: '#B52248',
-              paddingHorizontal: 26,
-              borderRadius: 35,
-              height: 58,
-              justifyContent: 'center',
-            }}
-          >
-            <Icon n="stop" color="white" />
-            <Txt font="Bold" color="white" style={{ marginStart: 9 }}>
-              {hangup}
-            </Txt>
-          </Tap>
+          <VoiceMeter who={who} />
         </View>
-      </Modal>
-    </>
+      </ImageBackground>
+      <Txt font="Bold" color={purple} accessibilityLiveRegion="polite">
+        {preparing
+          ? t('Plan my day') + '…'
+          : phase === 'connecting'
+            ? connecting
+            : phase === 'speaking'
+              ? speaking
+              : listening}
+      </Txt>
+      {last && (
+        <Tap
+          style={{ borderRadius: 18, backgroundColor: '#EAE4FF', padding: 12, width: '100%', maxWidth: 390 }}
+          disabled={!again || preparing}
+          onPress={() => (saved ? open('day') : review(last))}
+        >
+          <Icon n={status === 'dismissed' ? 'close' : status ? 'check' : 'spark'} size={19} color={purple} />
+          <Txt
+            style={{ flexShrink: 1, marginHorizontal: 10 }}
+            size={14}
+            numberOfLines={1}
+            font="Bold"
+            color={purple}
+          >
+            {(status ? t(status === 'saved' ? 'Done' : 'Cancel') + ' · ' : '') + lastTitle}
+          </Txt>
+          {again && <Icon n="next" size={17} color={purple} />}
+        </Tap>
+      )}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Round
+          active
+          icon="plus"
+          size={52}
+          label={t('Explore')}
+          disabled={preparing}
+          onPress={() => open('tools')}
+        />
+        <Tap
+          onPress={() => setCalling(false)}
+          label={hangup}
+          style={{
+            backgroundColor: '#B52248',
+            paddingHorizontal: 26,
+            borderRadius: 35,
+            height: 58,
+            justifyContent: 'center',
+          }}
+        >
+          <Icon n="stop" color="white" />
+          <Txt font="Bold" color="white" style={{ marginStart: 9 }}>
+            {hangup}
+          </Txt>
+        </Tap>
+      </View>
+    </View>
   )
 }

@@ -18,7 +18,15 @@ Tap **+** beside the message box to open a tool without leaving Chat. Review the
 
 Try typing **Plan my day** for today's agenda or **Set my morning briefing for 7:30 am** to preview a recurring alert. On a college or higher profile, try **Remind me to bring lunch in 10 minutes**, **Mark bring lunch done** or **Remember that I like chess**. Review the details in the popup. Close it to keep the proposal in this chat or tap **Cancel** to decline a plan. A saved plan appears with its progress and a delete button.
 
-The picker uses your selected app language. Local command recognition covers English, selected Hindi phrases and translated tool labels. The same commands work in reviewed voice transcripts. Free-form live calls cannot grant permissions or make changes.
+The picker uses your selected app language. Local command recognition covers English, selected Hindi phrases and translated tool labels. The same commands work in reviewed voice transcripts. Live calls can now open these same tools for review.
+
+## Actions during a call
+
+With a college or higher profile and live Sarvam replies enabled, choose **Chat → Call** on Android. Try “Folio, remind me to stretch in ten minutes”, “Mark stretch done”, “Remember that I like chess” or “Set my morning briefing for seven thirty am”. Use **+** during the call for the full picker. English commands have the widest coverage. Selected Hindi and Hinglish phrases work too.
+
+- Check titles, times and permissions on screen. Tap to approve, edit or cancel. A spoken yes cannot approve a request. Closing the popup leaves the proposal available in the current chat. Use **End call** on the popup to disconnect while you review.
+- While a sheet is open, the audio session stays active and sends silence in place of microphone samples. Closing the sheet resumes live audio. The three-minute limit still applies. Backgrounding the app, switching profile or leaving live mode ends the call.
+- Sarvam receives live audio and may retain it and the transcript. The phone checks caller text for commands. For complex planning and reminder requests it can send just that request through the Nibloft backend to Sarvam for proposed steps. This request has no conversation history or stored memories. The app keeps action cards in the current chat and drops ordinary call transcripts. Only approved changes are saved.
 
 ## Morning briefings and day planning
 
@@ -40,7 +48,7 @@ On a college, postgraduate or doctoral profile, open **Chat → + → My memory 
 - **Home follow-ups** bring back a recent topic with a question or practice suggestion. Tap the card to continue, prepare a plan or review a reminder for 9 am tomorrow. Close it to skip the rest of the day. A reminder needs your approval before it can send a notification.
 - **Live sharing** appears during a live text chat. If you enable it, a reply can use up to two matching excerpts. It switches off when you clear chat, change profiles, disconnect or restart. Choosing a memory for a plan copies it into an editable message that you can send yourself.
 
-Each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full chat transcripts and direct voice calls are excluded from saved memory. A reviewed microphone message counts as text when you send it.
+Each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full chat transcripts and ordinary voice turns are excluded from saved memory. Approving an explicit spoken memory request can save that excerpt. A reviewed microphone message counts as text when you send it.
 
 **Clear conversation** removes the current chat. To forget saved excerpts, delete one or all in **My memory book**. Deletion also clears the current chat and live sharing. Saved plans and the separate handwritten note are managed independently. Anyone using the same phone and profile can see the collection.
 

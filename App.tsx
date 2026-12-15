@@ -1,3 +1,4 @@
+import { CallRoom, CallPrivacy } from './src/components/VoiceCall'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
 import React from 'react'
@@ -60,9 +61,11 @@ function Mobile() {
           behavior="padding"
         >
           <Enter key={screen + '-' + prefs.ready} style={{ flex: 1 }}>
-            <Router />
+            {session.inCall ? <CallRoom /> : <Router />}
           </Enter>
-          {prefs.ready && main.includes(screen) && !typing && <Dock current={screen} go={go} />}
+          {!session.inCall && prefs.ready && main.includes(screen) && !typing && (
+            <Dock current={screen} go={go} />
+          )}
           <Sheet
             visible={!!panel}
             title={
@@ -76,6 +79,7 @@ function Mobile() {
               if (!session.busy && !session.briefing.saving) open('')
             }}
             page={panel}
+            notice={session.inCall ? <CallPrivacy /> : undefined}
           >
             <Settings />
           </Sheet>

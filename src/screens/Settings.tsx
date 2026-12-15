@@ -17,6 +17,7 @@ import { useSession } from '../hooks/useSession'
 export function Settings() {
   const {
     prefs,
+    inCall,
     request,
     notes,
     setNotes,
@@ -71,7 +72,13 @@ export function Settings() {
       return <Games />
     case 'game':
       return (
-        <View style={{ height: Math.max(320, height * 0.7), overflow: 'hidden', borderRadius: 24 }}>
+        <View
+          style={{
+            height: Math.max(320, height * (inCall ? 0.57 : 0.7)),
+            overflow: 'hidden',
+            borderRadius: 24,
+          }}
+        >
           <Playground who={playing ?? who} copy={words} exit={() => open('play')} />
         </View>
       )

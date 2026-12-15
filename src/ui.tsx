@@ -381,12 +381,14 @@ export function Enter({ children, style }: { children: React.ReactNode; style?: 
   )
 }
 export function Sheet({
+  notice,
   page,
   visible,
   onClose,
   title,
   children,
 }: {
+  notice?: React.ReactNode
   page?: string
   visible: boolean
   onClose: () => void
@@ -442,6 +444,7 @@ export function Sheet({
             </Txt>
             <Round label={t('Close')} icon="close" onPress={onClose} />
           </View>
+          {notice}
           <ScrollView
             key={page}
             scrollEnabled={page !== 'game'}

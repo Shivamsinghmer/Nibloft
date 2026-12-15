@@ -265,6 +265,15 @@ export function useChat(
     if (answer.remote && audible.current) void speakReply(answer.text, answer.motion)
     if (prefs.sound && answer.scene !== undefined) speak(who, answer.scene, expression)
   }
+  // Only a local proposal is shown after a call. Never store or send the
+  // surrounding transcript as part of chat history or automatic memories.
+  function offerCallAction(action: Action) {
+    setMessages((old) => [
+      ...old,
+      { mine: true, text: t('Voice') },
+      { mine: false, text: t('Your companion'), motion: 5, action },
+    ])
+  }
   function prepareReminder(value: string) {
     if (level < 5 || waiting || listening || job.current || recall.focus?.text !== value) return
     propose(value, 0, t('Tomorrow morning'))
@@ -289,6 +298,7 @@ export function useChat(
     if (!waiting) void send(t(moods[i]), [0, 5].includes(i) ? 0 : [2, 3, 4, 6].includes(i) ? 1 : -1)
   }
   return {
+    offerCallAction,
     prepareReminder,
     propose,
     planning,

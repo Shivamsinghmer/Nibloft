@@ -101,7 +101,7 @@ export function Chat() {
           provider === 'Sarvam' &&
           !panel &&
           ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
-            <VoiceCall disabled={waiting || capturing} key={who + language[0]} />
+            <VoiceCall disabled={waiting || capturing || busy || !!work} key={who + language[0]} />
           )}
         <Round icon="more" label={t('Settings')} onPress={() => open('settings')} />
       </View>

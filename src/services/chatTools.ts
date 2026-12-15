@@ -3,6 +3,7 @@ import type { Task } from '../model'
 // Only the on-device router can propose settings changes or name a local task.
 // Remote model actions continue through the narrower parseAction allowlist.
 export const tools = {
+  tools: ['Explore', 'plus'],
   brief: ['Plan my day', 'sunrise'],
   day: ['My tasks', 'list'],
   compose: ['Set a reminder', 'bell'],
@@ -128,7 +129,7 @@ export function chatTool(
     ['memory', /^(?:show|open|manage) (?:me )?(?:my )?(?:memories|memory|memory book|notes)$/],
     ['language', /^(?:switch|change|choose) (?:my |the )?language$|^भाषा बदलो$/u],
     ['buddy', /^(?:switch|change|choose) (?:my |the )?(?:companion|mascot|buddy)$|^साथी बदलो$/u],
-    ['stage', /^(?:switch|change) (?:my )?(?:stage|grade|class)$/],
+    ['stage', /^(?:switch|change|choose) (?:(?:my|your|the) )?(?:stage|grade|class)$/],
     ['settings', /^(?:open )?(?:voice |sound |app )?settings$/],
     ['live', /^(?:enable|start|connect|turn on) (?:live replies|live chat|voice chat|voice)$/],
     ['clear', /^(?:clear|delete|reset) (?:the |this |my )?(?:chat|conversation)$/],

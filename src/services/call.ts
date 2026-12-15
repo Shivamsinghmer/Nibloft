@@ -1,3 +1,4 @@
+import { callerTurns } from './callActions'
 import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
@@ -17,8 +18,11 @@ export function startCall(
   identity: Identity,
   state: (phase: CallPhase) => void,
   ended: (failed: boolean) => void,
-  onTurn: (text: string) => void,
+  onTurn: (text: string) => boolean,
+  reviewing: () => boolean,
 ) {
+  const nextTranscript = callerTurns()
+  let suppressReply = false
   const controller = new AbortController()
   const { signal } = controller
   let socket: WebSocket | undefined
@@ -28,9 +32,22 @@ export function startCall(
   let polling = false,
     lastVoice = 0,
     speaking = false
-  const releaseFace = animateVoice(identity.who, (now) => timeline.read(now))
+  const track = () => animateVoice(identity.who, (now) => timeline.read(now))
+  let releaseFace = track()
+  let wasReviewing = false
   async function samplePlayback() {
     if (polling || signal.aborted) return
+    const paused = reviewing()
+    if (paused !== wasReviewing) {
+      wasReviewing = paused
+      if (paused) {
+        if (ready && !suppressReply) interrupt()
+      } else {
+        // A local read-aloud preview may have temporarily owned the face.
+        releaseFace()
+        releaseFace = track()
+      }
+    }
     polling = true
     const current = timeline
     try {
@@ -56,6 +73,14 @@ export function startCall(
     }
   }
   let voice = characterVoice(identity.who, 16000)
+  function interrupt() {
+    lastVoice = 0
+    speaking = false
+    timeline = callTimeline()
+    voice = characterVoice(identity.who, 16000)
+    output.interrupt().catch(() => finish(true))
+    state('listening')
+  }
   let ready = false
   let opened = false
   let lastAudio = Date.now()
@@ -115,8 +140,10 @@ export function startCall(
       if (signal.aborted) return ws.close()
       send('action.interaction_start', { initial_language_name: info.language })
       subscription = new NativeEventEmitter(input).addListener('onAudioData', ({ audioData }) => {
-        if (!signal.aborted)
-          send('media.audio_chunk', { audio_base64: audioData, format: 'audio/wav', sample_rate: 16000 })
+        if (signal.aborted) return
+        // Preserve the call clock with zero PCM while a private sheet is open.
+        const audio = reviewing() ? fromByteArray(new Uint8Array(toByteArray(audioData).length)) : audioData
+        send('media.audio_chunk', { audio_base64: audio, format: 'audio/wav', sample_rate: 16000 })
       })
       input.startRecordingWithAEC().catch(() => finish(true))
     }
@@ -134,27 +161,29 @@ export function startCall(
           case 'server.system.ping':
             send('system.pong', { event_id: msg.event_id })
             break
-          case 'server.event.transcription':
-            if (msg.role === 'user' && typeof msg.content === 'string') onTurn(msg.content)
+          case 'server.event.transcription': {
+            const text = nextTranscript(msg, Date.now())
+            if (text && !reviewing()) {
+              // A handled tool replaces the remote conversational response for this turn.
+              suppressReply = onTurn(text)
+              if (suppressReply) interrupt()
+            }
             break
+          }
           case 'server.event.user_speech_start':
-            onTurn('')
-            break
           case 'server.event.user_interrupt':
-            lastVoice = 0
-            speaking = false
-            timeline = callTimeline()
-            onTurn('')
-            voice = characterVoice(identity.who, 16000)
-            output.interrupt().catch(() => finish(true))
-            state('listening')
+            if (!reviewing()) {
+              suppressReply = false
+              onTurn('')
+            }
+            if (msg.type === 'server.event.user_interrupt') interrupt()
             break
           case 'server.action.interaction_end':
             finish()
             break
           case 'server.media.audio_chunk': {
             // Sarvam sends 8 kHz silence before negotiating 16 kHz PCM.
-            if (msg.sample_rate !== 16000 || !msg.audio_base64) break
+            if (suppressReply || reviewing() || msg.sample_rate !== 16000 || !msg.audio_base64) break
             const chunk = toByteArray(msg.audio_base64)
             const samples = voice(new Int16Array(chunk.buffer))
             timeline.append(samples)
