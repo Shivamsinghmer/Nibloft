@@ -1,3 +1,4 @@
+import { apps } from '../services/connected'
 import { tools } from '../services/chatTools'
 import React, { useState } from 'react'
 import { ActivityIndicator, Alert, TextInput, View } from 'react-native'
@@ -68,11 +69,13 @@ export function AgentCard({ action }: { action: Action }) {
       ? [t('My little plan'), 'plan']
       : action.type === 'tool'
         ? [
-            action.key === 'routine' || action.key === 'disableRoutine'
-              ? briefing.labels[0]
-              : action.key === 'audio'
-                ? t('Voice')
-                : t(tools[action.key][0]),
+            action.external
+              ? apps[action.external.app]
+              : action.key === 'routine' || action.key === 'disableRoutine'
+                ? briefing.labels[0]
+                : action.key === 'audio'
+                  ? t('Voice')
+                  : t(tools[action.key][0]),
             tools[action.key][1],
           ]
         : [
@@ -105,7 +108,7 @@ export function AgentCard({ action }: { action: Action }) {
       </View>
       {status ? (
         <Txt color={inks[tone]} size={13} font="Bold">
-          {t(resolved ? 'Done' : 'Cancel')}
+          {t(status === 'unknown' ? 'Check the app before retrying' : resolved ? 'Done' : 'Cancel')}
         </Txt>
       ) : (
         <Icon n="next" color={inks[tone]} />

@@ -14,6 +14,7 @@ import { Router } from './src/screens/Router'
 import { Settings } from './src/screens/Settings'
 const titles: Record<string, string> = {
   tools: 'Explore',
+  connected: 'Connected apps',
   review: 'Add to My day',
   request: 'Your companion',
   day: 'My day',
@@ -72,7 +73,9 @@ function Mobile() {
     Bold: require('@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf'),
   })
   const session = useSessionState()
-  const Panel = ['memory', 'live', 'callNote', 'callStart'].includes(session.panel) ? ProtectedSheet : Sheet
+  const Panel = ['memory', 'live', 'callNote', 'callStart', 'connected'].includes(session.panel)
+    ? ProtectedSheet
+    : Sheet
   const { prefs, loaded, screen, panel, reduce, typing, open, go, t, rtl } = session
   if (!loaded || (!fonts && !err))
     return (

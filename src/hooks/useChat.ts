@@ -5,6 +5,7 @@ import {
   unsafeReply,
 } from '../../supabase/functions/_shared/guardrails'
 import { callExcerpts } from '../services/callNotes'
+import { connectedProposal } from '../services/connected'
 import { chatTool, tools, type Tool } from '../services/chatTools'
 import briefCopy from '../data/brief-copy.json'
 import { useEffect, useRef, useState } from 'react'
@@ -81,7 +82,7 @@ export function useChat(
       ),
     )
   }
-  function resolveTool(tool: Tool, status: 'dismissed' | 'saved') {
+  function resolveTool(tool: Tool, status: 'dismissed' | 'saved' | 'unknown') {
     setMessages((old) => old.map((m) => (m.action === tool ? { ...m, action: { ...tool, status } } : m)))
   }
   const job = useRef<AbortController | null>(null)
@@ -153,7 +154,8 @@ export function useChat(
         : t(action.type === 'plan' ? 'My little plan' : activityNames[action.type])
     let local: Action | undefined
     if (!quiet && forced === undefined) {
-      if (level >= 5) local = localAction(text, Date.now())
+      if (level >= 5 && !restricted)
+        local = connectedProposal(text, level, Date.now()) ?? localAction(text, Date.now())
       if (!local && !wantsPlan) local = chatTool(text, level, tasks, t, briefCopy[prefs.lang - 1][0])
     }
     if (wantsPlan && (!live || provider !== 'Sarvam') && !local) {

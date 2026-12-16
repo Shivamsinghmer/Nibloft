@@ -6,6 +6,7 @@ import {
 } from '../../supabase/functions/_shared/guardrails.ts'
 import type { Task } from '../model'
 import { localAction, type Action } from './actions.ts'
+import { connectedProposal } from './connected.ts'
 import { chatTool } from './chatTools.ts'
 import { canKeep, explicitMemory, recallQuery } from './recall.ts'
 
@@ -148,6 +149,8 @@ export function voiceProposal(raw: string, ctx: CallContext, now: number): CallP
     return { type: 'memory' }
   if (/^(?:open|show) (?:the |my )?(?:tools|actions|action menu)$/i.test(input))
     return { type: 'tool', key: 'tools' }
+  const external = connectedProposal(/\bslack\b/i.test(input) ? input : times(input), ctx.level, now)
+  if (external) return external
   const note = explicitMemory(input)
   if (note) {
     if (ctx.memoryReady && canKeep(input, ctx.intent, false) && canKeep(note, ctx.intent, false))

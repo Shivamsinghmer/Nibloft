@@ -31,6 +31,7 @@ function server(
   const voiceSessions = []
   const upstream = request
   request = (url, options) => upstream(url, { ...options, redirect: 'error' })
+  const broker = require('./connections.cjs').connections(request)
   key = key?.trim()
   // Existing single-key installations can continue to use one Sarvam subscription.
   const transcriptionKey = speechToTextKey?.trim() || key
@@ -55,6 +56,8 @@ function server(
       if (!hosted && req.headers.host !== host) return end(403, {})
       if (hosted) {
         if (req.method === 'GET' && req.url === '/ready') return end(200, { service: 'nibloft' })
+        if (req.method === 'GET' && /^\/connect\/callback\/(google|slack)\?/.test(req.url))
+          return broker.callback(req.url, res)
         if (req.headers['sec-fetch-site'] === 'cross-site') return end(403, {})
         const auth = Buffer.from(req.headers.authorization || '')
         if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return end(401, {})
@@ -76,7 +79,11 @@ function server(
         })
       const url = new URL('http://' + host)
       const path = req.url.split('?')[0]
-      if (req.method !== 'POST' || !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
+      if (
+        req.method !== 'POST' ||
+        (!(hosted && path === '/connect') &&
+          !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
+      )
         return end(404, {})
       if (!hosted && req.headers.origin !== 'http://' + host) return end(403, {})
       const controller = new AbortController()
@@ -87,7 +94,7 @@ function server(
           url.search = req.url.slice(path.length)
           return await sarvam.transcribe(req, url, transcriptionKey, request, signal, end)
         }
-        if (!key && !international) return end(404, {})
+        if (!key && !international && path !== '/connect') return end(404, {})
         if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
           return end(403, {})
         if (Number(req.headers['content-length']) > 66000) return end(413, {})
@@ -101,6 +108,7 @@ function server(
         }
         const input = JSON.parse(raw)
         if (!input || typeof input !== 'object' || Array.isArray(input)) return end(400, {})
+        if (path === '/connect') return await broker.handle(input, signal, end)
         if (path === '/agent-session') {
           if (hosted) {
             const now = Date.now()

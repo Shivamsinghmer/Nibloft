@@ -4,6 +4,7 @@ import type { Task } from '../model'
 // Remote model actions continue through the narrower parseAction allowlist.
 export const tools = {
   tools: ['Explore', 'plus'],
+  connected: ['Connected apps', 'cloud'],
   brief: ['Plan my day', 'sunrise'],
   day: ['My tasks', 'list'],
   compose: ['Set a reminder', 'bell'],
@@ -34,16 +35,18 @@ export type Tool = {
   minute?: number
   afternoon?: boolean
   enabled?: boolean
+  external?: import('./connected').Draft
   taskId?: string
   note?: string
-  status?: 'saved' | 'dismissed'
+  status?: 'saved' | 'dismissed' | 'unknown'
 }
 export const groups: ToolKey[][] = [
   ['brief', 'day', 'compose', 'routine'],
   ['moods', 'memory', 'study', 'play'],
-  ['buddy', 'language', 'stage', 'live', 'settings', 'clear'],
+  ['connected', 'buddy', 'language', 'stage', 'live', 'settings', 'clear'],
 ]
 export function permitted(key: ToolKey, level: number) {
+  if (key === 'connected') return [5, 6, 7].includes(level)
   return (
     level >= 5 || !['remember', 'auto', 'memory', 'live', 'compose', 'complete', 'reschedule'].includes(key)
   )

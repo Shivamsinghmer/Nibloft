@@ -7,9 +7,14 @@ import { Action, Icon, Mascot, Tap, Txt, inks, tints, purple, styles as s, sub }
 import memoryCopy from '../data/memory-copy.json'
 
 export function ChatTools() {
-  const { level, t, name, who, review, briefing, liveEnabled, messages, draft } = useSession()
+  const { level, restricted, t, name, who, review, briefing, liveEnabled, messages, draft } = useSession()
   function tile(key: ToolKey, index: number) {
-    if (!permitted(key, level) || (key === 'clear' && !messages.length && !draft)) return null
+    if (
+      (key === 'connected' && restricted) ||
+      !permitted(key, level) ||
+      (key === 'clear' && !messages.length && !draft)
+    )
+      return null
     const [label, icon] = tools[key]
     const title =
       key === 'routine'

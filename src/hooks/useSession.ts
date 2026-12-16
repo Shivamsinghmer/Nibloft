@@ -159,7 +159,7 @@ export function useSessionState() {
     if (added && action && screen === 'chat' && !panel && !planner.busy) review(action)
   }, [messages])
   function open(id: string, action?: Action) {
-    if (restricted && ['memory', 'live', 'callStart', 'callNote'].includes(id)) {
+    if (restricted && ['memory', 'live', 'callStart', 'callNote', 'connected'].includes(id)) {
       restrictSession()
       return
     }
@@ -279,6 +279,7 @@ export function useSessionState() {
   return {
     prefs,
     loaded,
+    restricted,
     tasks,
     step,
     next,

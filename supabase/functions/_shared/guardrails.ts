@@ -15,6 +15,7 @@ export function containsSecret(text: string) {
   const s = clean(text)
   return (
     containsSyncKey(s) ||
+    /(?:hooks\.slack\.com\/services\/|\bxox[baprs]-[\w-]{8,}|\bya29\.[\w.-]{10,})/i.test(s) ||
     /(?:\b(?:sb_secret_|sk-(?:proj-)?|gh[pousr]_|github_pat_|AKIA)[\w-]{8,}|\beyJ[\w-]{8,}\.[\w-]+\.[\w-]+|\bBearer +[\w.-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i.test(
       s,
     ) ||

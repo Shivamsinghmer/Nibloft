@@ -61,6 +61,19 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
   if (!response.ok) throw Error('response')
   return response
 }
+export async function connectionRequest(body: object, signal: AbortSignal) {
+  if (!hosted) throw Error('unconfigured')
+  const response = await fetch(api + '/connect', {
+    method: 'POST',
+    headers: { ...headers(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+    redirect: 'error',
+  })
+  if (response.status === 503 || response.status === 404) throw Error('unconfigured')
+  if (!response.ok) throw Error('connection')
+  return response.json()
+}
 export async function agentAvailable(who: number, signal: AbortSignal) {
   const response = await fetch(api + '/health', { signal, headers: headers() })
   if (!response.ok) return false

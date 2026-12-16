@@ -1,3 +1,4 @@
+import { ConnectedApps } from '../components/ConnectedApps'
 import { ReviewCallNote } from '../components/CallNotes'
 import { CallSetup } from '../components/VoiceCall'
 import React from 'react'
@@ -20,6 +21,7 @@ import { useSession } from '../hooks/useSession'
 export function Settings() {
   const {
     prefs,
+    restricted,
     draftNote,
     inCall,
     request,
@@ -60,6 +62,10 @@ export function Settings() {
       return <ChatTools />
     case 'review':
       return level >= 5 && request?.type === 'plan' ? <Review plan={request} /> : null
+    case 'connected':
+      return level >= 5 && !restricted ? (
+        <ConnectedApps tool={request?.type === 'tool' ? request : undefined} />
+      ) : null
     case 'request':
       return request?.type === 'tool' ? <PermissionRequest tool={request} /> : null
     case 'compose':
@@ -158,6 +164,14 @@ export function Settings() {
         <>
           {level >= 5 && <MemoryStorage />}
           <BriefRow settings />
+          {level >= 5 && !restricted && (
+            <Row
+              title={t('Connected apps')}
+              subtext="Google Calendar · Google Tasks · Slack"
+              icon="cloud"
+              onPress={() => open('connected')}
+            />
+          )}
           <Row
             title={t('Change companion')}
             subtext={name}
