@@ -92,7 +92,7 @@ const units: Record<string, number> = {
   sixty: 60,
 }
 function spokenRequest(raw: string) {
-  return raw
+  const normalized = raw
     .normalize('NFKC')
     .trim()
     .replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 2406))
@@ -101,8 +101,14 @@ function spokenRequest(raw: string) {
     .replace(/[^\S\n\t]+/g, ' ')
     .replace(/^(?:(?:hello|hey|hi|okay|ok)[,.]?\s+)?(?:zippy|folio|inky|ज़िप्पी|फोलियो|इंकी)[,.!]?\s+/iu, '')
     .replace(/^(?:(?:please|can you|could you|would you|will you|kindly)[,]?\s+)+/i, '')
-    .replace(/(?:,? please)?[.!?।,]*$/i, '')
-    .trim()
+  // Punctuation in a dictated message is part of the draft.
+  if (
+    /^(?:draft|compose|write|send|prepare|create|save|email)\b.*@.*\b(?:saying|that says|body)\b/i.test(
+      normalized,
+    )
+  )
+    return normalized
+  return normalized.replace(/(?:,? please)?[.!?।,]*$/i, '').trim()
 }
 function times(text: string) {
   return text

@@ -52,6 +52,29 @@ const none = () => {
   throw Error('unexpected network')
 }
 const typed = (q) => connectedProposal(q, 5, now)?.external
+test('explicit email fields keep subject, message punctuation and recipient separate', () => {
+  const body = 'Can we move the meeting to 4:30?'
+  for (const request of [
+    'Send email to amy@example.org, give subject about Project update and body ' + body,
+    'Send an email to amy@example.org, subject: Project update, body: ' + body,
+    'Email amy@example.org about Project update saying ' + body,
+  ]) {
+    const proposal = typed(request)
+    assert.deepEqual(proposal.google, {
+      kind: 'mail',
+      to: 'amy@example.org',
+      title: 'Project update',
+      body,
+      send: true,
+    })
+    assert.deepEqual(voiceProposal(request, profile, now)?.external, proposal)
+    assert.equal(payload(proposal, now), undefined)
+  }
+  assert.equal(
+    typed('Draft an email to amy@example.org subject Notes body Keep saying hello to everybody.').google.body,
+    'Keep saying hello to everybody.',
+  )
+})
 test('both chat and live voice return editable proposals with no executable generic payload', () => {
   for (const [q, kind] of [
     ['Draft an email to amy@example.org about exam dates', 'mail'],

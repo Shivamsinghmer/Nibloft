@@ -76,14 +76,25 @@ export function googleIntent(q: string): Draft | undefined {
   if (!kind) return
   const work = freshWork(kind)
   const app = direct || reply ? 'gmail' : 'drive'
-  const parts = line.split(/\s+(?:saying|that says|with (?:body|text|content)|body)\s*[:,-]?\s+|:\s+/i)
+  // Split a new email only once. Colons, punctuation and additional uses
+  // of "body" or "saying" in the actual message belong to the recipient.
+  const divider =
+    direct && !reply
+      ? /[,;]?\s+(?:and\s+)?(?:saying|that says|with (?:body|text|content)|(?:the )?body)(?:\s*[:,\-]\s*|\s+)/i.exec(
+          q,
+        )
+      : null
+  const parts = divider
+    ? [q.slice(0, divider.index), q.slice(divider.index + divider[0].length)]
+    : line.split(/\s+(?:saying|that says|with (?:body|text|content)|body)\s*[:,-]?\s+|:\s+/i)
   const head = parts.shift()!
   work.body = parts.join(': ').trim()
   let query = ''
   if (direct && !reply) {
     if ((head.match(/@/g) || []).length <= 1)
       work.to = head.match(/(?:^|\s)([^\s,;]+@[^\s,;]+)/)?.[1]?.replace(/[.,]$/, '') || ''
-    work.title = head.match(/\b(?:subject|about|titled|regarding)\s+(.+)/i)?.[1]?.trim() || ''
+    work.title =
+      head.match(/\b(?:subject(?:\s+about)?|about|titled|regarding)(?:\s*:\s*|\s+)(.+)/i)?.[1]?.trim() || ''
     if (!work.body)
       work.prompt = head.match(
         /\b(?:asking|explaining|requesting|telling|reminding|about|to ask|to thank)\b.+$/i,
