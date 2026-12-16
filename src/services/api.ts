@@ -37,7 +37,7 @@ export async function checkProvider(provider: Provider, signal: AbortSignal, cod
   return provider === 'Sarvam' ? health.regional === true : health.international === true
 }
 
-async function post(path: string, identity: Identity, body: object, signal: AbortSignal) {
+async function post(path: string, identity: Identity, body: object, signal: AbortSignal, transport = fetch) {
   if (![5, 6, 7].includes(identity.level)) throw Error('disabled')
   const data = body as Record<string, unknown>
   const texts = [data.text, ...(Array.isArray(data.history) ? data.history : [])]
@@ -48,7 +48,7 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
     (Array.isArray(data.memories) && data.memories.some((v) => typeof v !== 'string' || privateNote(v)))
   )
     throw Error('guardrail')
-  const response = await fetch(api + path, {
+  const response = await transport(api + path, {
     method: 'POST',
     headers: { ...headers(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...identity, ...body }),
@@ -150,6 +150,30 @@ export async function agentReply(
     signal,
   )
   return response.json()
+}
+export async function callStream(
+  identity: Identity,
+  text: string,
+  history: string[],
+  memories: string[],
+  signal: AbortSignal,
+  transport: typeof fetch,
+) {
+  return post(
+    '/chat',
+    identity,
+    {
+      text,
+      history: history.slice(-10),
+      memories: memories.slice(0, 2),
+      provider: 'Sarvam',
+      mode: 'auto',
+      call: true,
+      stream: true,
+    },
+    signal,
+    transport,
+  )
 }
 export async function ask(
   identity: Identity,

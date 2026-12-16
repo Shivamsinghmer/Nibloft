@@ -1,3 +1,4 @@
+import { clockMessage } from '../services/deviceClock'
 import { AppMarks, marksIn } from './AppMarks'
 import { WorkActivity } from './WorkActivity'
 import { proposalName } from '../services/connected'
@@ -323,6 +324,11 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
             <Txt size={13} numberOfLines={2}>
               {items.find((v) => !v.done)?.name ?? t('All done for today')}
             </Txt>
+            {items.length === 1 && items[0].clock && (
+              <Txt size={13} color="#096756">
+                {clockMessage(lang, items[0].clock)}
+              </Txt>
+            )}
           </View>
         </Tap>
         <Round

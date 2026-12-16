@@ -5,7 +5,8 @@ import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
-import { transcribe, ask, synthesize, type Identity } from './api'
+import { readCall } from './callStream'
+import { callStream, transcribe, ask, synthesize, type Identity } from './api'
 
 // Use the Android PCM and echo cancellation modules from sarvam-conv-ai-sdk.
 // Keeping the transport separate avoids passing an API key to the mobile SDK.
@@ -24,6 +25,7 @@ export function startCall(
   reviewing: () => boolean,
   memory?: {
     // Only one answer to a visible clarification, never an approval.
+    transport?: typeof fetch
     answering?: () => boolean
     context: () => string[]
     pending: (value: boolean) => void
@@ -55,6 +57,26 @@ export function startCall(
       !signal.aborted &&
       (line ? !line.signal.aborted && reviewing() === line.review : !reviewing())
     try {
+      if (!line && memory?.transport) {
+        const stream = await callStream(identity, text, history, excerpts, turn.signal, memory.transport)
+        let buffers = 0
+        const push = async (chunk: Int16Array) => {
+          if (!valid()) throw Error('stale')
+          timeline.append(voice(chunk))
+          await output.playAudioChunk(fromByteArray(new Uint8Array(chunk.buffer)))
+          if (++buffers === 3 && valid()) memory.pending(false)
+        }
+        const reply = await readCall(stream, valid, push)
+        await push(new Int16Array(1600))
+        for (let i = 0; i < 5; i++) {
+          if (!valid()) return
+          await output.playAudioChunk(fromByteArray(new Uint8Array(6400)))
+        }
+        if (!valid()) return
+        history = [...history, text, reply].slice(-10)
+        memory.onReply(reply)
+        return
+      }
       const full = line
         ? text
         : await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts, true)
@@ -105,7 +127,10 @@ export function startCall(
       history = [...history, text, reply].slice(-10)
       memory?.onReply(reply)
     } catch {
-      if (valid()) memory?.failed()
+      if (valid()) {
+        interrupt()
+        memory?.failed()
+      }
     } finally {
       clearTimeout(timer)
       if (response === turn) {
@@ -313,7 +338,7 @@ export function startCall(
     opened = true
     await input.setVoiceChatMode()
     if (signal.aborted) return
-    await output.configureBuffering(4, 1, 4, 32)
+    await output.configureBuffering(3, 0, 3, 256)
     if (signal.aborted) return
     await output.initialize(16000)
     if (signal.aborted) return

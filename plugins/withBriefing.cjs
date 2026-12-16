@@ -60,6 +60,7 @@ module.exports = function withBriefing(config) {
       const dest = path.join(root, 'java/app/nibloft/companion')
       await fs.mkdir(dest, { recursive: true })
       await fs.copyFile(path.join(__dirname, 'Briefing.kt'), path.join(dest, 'Briefing.kt'))
+      await fs.copyFile(path.join(__dirname, 'DeviceClock.kt'), path.join(dest, 'DeviceClock.kt'))
       const drawable = path.join(root, 'res/drawable')
       await fs.mkdir(drawable, { recursive: true })
       const paths = Array.from(sun.matchAll(/ d="([^"]+)"/g), (m) => m[1]).join(' ')

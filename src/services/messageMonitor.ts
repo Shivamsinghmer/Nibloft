@@ -72,6 +72,7 @@ async function permissions(ask: boolean, title: string) {
     await n.setNotificationChannelAsync(notification, {
       name: title,
       importance: n.AndroidImportance.HIGH,
+      sound: 'nibloft_chime.wav',
       lockscreenVisibility: n.AndroidNotificationVisibility.PRIVATE,
     })
   let p = await n.getPermissionsAsync()
@@ -95,7 +96,7 @@ async function publish(data: Monitor, user: { lang: number; who: number }) {
       title: names[user.who] + ' · ' + label[0],
       body: label[1] + ' · ' + items.length,
       data: { messageReview: true },
-      sound: 'default',
+      sound: 'nibloft_chime.wav',
     },
     trigger: Platform.OS === 'android' ? { channelId: notification } : null,
   })

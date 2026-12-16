@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -33,6 +34,12 @@ private object Briefs {
     const val NOTICE = 739
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
+    private fun sound(c: Context) = Uri.parse("android.resource://"+c.packageName+"/raw/nibloft_chime")
+
+    private fun chime(c: Context, channel: NotificationChannel): NotificationChannel {
+        channel.setSound(sound(c), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+        return channel
+    }
     private fun storage(c: Context) = c.getSharedPreferences("daily-brief", Context.MODE_PRIVATE)
     private fun alarm(c: Context) = c.getSystemService(AlarmManager::class.java)
     private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
@@ -76,13 +83,13 @@ private object Briefs {
         val data = JSONObject(raw)
         if (Build.VERSION.SDK_INT >= 26) {
             manager(c).createNotificationChannel(
-                NotificationChannel(CHANNEL, data.getString("heading"), NotificationManager.IMPORTANCE_DEFAULT)
+                chime(c, NotificationChannel(CHANNEL, data.getString("heading"), NotificationManager.IMPORTANCE_DEFAULT))
             )
         }
         if (Build.VERSION.SDK_INT >= 26 && data.optBoolean("automate")) {
             manager(c).createNotificationChannel(
-                NotificationChannel(REVIEW, data.getString("heading") + " · " + data.getString("review"),
-                    NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE }
+                chime(c, NotificationChannel(REVIEW, data.getString("heading") + " · " + data.getString("review"),
+                    NotificationManager.IMPORTANCE_HIGH)).apply { lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE }
             )
         }
         val previous = store.getString("config", null)
@@ -160,6 +167,7 @@ private object Briefs {
         }
         val notification = NotificationCompat.Builder(c, channel)
             .setPriority(if (review) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setSound(sound(c))
             .setSmallIcon(R.drawable.ic_brief).setColor(0xff6742d4.toInt())
             .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -191,6 +199,6 @@ class BriefModule(private val context: ReactApplicationContext) : ReactContextBa
 }
 
 class BriefPackage : ReactPackage {
-    override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(BriefModule(context))
+    override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = listOf(BriefModule(context), DeviceClock(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }

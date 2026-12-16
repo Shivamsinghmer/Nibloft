@@ -1,0 +1,101 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { clockRequest } from '../src/services/deviceClock.ts'
+import { readCall } from '../src/services/callStream.ts'
+import { callCapture } from '../src/services/callCapture.ts'
+
+test('standalone Clock reminders use real time and never set an earlier alarm for a future date', () => {
+  const now = +new Date(2026, 11, 16, 21, 30, 14)
+  assert.equal(clockRequest(now + 60000, now).kind, 'timer')
+  assert.deepEqual(clockRequest(+new Date(2026, 11, 17, 7, 30), now), { kind: 'alarm', hour: 7, minute: 30 })
+  assert.equal(clockRequest(+new Date(2026, 11, 17, 7, 30), now, false, true).kind, 'timer')
+  assert.equal(clockRequest(now + 60000, now, true), undefined)
+  for (const due of [NaN, now - 5, now + 200, now + 90000000]) assert.equal(clockRequest(due, now), undefined)
+})
+test('detector cuts off playback on sustained speech and discards audio at privacy boundaries', () => {
+  let starts = 0,
+    finishes = 0,
+    errors = 0
+  const cap = callCapture(
+    () => starts++,
+    () => finishes++,
+    () => errors++,
+  )
+  const send = (n, amp, playing = false) => {
+    for (let i = 0; i < n; i++) cap.push(new Int16Array(320).fill(amp), playing)
+  }
+  send(150, 50)
+  send(20, 400, true)
+  send(1, 2100, true)
+  send(5, 0)
+  assert.equal(starts, 0)
+  send(4, 1400, true)
+  assert.equal(starts, 1)
+  cap.reset()
+  send(20, 0)
+  assert.equal(finishes, 0)
+  send(40, 1200)
+  send(18, 0)
+  assert.equal(finishes, 1)
+  send(2300, 2000)
+  send(40, 0)
+  assert.equal(errors, 1)
+  assert.equal(finishes, 1)
+})
+function stream() {
+  let controller
+  const response = new Response(
+    new ReadableStream({
+      start(c) {
+        controller = c
+      },
+    }),
+    { headers: { 'content-type': 'application/x-nibloft-call', 'x-audio-rate': '24000' } },
+  )
+  return { response, controller }
+}
+test('playback starts before the end of the response, despite split UTF-8 and split samples', async () => {
+  const { response, controller } = stream()
+  const chunks = []
+  const done = readCall(
+    response,
+    () => true,
+    async (chunk) => chunks.push(chunk.length),
+  )
+  const header = Buffer.from(JSON.stringify({ reply: 'नमस्ते' }) + '\n')
+  controller.enqueue(header.subarray(0, 12))
+  controller.enqueue(Buffer.concat([header.subarray(12), Buffer.alloc(4801)]))
+  await new Promise((r) => setImmediate(r))
+  assert.deepEqual(chunks, [1600])
+  controller.enqueue(Buffer.alloc(4799))
+  controller.close()
+  assert.equal(await done, 'नमस्ते')
+  assert.deepEqual(chunks, [1600, 1600])
+})
+test('interruption immediately blocks buffered audio and invalid framing cannot speak', async () => {
+  const { response, controller } = stream()
+  let chunks = 0
+  controller.enqueue(Buffer.concat([Buffer.from('{"reply":"Hi."}\n'), Buffer.alloc(19200)]))
+  await assert.rejects(
+    readCall(
+      response,
+      () => chunks === 0,
+      async () => {
+        chunks++
+      },
+    ),
+    /interrupted/,
+  )
+  assert.equal(chunks, 1)
+  const bad = stream()
+  bad.controller.enqueue(Buffer.from('{}\n'))
+  bad.controller.close()
+  await assert.rejects(
+    readCall(
+      bad.response,
+      () => true,
+      async () => assert.fail('played'),
+    ),
+    /reply/,
+  )
+})

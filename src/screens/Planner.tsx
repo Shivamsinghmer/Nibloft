@@ -1,3 +1,4 @@
+import { clockMessage } from '../services/deviceClock'
 import { BriefRow } from '../components/Briefing'
 import { Due, RunSummary } from '../components/AgentCard'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -7,7 +8,8 @@ import { Icon, Mascot, Round, Tap, Txt, inks, purple, styles as s, sub } from '.
 
 import { useSession } from '../hooks/useSession'
 export function Planner() {
-  const { tasks, who, open, review, screen, t, locale, newTask, taskText, select, add, edit } = useSession()
+  const { tasks, lang, who, open, review, screen, t, locale, newTask, taskText, select, add, edit } =
+    useSession()
 
   const done = tasks.filter((v) => v.done).length
   return (
@@ -115,6 +117,11 @@ export function Planner() {
                   {v.name}
                 </Txt>
                 {!!v.due && <Due due={v.due} daily={v.daily} />}
+                {v.clock && (
+                  <Txt size={13} color={sub}>
+                    {clockMessage(lang, v.clock)}
+                  </Txt>
+                )}
               </View>
             </Tap>
             {!v.done && (

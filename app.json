@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.29.1",
+    "version": "1.30.0",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -20,10 +20,11 @@
     },
     "android": {
       "package": "app.nibloft.companion",
-      "versionCode": 39,
+      "versionCode": 40,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
+        "com.android.alarm.permission.SET_ALARM",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.WAKE_LOCK",
@@ -50,7 +51,8 @@
         "expo-notifications",
         {
           "color": "#6742D4",
-          "defaultChannel": "reminders"
+          "defaultChannel": "reminders-play",
+          "sounds": ["./assets/nibloft_chime.wav"]
         }
       ],
       "./plugins/withShortCmakePath.cjs",

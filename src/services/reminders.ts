@@ -1,25 +1,31 @@
 import { Platform } from 'react-native'
 export async function schedule(due: number, text: string, who: string, id: string, daily = false) {
   const n = await import('expo-notifications')
-  if (Platform.OS === 'android')
-    await n.setNotificationChannelAsync('reminders', {
-      name: 'Nibloft',
-      importance: n.AndroidImportance.HIGH,
-      lockscreenVisibility: n.AndroidNotificationVisibility.PRIVATE,
-    })
+  let channelId = 'reminders-play'
+  if (Platform.OS === 'android') {
+    const old = await n.getNotificationChannelAsync('reminders')
+    if (old && (old.importance < n.AndroidImportance.HIGH || old.sound !== 'default')) channelId = 'reminders'
+    else
+      await n.setNotificationChannelAsync(channelId, {
+        sound: 'nibloft_chime.wav',
+        name: 'Nibloft',
+        importance: n.AndroidImportance.HIGH,
+        lockscreenVisibility: n.AndroidNotificationVisibility.PRIVATE,
+      })
+  }
   let grant = await n.getPermissionsAsync()
   if (!grant.granted && grant.canAskAgain) grant = await n.requestPermissionsAsync()
   if (!grant.granted) throw Error('permission')
   return await n.scheduleNotificationAsync({
-    content: { title: who + ' · Nibloft', body: text, data: { task: id }, sound: 'default' },
+    content: { title: who + ' · Nibloft', body: text, data: { task: id }, sound: 'nibloft_chime.wav' },
     trigger: daily
       ? {
           type: n.SchedulableTriggerInputTypes.DAILY,
           hour: new Date(due).getHours(),
           minute: new Date(due).getMinutes(),
-          channelId: 'reminders',
+          channelId,
         }
-      : { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(due), channelId: 'reminders' },
+      : { type: n.SchedulableTriggerInputTypes.DATE, date: new Date(due), channelId },
   })
 }
 export async function cancel(id?: string) {

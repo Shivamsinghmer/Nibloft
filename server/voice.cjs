@@ -130,7 +130,7 @@ function attachVoice(app, key, dial = (url, options) => new WebSocket(url, optio
     })
   })
 }
-async function speak({ level, who, text, language }, key, request, res, end, signal) {
+async function speak({ level, who, text, language }, key, request, res, end, signal, stream = false) {
   if (
     !validLevel(level) ||
     ![0, 1, 2].includes(who) ||
@@ -164,7 +164,14 @@ async function speak({ level, who, text, language }, key, request, res, end, sig
       !/^audio\/(pcm|l16)|^application\/octet-stream/i.test(upstream.headers.get('content-type') || '')
     )
       return end(502, {})
-    res.writeHead(200, { 'Content-Type': 'audio/pcm', 'X-Audio-Rate': '24000' })
+    res.writeHead(200, {
+      'Content-Type': stream ? 'application/x-nibloft-call' : 'audio/pcm',
+      'X-Audio-Rate': '24000',
+      'Cache-Control': 'no-store',
+      'X-Accel-Buffering': 'no',
+    })
+    // Frame the validated reply in the body so it never appears in HTTP logs.
+    if (stream) res.write(JSON.stringify({ reply: text }) + '\n')
     await pipeline(Readable.fromWeb(upstream.body), res, { signal })
   } catch {
     if (!res.headersSent && !res.destroyed) return end(502, {})

@@ -3,7 +3,8 @@ import { runPlan, type Plan, type Step } from '../services/actions'
 import { persist } from '../services/storage'
 import { useEffect, useRef, useState } from 'react'
 import { Alert } from '../services/dialogs'
-import { Keyboard, Linking } from 'react-native'
+import { clockMessage, clockRequest } from '../services/deviceClock'
+import { AppState, Keyboard, Linking, NativeModules, Platform } from 'react-native'
 import { dueTime, type Task, type Preferences } from '../model'
 import { cancel, onReminder, schedule } from '../services/reminders'
 
@@ -24,6 +25,56 @@ export function usePlanner(
   const locked = useRef(false)
   const current = useRef({ tasks, prefs })
   current.current = { tasks, prefs }
+  const pendingClock = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  useEffect(
+    () => () => {
+      for (const timer of pendingClock.current.values()) clearTimeout(timer)
+      pendingClock.current.clear()
+    },
+    [],
+  )
+  function stopClock(task: Task) {
+    clearTimeout(pendingClock.current.get(task.id))
+    pendingClock.current.delete(task.id)
+    if ((task.clock === 'alarm' || task.clock === 'timer') && task.due && task.due > Date.now())
+      Alert.alert('Clock', clockMessage(prefs.lang, 'manage'))
+  }
+  // Hand off only a newly committed standalone reminder. Never replay on
+  // hydration, background work, daily schedules or multi-step day plans.
+  function sendClock(item: Task, grace = false, relative = false) {
+    if (Platform.OS !== 'android' || !item.due || item.daily || item.done || !item.alarm) return
+    const { id, due, alarm } = item
+    function mark(clock: Task['clock']) {
+      setTasks((old) =>
+        old.map((task) => (task.id === id && task.alarm === alarm ? { ...task, clock } : task)),
+      )
+    }
+    const spec = clockRequest(due, Date.now(), false, relative)
+    if (!spec) return mark('local')
+    if (grace) mark('pending')
+    const timer = setTimeout(
+      async () => {
+        if (pendingClock.current.get(id) !== timer) return
+        pendingClock.current.delete(id)
+        if (
+          !allowSave.current ||
+          AppState.currentState !== 'active' ||
+          !current.current.tasks.some((task) => task.id === id && task.alarm === alarm && !task.done)
+        ) {
+          mark('local')
+          return
+        }
+        try {
+          const sent = await NativeModules.NibloftClock.request(spec.kind, due, spec.hour, spec.minute)
+          mark(sent ? spec.kind : 'local')
+        } catch {
+          mark('local')
+        }
+      },
+      grace ? 8000 : 300,
+    )
+    pendingClock.current.set(id, timer)
+  }
   async function approvePlan(plan: Plan, items: Step[]) {
     if (
       locked.current ||
@@ -45,6 +96,7 @@ export function usePlanner(
           if (current.current.prefs !== prefs || current.current.tasks !== tasks) throw Error('changed')
           await persist(prefs, [...tasks, ...added])
           setTasks((prev) => [...prev, ...added])
+          if (added.length === 1) sendClock(added[0], plan.voiceReminder)
         },
       )
       return true
@@ -68,6 +120,7 @@ export function usePlanner(
       if (!matches.length) return false
       for (const item of matches) {
         await cancel(item.alarm)
+        stopClock(item)
         setTasks((prev) => prev.filter((task) => task.id !== item.id))
       }
       return true
@@ -115,6 +168,7 @@ export function usePlanner(
       }
       try {
         await cancel(task.alarm)
+        stopClock(task)
       } catch (e) {
         await cancel(alarm)
         throw e
@@ -125,9 +179,17 @@ export function usePlanner(
           : prev.map((v) =>
               v.id !== task.id
                 ? v
-                : { ...v, alarm, due, daily: false, done: kind === 'check' ? !v.done : v.done },
+                : {
+                    ...v,
+                    alarm,
+                    due,
+                    clock: undefined,
+                    daily: false,
+                    done: kind === 'check' ? !v.done : v.done,
+                  },
             ),
       )
+      if (typeof kind === 'number') sendClock({ ...task, alarm, due, daily: false }, false, kind > 0)
       sheet('')
       return true
     } catch {

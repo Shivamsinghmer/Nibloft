@@ -1,3 +1,5 @@
+import { clockMessage } from '../services/deviceClock'
+import { fetch as streamFetch } from 'expo/fetch'
 import { useCallFeedback } from '../hooks/useCallFeedback'
 import { questionText } from '../services/callQuestions'
 import { AppMarks, marksIn } from './AppMarks'
@@ -28,7 +30,7 @@ import { Action, Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui
 const labels = {
   en: [
     'Call',
-    'Speech is sent to our AI service, which may keep audio and transcripts. Clear one-time reminders save automatically. You can undo them. Starting fresh shares no saved notes. During a spoken question, the mic listens for one answer for up to 20 seconds. It pauses for approvals. Calls end after 3 minutes.',
+    'Speech is sent to our AI service, which may keep audio and transcripts. Clear one-time reminders save automatically. Undo within 8 seconds before we send them to Clock. Starting fresh shares no saved notes. During a spoken question, the mic listens for one answer for up to 20 seconds. It pauses for approvals. Calls end after 3 minutes.',
     'Connecting…',
     'Listening',
     'Speaking',
@@ -253,6 +255,7 @@ export function CallRoom() {
   const feedback = useCallFeedback(last, phase !== 'connecting')
   const saved = last?.type === 'plan' && status === 'saved'
   const undoLabel = code === 'hi-IN' ? 'हटाएँ' : code === 'hinglish' ? 'Hatao' : 'Undo'
+  const clock = saved ? session.tasks.find((task) => task.run === last.id)?.clock : undefined
   const undoable = saved && last.voiceReminder && session.tasks.some((task) => task.run === last.id)
   async function undo(id: string) {
     if (await latest.current.undoRun(id)) latest.current.closePlan(id, 'dismissed')
@@ -393,6 +396,7 @@ export function CallRoom() {
       () => pause.current || !!job.current || !!currentDialog(),
       {
         context,
+        transport: streamFetch as typeof fetch,
         answering: feedback.canAnswer,
         pending: (value) => {
           if (alive) {
@@ -511,6 +515,11 @@ export function CallRoom() {
                 : phase === 'speaking'
                   ? speaking
                   : listening}
+        </Txt>
+      )}
+      {clock && (
+        <Txt size={13} color={sub}>
+          {clockMessage(session.lang, clock)}
         </Txt>
       )}
       {undoable && (

@@ -42,7 +42,7 @@ export function callCapture(start: () => void, finish: (wav: ArrayBuffer) => voi
       tooLong()
       return
     }
-    if (quiet < 7200) return
+    if (quiet < 5600) return
     const pcm = new Int16Array(total)
     let at = 0
     for (const chunk of chunks) {

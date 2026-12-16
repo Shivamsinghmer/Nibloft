@@ -184,6 +184,20 @@ test('no credentials or a different configured provider cannot silently redirect
   await assert.rejects(mobile.transcribe(identity, audio, signal()))
   assert.equal(sent, 0)
 })
+test('streamed calls frame validated text before speech and preserve individual voices', async (t) => {
+  const mobile = await start(t, 'test-only', async (url, opts) => {
+    if (url.endsWith('/chat/completions'))
+      return Response.json({ choices: [{ message: { content: 'Rain scatters sunlight. Want more?' } }] })
+    assert.equal(JSON.parse(opts.body).text, 'Rain scatters sunlight.')
+    return new Response(new Uint8Array(12000), { headers: { 'Content-Type': 'audio/pcm' } })
+  })
+  const result = await mobile.callStream(identity, 'What is a rainbow?', [], [], signal(), fetch)
+  assert.equal(result.headers.get('content-type'), 'application/x-nibloft-call')
+  const bytes = Buffer.from(await result.arrayBuffer())
+  const at = bytes.indexOf(10)
+  assert.equal(JSON.parse(bytes.subarray(0, at)).reply, 'Rain scatters sunlight.')
+  assert.equal(bytes.length - at - 1, 12000)
+})
 test('call turns accept only bounded 16 kHz mono WAV before transcription', async (t) => {
   let sent = 0
   const mobile = await start(t, 'test-only', async (_, o) => {

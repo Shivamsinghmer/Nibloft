@@ -25,6 +25,7 @@ export type Task = {
   name: string
   done: boolean
   alarm?: string
+  clock?: 'alarm' | 'timer' | 'local' | 'pending'
   due?: number
   result?: string
   run?: string
@@ -278,6 +279,14 @@ export function decodeProfile(raw: string | null) {
       if (typeof task.run === 'string' && /^run-\d+$/.test(task.run)) saved.run = task.run
       if (saved.run && typeof task.result === 'string' && task.result.length <= 3000)
         saved.result = task.result
+      if (
+        saved.alarm &&
+        (task.clock === 'timer' ||
+          task.clock === 'alarm' ||
+          task.clock === 'local' ||
+          task.clock === 'pending')
+      )
+        saved.clock = task.clock === 'pending' ? 'local' : task.clock
       if (task.daily === true && saved.alarm) saved.daily = true
       savedTasks.push(saved)
     }

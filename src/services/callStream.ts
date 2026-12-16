@@ -1,0 +1,63 @@
+import { unsafeReply } from '../../supabase/functions/_shared/guardrails.ts'
+
+// One UTF-8 JSON line followed by 24 kHz linear PCM. A network read may
+// split even one sample. Process 100 ms at a time to bound JS work.
+export async function readCall(
+  response: Response,
+  valid: () => boolean,
+  play: (chunk: Int16Array) => Promise<void>,
+) {
+  if (
+    response.headers.get('content-type') !== 'application/x-nibloft-call' ||
+    response.headers.get('x-audio-rate') !== '24000' ||
+    !response.body
+  )
+    throw Error('voice')
+  const reader = response.body.getReader()
+  let pending: Uint8Array = new Uint8Array(0),
+    reply = '',
+    bytes = 0
+  async function emit(block: Uint8Array) {
+    const raw = new Int16Array(block.buffer, block.byteOffset, block.length / 2)
+    const samples = new Int16Array(Math.floor((raw.length * 2) / 3))
+    for (let i = 0; i < samples.length; i++) {
+      const j = Math.floor(i * 1.5)
+      samples[i] = i % 2 ? (raw[j] + raw[j + 1]) / 2 : raw[j]
+    }
+    await play(samples)
+  }
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (!valid()) throw Error('interrupted')
+      if (done) break
+      bytes += value.length
+      if (bytes > 1152000) throw Error('too long')
+      const data = new Uint8Array(pending.length + value.length)
+      data.set(pending)
+      data.set(value, pending.length)
+      pending = data
+      if (!reply) {
+        const at = pending.indexOf(10)
+        if (at > 16000 || (at < 0 && pending.length > 16000)) throw Error('header')
+        if (at < 0) continue
+        const line = JSON.parse(new TextDecoder().decode(pending.subarray(0, at))).reply
+        if (typeof line !== 'string' || !line.trim() || line.length > 3000 || unsafeReply(line))
+          throw Error('reply')
+        reply = line
+        pending = pending.slice(at + 1)
+        bytes = pending.length
+      }
+      while (pending.length >= 4800) {
+        if (!valid()) throw Error('interrupted')
+        await emit(pending.subarray(0, 4800))
+        pending = pending.subarray(4800)
+      }
+    }
+    if (!reply || bytes < 4800 || pending.length % 2) throw Error('truncated')
+    if (pending.length >= 6) await emit(pending)
+    return reply
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+}

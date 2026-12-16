@@ -43,6 +43,7 @@ export async function permission(ask: boolean, review = false) {
     await n.setNotificationChannelAsync('nibloft-briefs', {
       name: 'Nibloft',
       importance: n.AndroidImportance.DEFAULT,
+      sound: 'nibloft_chime.wav',
     })
   let grant = await n.getPermissionsAsync()
   if (!grant.granted && ask && grant.canAskAgain) grant = await n.requestPermissionsAsync()
@@ -77,7 +78,7 @@ async function install(payload?: Payload, test = false) {
         ? payload.apps + ' · ' + prompt
         : prompt,
     data: { brief: true },
-    sound: 'default',
+    sound: 'nibloft_chime.wav',
   })
   const daily = (m: number): import('expo-notifications').NotificationTriggerInput => ({
     type: n.SchedulableTriggerInputTypes.DAILY,
