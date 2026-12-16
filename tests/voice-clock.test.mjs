@@ -66,11 +66,11 @@ test('playback starts before the end of the response, despite split UTF-8 and sp
   controller.enqueue(header.subarray(0, 12))
   controller.enqueue(Buffer.concat([header.subarray(12), Buffer.alloc(4801)]))
   await new Promise((r) => setImmediate(r))
-  assert.deepEqual(chunks, [1600])
+  assert.deepEqual(chunks, [640, 640])
   controller.enqueue(Buffer.alloc(4799))
   controller.close()
   assert.equal(await done, 'नमस्ते')
-  assert.deepEqual(chunks, [1600, 1600])
+  assert.deepEqual(chunks, [640, 640, 1600, 320])
 })
 test('interruption immediately blocks buffered audio and invalid framing cannot speak', async () => {
   const { response, controller } = stream()

@@ -135,6 +135,11 @@ class SarvamAudioPlaybackModule(private val reactContext: ReactApplicationContex
                     return
                 }
 
+                // Start as soon as the first short segment arrives, keeping the
+                // larger ring for jitter without waiting for it to fill up.
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    runCatching { newTrack.setStartThresholdInFrames(sampleRate / 25) }
+                }
                 // Reset state before making track available
                 audioQueue.clear()
                 isPlaying.set(false)
@@ -245,14 +250,16 @@ class SarvamAudioPlaybackModule(private val reactContext: ReactApplicationContex
                         isBuffering.set(true)
                         Log.d(TAG, "Initial buffering: waiting for $initialBufferChunks chunks (current: $currentQueueSize)")
                     }
-                    Thread.sleep(20)
+                    Thread.sleep(6)
                     continue
                 }
             }
 
             // State 2: Dynamic rebuffering during playback
             // If queue is too low, pause and rebuffer to avoid gaps
-            if (hasStartedPlaying.get() && currentQueueSize <= rebufferThreshold && !isBuffering.get()) {
+            // With a zero threshold the hardware already buffers queued
+            // samples. Pausing here cuts off the tail and creates gaps.
+            if (rebufferThreshold > 0 && hasStartedPlaying.get() && currentQueueSize <= rebufferThreshold && !isBuffering.get()) {
                 if (shouldExit.get()) break
                 track.pause()
                 isBuffering.set(true)

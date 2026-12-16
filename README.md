@@ -35,9 +35,9 @@ The picker uses your selected app language. Local command recognition covers Eng
 
 With a college or higher profile and live replies enabled, choose **Chat → Call** on Android. Try “Folio, remind me to stretch in ten minutes”, “Mark stretch done”, “Remember that I like chess” or “Set my morning briefing for seven thirty am”. Use **+** during the call for the full picker. English commands have the widest coverage. Selected Hindi and Hinglish phrases work too.
 
-- Check titles, times and permissions on screen. Tap to approve, edit or cancel. A spoken yes cannot approve a request. Closing the popup leaves the proposal available in the current chat. Use **End call** on the popup to disconnect while you review.
-- While a sheet is open, the audio session stays active and sends silence in place of microphone samples. Closing the sheet resumes live audio. The three-minute limit still applies. Backgrounding the app, switching profile or leaving live mode ends the call.
-- The voice provider receives live audio and may retain it and the transcript. The phone checks caller text for commands. For planning and reminder requests it can send the request through the Nibloft backend to the AI provider for proposed steps. Resumed calls can include the selected note. Action cards stay in the current chat. Only approved changes are saved.
+- Speak over the mascot to interrupt a reply or a clarification. A spoken answer can fill a missing detail. Approvals pause microphone transmission and require a tap. A clear one-time reminder can save automatically. Say “Undo that reminder” within eight seconds, before the Clock handoff. After handoff, cancel the timer or alarm separately in Clock.
+- During an Android call the app uses an authenticated speech connection. It sends detected speech with a short lead-in to the voice service, which may retain audio and transcripts. During a clarification the app accepts one answer for up to 20 seconds. The three-minute limit still applies. Backgrounding, switching profile or leaving live mode ends the call.
+- Only final transcripts reach the action handler. After a connection failure the app can submit the current speech clip for transcription instead. The phone checks commands before requesting an answer. Resuming a call can include the selected note. Response time depends on the network, language and request.
 
 ## Memory storage
 

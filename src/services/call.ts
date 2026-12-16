@@ -1,12 +1,14 @@
+import greetings from '../data/call-greetings.json' with { type: 'json' }
 import lines from '../data/call-lines.json' with { type: 'json' }
 import { unsafeReply } from '../../supabase/functions/_shared/guardrails.ts'
-import { callCapture, stopPhrase } from './callCapture'
+import { callCapture, stopPhrase, shortTurn } from './callCapture'
 import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
 import { readCall } from './callStream'
-import { callStream, transcribe, ask, synthesize, type Identity } from './api'
+import { liveInput } from './liveInput'
+import { api, liveSocket, hosted, callStream, transcribe, ask, synthesize, type Identity } from './api'
 
 // Use the Android PCM and echo cancellation modules from sarvam-conv-ai-sdk.
 // Keeping the transport separate avoids passing an API key to the mobile SDK.
@@ -36,6 +38,8 @@ export function startCall(
   let recognition: AbortController | undefined
   let hearing = false
   const language = identity.language === 'auto' ? 'en-IN' : identity.language
+  const relay =
+    memory?.transport && hosted ? liveInput(() => liveSocket({ ...identity, language })) : undefined
   const controller = new AbortController()
   let response: AbortController | undefined
   let history: string[] = []
@@ -57,38 +61,39 @@ export function startCall(
       !signal.aborted &&
       (line ? !line.signal.aborted && reviewing() === line.review : !reviewing())
     try {
-      if (!line && memory?.transport) {
+      const kind = !line && !excerpts.length && shortTurn(text, history.length === 0)
+      const local =
+        kind && (greetings as Record<string, (typeof greetings)['en-IN']>)[language]?.[kind]?.[identity.who]
+      if (!line && !local && memory?.transport) {
         const stream = await callStream(identity, text, history, excerpts, turn.signal, memory.transport)
         let buffers = 0
         const push = async (chunk: Int16Array) => {
           if (!valid()) throw Error('stale')
           timeline.append(voice(chunk))
           await output.playAudioChunk(fromByteArray(new Uint8Array(chunk.buffer)))
-          if (++buffers === 3 && valid()) memory.pending(false)
+          if (++buffers === 2 && valid()) memory.pending(false)
         }
         const reply = await readCall(stream, valid, push)
         await push(new Int16Array(1600))
-        for (let i = 0; i < 5; i++) {
-          if (!valid()) return
-          await output.playAudioChunk(fromByteArray(new Uint8Array(6400)))
-        }
         if (!valid()) return
         history = [...history, text, reply].slice(-10)
         memory.onReply(reply)
         return
       }
-      const full = line
-        ? text
-        : await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts, true)
+      const full = local
+        ? local[0]
+        : line
+          ? text
+          : await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts, true)
       if (!valid()) return
       if (unsafeReply(full)) throw Error('guardrail')
       // Leave room for the caller. Drop an unsolicited follow-up question.
-      const reply = line ? full : full.replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
+      const reply = local || line ? full : full.replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
       const speechIdentity = {
         ...identity,
         language: identity.language === 'auto' && /[\u0900-\u097f]/.test(reply) ? 'hi-IN' : language,
       }
-      const clip = line && (lines as Record<string, string[]>)[reply]?.[identity.who]
+      const clip = local ? local[1] : line && (lines as Record<string, string[]>)[reply]?.[identity.who]
       const { pcm, rate } = clip
         ? { pcm: toByteArray(clip).buffer, rate: 16000 }
         : await synthesize(speechIdentity, reply, 'Sarvam', turn.signal)
@@ -104,7 +109,7 @@ export function startCall(
           samples[i] = i % 2 ? (raw[j] + raw[j + 1]) / 2 : raw[j]
         }
       timeline.append(voice(samples))
-      // Keep 4–24 buffers within the native queue's limits.
+      // Split complete offline clips and fixed prompts into short buffers.
       const size = Math.max(
         1,
         Math.ceil(samples.length / Math.min(24, Math.max(4, Math.ceil(samples.length / 3200)))),
@@ -113,14 +118,6 @@ export function startCall(
       for (let i = 0; i < bytes.length; i += size * 2) {
         if (!valid()) return
         await output.playAudioChunk(fromByteArray(bytes.subarray(i, i + size * 2)))
-      }
-      // Android pauses playback when the queue reaches its last buffer.
-      // Give finite lines a silent tail so the last syllable drains from
-      // AudioTrack. 24 speech chunks + 6 buffers fit the 32-chunk queue.
-      const silence = fromByteArray(new Uint8Array(6400))
-      for (let i = 0; i < 6; i++) {
-        if (!valid()) return
-        await output.playAudioChunk(silence)
       }
       if (!valid()) return
       if (line) return Math.ceil(samples.length / 16)
@@ -150,6 +147,7 @@ export function startCall(
   let releaseFace = track()
   let wasReviewing = false
   function cancelRecognition() {
+    relay?.cancel()
     if (recognition) {
       recognition.abort()
       recognition = undefined
@@ -223,7 +221,8 @@ export function startCall(
       abort.aborted ||
       !text ||
       reviewing() !== review ||
-      (!review && (hearing || recognition))
+      hearing ||
+      !!recognition
     )
       return
     syncReview()
@@ -277,7 +276,13 @@ export function startCall(
     const valid = () =>
       recognition === job && !signal.aborted && reviewing() === answer && (!answer || memory?.answering?.())
     try {
-      const text = await transcribe({ ...identity, language }, wav, job.signal, true)
+      const fast = await relay?.finish()
+      if (!valid() || job.signal.aborted) return
+      if (fast === '') {
+        memory?.failed()
+        return
+      }
+      const text = fast ?? (await transcribe({ ...identity, language }, wav, job.signal, true))
       if (!valid() || job.signal.aborted) return
       if (answer) {
         onTurn(text)
@@ -299,20 +304,23 @@ export function startCall(
     () => {
       cancelRecognition()
       hearing = true
-      if (!reviewing()) {
-        hush()
-        onTurn('')
-      }
+      relay?.begin()
+      hush()
+      if (!reviewing()) onTurn('')
     },
     (wav) => void listen(wav),
     () => {
       hearing = false
+      relay?.cancel()
       memory?.failed()
     },
+    relay?.write,
+    relay,
   )
   function finish(failed = false) {
     if (signal.aborted) return
     controller.abort()
+    relay?.close()
     cancelResponse()
     history = []
     clearTimeout(timeout)
@@ -333,12 +341,18 @@ export function startCall(
     ended(failed)
   }
   async function connect() {
+    // Warm the separate HTTPS connection while the speaker initializes.
+    if (memory?.transport && hosted)
+      void memory
+        .transport(api + '/ready', { signal })
+        .then((r) => r.text())
+        .catch(() => {})
     await released
     if (signal.aborted) return
     opened = true
     await input.setVoiceChatMode()
     if (signal.aborted) return
-    await output.configureBuffering(3, 0, 3, 256)
+    await output.configureBuffering(2, 0, 3, 256)
     if (signal.aborted) return
     await output.initialize(16000)
     if (signal.aborted) return

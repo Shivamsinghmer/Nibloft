@@ -23,6 +23,22 @@ function headers(code = credential): Record<string, string> {
 }
 export type Provider = 'Sarvam' | 'OpenAI'
 export type Identity = { level: number; who: number; language: string }
+export function liveSocket(identity: Identity) {
+  if (!hosted || ![5, 6, 7].includes(identity.level)) throw Error('disabled')
+  const url =
+    api.replace(/^https:/, 'wss:') +
+    '/live?level=' +
+    identity.level +
+    '&lang=' +
+    encodeURIComponent(identity.language)
+  // React Native supports handshake headers beyond the DOM constructor.
+  const NativeSocket = WebSocket as unknown as new (
+    url: string,
+    protocols: string[],
+    options: { headers: Record<string, string> },
+  ) => WebSocket
+  return new NativeSocket(url, [], { headers: headers() })
+}
 export function providerFor(international: boolean): Provider {
   return international && process.env.EXPO_PUBLIC_NIBLOFT_WORLD_PROVIDER === 'openai' ? 'OpenAI' : 'Sarvam'
 }

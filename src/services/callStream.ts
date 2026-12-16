@@ -17,6 +17,7 @@ export async function readCall(
   let pending: Uint8Array = new Uint8Array(0),
     reply = '',
     bytes = 0
+  let initial = 2
   async function emit(block: Uint8Array) {
     const raw = new Int16Array(block.buffer, block.byteOffset, block.length / 2)
     const samples = new Int16Array(Math.floor((raw.length * 2) / 3))
@@ -48,10 +49,13 @@ export async function readCall(
         pending = pending.slice(at + 1)
         bytes = pending.length
       }
-      while (pending.length >= 4800) {
+      // Two short blocks start the speaker, then switch to 100 ms blocks.
+      while (pending.length >= (initial ? 1920 : 4800)) {
+        const length = initial ? 1920 : 4800
+        if (initial) initial--
         if (!valid()) throw Error('interrupted')
-        await emit(pending.subarray(0, 4800))
-        pending = pending.subarray(4800)
+        await emit(pending.subarray(0, length))
+        pending = pending.subarray(length)
       }
     }
     if (!reply || bytes < 4800 || pending.length % 2) throw Error('truncated')

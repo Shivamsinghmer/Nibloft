@@ -83,29 +83,23 @@ export function useCallFeedback(last: Action | undefined, connected: boolean) {
     }
     const timer = setTimeout(async () => {
       if (!transport.current || currentDialog() || AppState.currentState !== 'active') return
+      // Permit one interrupting answer while a clarification is spoken.
+      // Approval dialogs, typing and manual pause still disable capture.
       setAsking(question)
-      const played = await transport.current.speak(
-        questionText(question.kind, lang, attempt > 0),
-        abort.signal,
-        true,
-      )
-      if (abort.signal.aborted) return
-      setAsking(undefined)
-      if (
-        !played ||
-        currentDialog() ||
-        latest.current.question !== question ||
-        AppState.currentState !== 'active'
-      )
-        return
       handle.current = (raw) => {
+        abort.abort()
         close()
         if (cancelAnswer(raw)) return
         const text = cleanAnswer(raw)
         if (!text || !question.accept(text)) repeat({ question, attempt: attempt + 1 })
       }
       setAnswering(question)
-      expire = setTimeout(close, 20000)
+      expire = setTimeout(() => {
+        abort.abort()
+        close()
+      }, 20000)
+      await transport.current.speak(questionText(question.kind, lang, attempt > 0), abort.signal, true)
+      if (!abort.signal.aborted) setAsking(undefined)
     }, 110)
     return () => {
       clearTimeout(timer)

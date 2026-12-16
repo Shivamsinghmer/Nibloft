@@ -322,7 +322,7 @@ test('a single voice session stays connected for review, mutes private audio and
   assert.equal(await resumed.speak('Which one?', abort.signal, true), true)
   assert.ok(played.length > playedCount)
   assert.ok(played.length - playedCount <= 32)
-  assert.ok(played.slice(-6).every((chunk) => Buffer.from(chunk, 'base64').equals(Buffer.alloc(6400))))
+  assert.ok(played.length - playedCount >= 4)
   const prior = uploads
   await say('approve')
   assert.equal(answers.length, 0)
@@ -337,7 +337,7 @@ test('a single voice session stays connected for review, mutes private audio and
   assert.equal(requests.length, 2)
   assert.deepEqual(replies, ['Mango plays ball.'])
   assert.equal(await resumed.speak('Your reminder is set.', abort.signal), true)
-  assert.ok(played.slice(-7).some((c) => Buffer.from(c, 'base64').some((b) => b !== 0)))
+  assert.ok(played.slice(-3).some((c) => Buffer.from(c, 'base64').some((b) => b !== 0)))
   const finalCount = played.length
   abort.abort()
   assert.equal(await resumed.speak('No more', abort.signal), undefined)

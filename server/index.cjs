@@ -193,7 +193,7 @@ function server(
         const messages = buildMessages({ who, level, mode, language, history, text, memories }, globalRoute)
         if (input.call === true && mode === 'auto' && !input.localTime)
           messages[0].content +=
-            ' This is a live voice call. Answer factual questions directly with the reason or fact first. Skip praise, metaphors and introductions. Speak one short conversational sentence, usually under 18 words. No lists or markdown. Pause for the caller. Never claim an action was performed.'
+            ' This is a live voice call. Answer factual questions directly with the reason or fact first. Skip praise, metaphors and introductions. Use one short spoken sentence. Aim for 8 to 12 words, with the answer in the first few words. No lists or markdown. Pause for the caller. Never claim an action was performed.'
         if (mode === 'think' && input.draft === true) {
           messages[0].content +=
             ' The user has approved preparing work for a task list. Produce a useful artifact for this particular step now, in the selected language. Use earlier steps only for context. Write the actual short draft, example, practice questions or concrete checklist in under 100 words. If the task requires a physical or external action give preparation only. Never claim to have done anything externally, sent messages, or verified current facts. Do not request personal data. No preamble or follow-up question.'
@@ -263,6 +263,7 @@ function server(
   app.maxRequestsPerSocket = 100
   app.setTimeout(40000)
   if (!hosted) attachVoice(app, transcriptionKey, dial, international)
+  else if (transcriptionKey) require('./live.cjs').attachLive(app, expected, transcriptionKey, dial)
   return app
 }
 module.exports = server

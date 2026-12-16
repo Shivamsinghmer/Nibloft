@@ -163,7 +163,8 @@ class SarvamAudioSessionModule(private val reactContext: ReactApplicationContext
 
             // Start reading thread
             recordingThread = thread {
-                val buffer = ShortArray(minBufferSize / 2)
+                // Deliver 20 ms frames even on devices with a larger hardware buffer.
+                val buffer = ShortArray(320)
                 var chunkCount = 0
 
                 Log.d(TAG, "Recording thread started, buffer size: ${buffer.size}")

@@ -2,16 +2,26 @@ import { toWave } from './wave.ts'
 
 // 16 kHz mono. Retain a short lead-in for soft consonants, never a recording
 // of the call. Drop all partial audio at privacy boundaries.
-export function callCapture(start: () => void, finish: (wav: ArrayBuffer) => void, tooLong: () => void) {
+export function callCapture(
+  start: () => void,
+  finish: (wav: ArrayBuffer) => void,
+  tooLong: () => void,
+  stream?: (frame: Int16Array) => void,
+  endpoint?: { early: () => void; begin: () => void },
+) {
   let noise = 65,
     hot = 0,
     quiet = 0,
     total = 0,
     active = false,
     overflow = false
+  let provisional = false,
+    restarts = 0
   let chunks: Int16Array[] = []
   function reset() {
     hot = quiet = total = 0
+    provisional = false
+    restarts = 0
     chunks = []
     active = overflow = false
   }
@@ -35,14 +45,36 @@ export function callCapture(start: () => void, finish: (wav: ArrayBuffer) => voi
       if (hot < 1280) return
       active = true
       start()
-    }
+      for (const chunk of chunks) stream?.(chunk)
+    } else if (provisional && loud) {
+      // Speech resumed inside a natural pause. Invalidate the early result
+      // and replay the complete phrase, including its original lead-in.
+      provisional = false
+      restarts++
+      endpoint?.begin()
+      // Batch the replay so a hesitation doesn't flood the native bridge
+      // with hundreds of tiny WebSocket writes.
+      const replay = new Int16Array(total)
+      let offset = 0
+      for (const chunk of chunks) {
+        replay.set(chunk, offset)
+        offset += chunk.length
+      }
+      stream?.(replay)
+    } else if (!provisional) stream?.(frame)
     if (total > 16000 * 44) {
       reset()
       overflow = true
       tooLong()
       return
     }
-    if (quiet < 5600) return
+    // Overlap endpoint detection and recognition. Never deliver a partial
+    // answer or let an early result authorize a tool.
+    if (endpoint && !provisional && restarts < 2 && total <= 64000 && quiet >= (restarts ? 1600 : 960)) {
+      provisional = true
+      endpoint.early()
+    }
+    if (quiet < (endpoint && total <= 64000 ? 4160 : 5600)) return
     const pcm = new Int16Array(total)
     let at = 0
     for (const chunk of chunks) {
@@ -53,6 +85,19 @@ export function callCapture(start: () => void, finish: (wav: ArrayBuffer) => voi
     finish(toWave(pcm.buffer, 16000).buffer)
   }
   return { push, reset }
+}
+// Exact social turns only. A greeting with a request must reach the normal
+// conversation path, and resumed conversations use their approved context.
+export function shortTurn(text: string, opening: boolean) {
+  const key = text
+    .toLowerCase()
+    .trim()
+    .replace(/[?!.,।]+$/u, '')
+    .replace(/[, ]+(zippy|folio|inky)$/u, '')
+  if (opening && /^(?:hello|hey|hi|हेलो|हैलो|नमस्ते)$/u.test(key)) return 'hello'
+  if (/^(?:can you hear me|are you there|can you hear me now|आवाज़ आ रही है|सुन रहे हो)$/u.test(key))
+    return 'check'
+  if (/^(?:thanks|thank you|thanks a lot|thank you so much|शुक्रिया|धन्यवाद)$/u.test(key)) return 'thanks'
 }
 export function stopPhrase(text: string) {
   return /^(?:(?:please )?(?:stop(?: (?:speaking|talking|it))?|be quiet|quiet|pause)|bas|chup|बस|रुको|चुप)(?: please)?[.?।!]*$/iu.test(

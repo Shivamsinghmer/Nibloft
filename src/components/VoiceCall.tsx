@@ -38,7 +38,7 @@ const labels = {
   ],
   hi: [
     'कॉल',
-    'आपकी आवाज़ सीधे हमारी AI वॉइस सेवा को भेजी जाएगी। यह सेवा ऑडियो और बातचीत का टेक्स्ट रख सकती है। एक बार के स्पष्ट रिमाइंडर अपने आप जुड़ेंगे। आप उन्हें हटा सकते हैं। नई कॉल में सहेजे गए नोट नहीं भेजे जाएंगे। सवाल के बाद माइक एक जवाब के लिए 20 सेकंड तक चालू रहेगा। मंज़ूरी देते समय माइक बंद रहेगा। कॉल 3 मिनट में बंद हो जाएगी।',
+    'आपकी आवाज़ सीधे हमारी AI वॉइस सेवा को भेजी जाएगी। यह सेवा ऑडियो और बातचीत का टेक्स्ट रख सकती है। एक बार के स्पष्ट रिमाइंडर अपने आप जुड़ेंगे। आप उन्हें हटा सकते हैं। नई कॉल में सहेजे गए नोट नहीं भेजे जाएंगे। सवाल के दौरान माइक एक जवाब के लिए 20 सेकंड तक चालू रहेगा। मंज़ूरी देते समय माइक बंद रहेगा। कॉल 3 मिनट में बंद हो जाएगी।',
     'जुड़ रहे हैं…',
     'सुन रहा है',
     'बोल रहा है',
@@ -46,7 +46,7 @@ const labels = {
   ],
   mix: [
     'Call',
-    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Clear one-time reminders khud save honge. Aap undo kar sakte ho. Nayi call mein saved notes share nahi honge. Sawaal ke baad mic ek jawab ke liye 20 seconds tak on rahega. Approval ke waqt mic band rahega. Call 3 minute mein band ho jayegi.',
+    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Clear one-time reminders khud save honge. Aap undo kar sakte ho. Nayi call mein saved notes share nahi honge. Sawaal ke dauraan mic ek jawab ke liye 20 seconds tak on rahega. Approval ke waqt mic band rahega. Call 3 minute mein band ho jayegi.',
     'Connect ho raha hai…',
     'Sun raha hai',
     'Bol raha hai',
@@ -177,7 +177,14 @@ export function CallPrivacy() {
   const { language, lang, setCalling, name, question, answering, asking, setQuestion, typing } = useSession()
   const active = !!question && answering === question && !typing && !currentDialog()
   const prompting = !!question && asking === question
-  const state = active ? copy(language[0])[3] : prompting ? copy(language[0])[4] : undefined
+  const state =
+    prompting && active
+      ? copy(language[0])[4] + ' · ' + copy(language[0])[3]
+      : active
+        ? copy(language[0])[3]
+        : prompting
+          ? copy(language[0])[4]
+          : undefined
   const paused =
     language[0] === 'hi-IN' ? 'माइक बंद है' : language[0] === 'hinglish' ? 'Mic band hai' : 'Mic paused'
   return (

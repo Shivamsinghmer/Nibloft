@@ -23,7 +23,7 @@ const regional = {
   'te-IN': ['pooja_te_conversation', 'tarun_te_narration', 'kavitha_te_narration'],
 }
 const validLevel = (n) => [5, 6, 7].includes(n)
-function listenURL(language) {
+function listenURL(language, stream = 'balanced') {
   const url = new URL('wss://api.sarvam.ai/speech-to-text-realtime/ws')
   url.search = new URLSearchParams({
     model: 'saaras:v4',
@@ -32,7 +32,7 @@ function listenURL(language) {
     sample_rate: '16000',
     mode: language === 'hinglish' ? 'codemix' : 'transcribe',
     endpointing: 'manual',
-    stream_type: 'balanced',
+    stream_type: stream,
   })
   return url.href
 }
@@ -149,7 +149,7 @@ async function speak({ level, who, text, language }, key, request, res, end, sig
     speaker: regional[language]?.[who] || voices[who].speaker,
     output_audio_codec: 'linear16',
     speech_sample_rate: 24000,
-    enable_preprocessing: true,
+    enable_preprocessing: !stream || /[0-9@%₹$]|\b[A-Z]{2,}\b/.test(text),
   }
   try {
     const upstream = await request('https://api.sarvam.ai/text-to-speech/stream', {
@@ -178,4 +178,4 @@ async function speak({ level, who, text, language }, key, request, res, end, sig
     res.destroy()
   }
 }
-module.exports = { attachVoice, speak }
+module.exports = { attachVoice, speak, listenURL }

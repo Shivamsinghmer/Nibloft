@@ -1,0 +1,83 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { liveInput } from '../src/services/liveInput.ts'
+import { callCapture, shortTurn } from '../src/services/callCapture.ts'
+
+test('fast local lines cannot swallow a follow-up or request', () => {
+  assert.equal(shortTurn('Hello, Folio!', true), 'hello')
+  assert.equal(shortTurn('Hello!', false), undefined)
+  assert.equal(shortTurn('Can you hear me?', false), 'check')
+  assert.equal(shortTurn('धन्यवाद।', false), 'thanks')
+  for (const turn of ['Hello, tell me a story', 'Thank you, set a timer', 'Thanks but I need help'])
+    assert.equal(shortTurn(turn, true), undefined)
+})
+
+function setup(t) {
+  const sent = []
+  const wire = { readyState: 1, send: (data) => sent.push(data), close() {} }
+  const input = liveInput(() => wire)
+  t.after(input.close)
+  const receive = (id, text, event = 'final') => wire.onmessage({ data: JSON.stringify({ id, text, event }) })
+  const ready = () => receive(0, '', 'ready')
+  return { input, sent, ready, wire, receive }
+}
+test('voice streams during speech and a short hesitation supersedes the earlier result', async (t) => {
+  const { input, sent, receive, ready } = setup(t)
+  ready()
+  const accepted = []
+  const capture = callCapture(
+    input.begin,
+    () => accepted.push(input.finish()),
+    () => assert.fail(),
+    input.write,
+    input,
+  )
+  const speak = (amp, frames) => {
+    for (let i = 0; i < frames; i++) capture.push(new Int16Array(320).fill(amp), false)
+  }
+  speak(1400, 20)
+  assert.equal(sent[0], 'start 1')
+  assert.equal(sent.length, 21)
+  speak(0, 5)
+  assert.equal(sent.at(-1), 'end')
+  receive(1, 'Remind me to run')
+  assert.equal(accepted.length, 0)
+  speak(1300, 20)
+  assert.deepEqual(
+    sent.filter((x) => typeof x === 'string'),
+    ['start 1', 'end', 'start 2'],
+  )
+  speak(0, 14)
+  receive(1, 'stale')
+  receive(2, 'Remind me to run tomorrow')
+  assert.deepEqual(await Promise.all(accepted), ['Remind me to run tomorrow'])
+})
+test('a cancelled turn never replays queued private audio or takes over a later turn', async (t) => {
+  const { input, sent, receive, ready } = setup(t)
+  input.begin()
+  input.write(new Int16Array(960).fill(42))
+  const first = input.finish()
+  input.cancel()
+  ready()
+  assert.deepEqual(sent, [])
+  assert.equal(await first, undefined)
+  input.begin()
+  input.write(new Int16Array(12800))
+  const current = input.finish()
+  receive(1, 'stale')
+  receive(2, 'blocked', 'blocked')
+  assert.equal(await current, '')
+  assert.deepEqual(
+    sent.map((c) => (typeof c === 'string' ? c : c.byteLength)),
+    ['start 2', 12800, 12800, 'end'],
+  )
+})
+test('a dropped socket yields the turn to the clip fallback without waiting for a retry', async (t) => {
+  const { input, wire, ready } = setup(t)
+  ready()
+  input.begin()
+  input.write(new Int16Array(1440))
+  const waiting = input.finish()
+  wire.onclose()
+  assert.equal(await waiting, undefined)
+})

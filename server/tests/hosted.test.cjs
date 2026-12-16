@@ -14,7 +14,7 @@ test('hosted API fails closed and keeps the legacy socket local', async (t) => {
     count++
     return Response.json({ choices: [{ message: { content: 'Hi!' } }] })
   })
-  assert.equal(app.listenerCount('upgrade'), 0)
+  assert.equal(app.listenerCount('upgrade'), 1)
   app.listen(0, '127.0.0.1')
   await once(app, 'listening')
   t.after(() => app.close())
