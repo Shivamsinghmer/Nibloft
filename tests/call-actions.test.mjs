@@ -137,6 +137,7 @@ test('a single voice session stays connected for review, mutes private audio and
   const played = [],
     proposals = []
   let capture,
+    recording = false,
     interrupted = 0,
     ended = 0,
     reviewing = false
@@ -146,8 +147,12 @@ test('a single voice session stays connected for review, mutes private audio and
     NativeModules: {
       AudioSessionModule: {
         setVoiceChatMode: ok,
-        startRecordingWithAEC: ok,
-        stopRecordingWithAEC: ok,
+        startRecordingWithAEC: async () => {
+          recording = true
+        },
+        stopRecordingWithAEC: async () => {
+          recording = false
+        },
         resetAudioMode: ok,
       },
       SarvamAudioPlayback: {
@@ -231,6 +236,17 @@ test('a single voice session stays connected for review, mutes private audio and
   )
   t.after(end)
   await tick()
+  assert.equal(recording, true)
+  feed(1800, 6)
+  const muting = end.setMuted(true)
+  feed(0, 12)
+  assert.equal(await muting, true)
+  assert.equal(recording, false)
+  await say('Remind me to walk in ten minutes')
+  assert.equal(proposals.length, 0)
+  assert.equal(uploads, 0)
+  assert.equal(await end.setMuted(false), false)
+  assert.equal(recording, true)
   feed(70, 65)
   feed(2000, 1)
   feed(0, 10)
@@ -307,7 +323,7 @@ test('a single voice session stays connected for review, mutes private audio and
   await say('pause here')
   await tick()
   const before = interrupted
-  feed(1800, 2)
+  feed(1800, 3)
   assert.equal(interrupted, before + 1)
   resumed.hush()
   assert.equal(interrupted, before + 2)
@@ -315,14 +331,23 @@ test('a single voice session stays connected for review, mutes private audio and
   await tick()
   assert.equal(played.length, playedCount)
   assert.deepEqual(requests[1].history, ['What was his name?', 'Mango plays ball.'])
+  await say('pause here')
+  const cuts = interrupted
+  await resumed.setMuted(true)
+  delayed()
+  await tick()
+  assert.equal(interrupted, cuts)
+  assert.equal(replies.length, 2)
+  assert.ok(played.length > playedCount)
+  const afterMutedReply = played.length
+  await resumed.setMuted(false)
   // The call can speak in its existing audio queue while approvals are muted.
   const abort = new AbortController()
   reviewing = true
   assert.equal(await resumed.speak('Wrong phase', abort.signal), undefined)
   assert.equal(await resumed.speak('Which one?', abort.signal, true), true)
-  assert.ok(played.length > playedCount)
-  assert.ok(played.length - playedCount <= 32)
-  assert.ok(played.length - playedCount >= 4)
+  assert.ok(played.length - afterMutedReply <= 32)
+  assert.ok(played.length - afterMutedReply >= 4)
   const prior = uploads
   await say('approve')
   assert.equal(answers.length, 0)
@@ -334,8 +359,8 @@ test('a single voice session stays connected for review, mutes private audio and
   assert.equal(uploads, prior + 1)
   reviewing = false
   assert.equal(await resumed.speak('I added your plan.', abort.signal), true)
-  assert.equal(requests.length, 2)
-  assert.deepEqual(replies, ['Mango plays ball.'])
+  assert.equal(requests.length, 3)
+  assert.deepEqual(replies, ['Mango plays ball.', 'Mango plays ball.'])
   assert.equal(await resumed.speak('Your reminder is set.', abort.signal), true)
   assert.ok(played.slice(-3).some((c) => Buffer.from(c, 'base64').some((b) => b !== 0)))
   const finalCount = played.length

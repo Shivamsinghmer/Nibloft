@@ -25,12 +25,17 @@ export function callCapture(
     chunks = []
     active = overflow = false
   }
-  function push(frame: Int16Array, playing: boolean) {
+  function push(frame: Int16Array, playing: boolean, pending = false) {
     if (!frame.length) return
     let power = 0
     for (let i = 0; i < frame.length; i++) power += frame[i] * frame[i]
     const rms = Math.sqrt(power / frame.length)
-    const loud = rms > Math.max(playing ? 780 : active ? 155 : 260, noise * (playing ? 4 : active ? 1.9 : 3))
+    // While waiting on the network, reject quiet bumps and short clicks
+    // instead of throwing away an answer that hasn't started playing yet.
+    const waiting = pending && !playing && !active
+    const loud =
+      rms >
+      Math.max(playing ? 780 : active ? 155 : waiting ? 500 : 260, noise * (playing ? 4 : active ? 1.9 : 3))
     if (!active && !loud && !playing) noise = noise * 0.94 + Math.min(rms, 420) * 0.06
     quiet = loud ? 0 : quiet + frame.length
     if (overflow) {
@@ -42,7 +47,7 @@ export function callCapture(
     if (!active) {
       while (chunks.length > 1 && total - chunks[0].length >= 4800) total -= chunks.shift()!.length
       hot = loud ? hot + frame.length : 0
-      if (hot < 1280) return
+      if (hot < (waiting ? 2240 : 1280)) return
       active = true
       start(hot / 16)
       for (const chunk of chunks) stream?.(chunk)
@@ -70,7 +75,7 @@ export function callCapture(
     }
     // Overlap endpoint detection and recognition. Never deliver a partial
     // answer or let an early result authorize a tool.
-    if (endpoint && !provisional && restarts < 2 && total <= 64000 && quiet >= (restarts ? 1600 : 960)) {
+    if (endpoint && !provisional && restarts < 2 && total <= 64000 && quiet >= (restarts ? 2240 : 1600)) {
       provisional = true
       endpoint.early()
     }

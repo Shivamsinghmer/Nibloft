@@ -103,7 +103,9 @@ export function liveInput(connect: () => WebSocket) {
     ending = true
     return new Promise<string | undefined>((done) => {
       resolve = done
-      timer = setTimeout(lost, ready ? 1400 : 1800)
+      // Bound the extra wait before sending the complete clip on a stalled
+      // stream. Allow a cold socket longer to finish its handshake.
+      timer = setTimeout(lost, ready ? 720 : 1100)
       if (ready) send('end')
     })
   }

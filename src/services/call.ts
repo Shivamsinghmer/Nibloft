@@ -37,6 +37,8 @@ export function startCall(
 ) {
   let recognition: AbortController | undefined
   let hearing = false
+  let muted = false
+  let changingMic = false
   // Device-only aggregate timing. No audio or text enters the diagnostic log.
   let lastEnd = 0
   function timing(event: 'reply' | 'interrupt', since: number) {
@@ -364,6 +366,26 @@ export function startCall(
     relay?.write,
     relay,
   )
+  // Gate the bridge immediately, then release Android's recorder. Keep the
+  // speaker, history and responses to completed turns alive while muted.
+  async function setMuted(next: boolean) {
+    if (!ready || signal.aborted || changingMic || next === muted) return muted
+    changingMic = true
+    muted = true
+    capture.reset()
+    if (hearing) cancelRecognition()
+    try {
+      if (next) await input.stopRecordingWithAEC()
+      else await input.startRecordingWithAEC()
+      if (!signal.aborted) muted = next
+    } catch {
+      // Never report a working microphone toggle after a native failure.
+      finish(true)
+    } finally {
+      changingMic = false
+    }
+    return muted
+  }
   function finish(failed = false) {
     if (signal.aborted) return
     controller.abort()
@@ -402,12 +424,16 @@ export function startCall(
     if (signal.aborted) return
     clock = setInterval(() => void samplePlayback(), 45)
     subscription = new NativeEventEmitter(input).addListener('onAudioData', ({ audioData }) => {
-      if (signal.aborted || !ready) return
+      if (signal.aborted || !ready || muted) return
       syncReview()
       if (reviewing() && !wasAnswering) return
       const bytes = toByteArray(audioData)
       if (bytes.length % 2 === 0)
-        capture.push(new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2), speaking)
+        capture.push(
+          new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2),
+          speaking,
+          !!recognition || !!response,
+        )
     })
     await input.startRecordingWithAEC()
     if (signal.aborted) return
@@ -418,6 +444,7 @@ export function startCall(
   void connect().catch(() => finish(true))
   return Object.assign(() => finish(), {
     speak,
+    setMuted,
     hush: () => {
       cancelRecognition()
       capture.reset()

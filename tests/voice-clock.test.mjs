@@ -12,6 +12,25 @@ test('standalone Clock reminders use real time and never set an earlier alarm fo
   assert.equal(clockRequest(now + 60000, now, true), undefined)
   for (const due of [NaN, now - 5, now + 200, now + 90000000]) assert.equal(clockRequest(due, now), undefined)
 })
+test('a pending reply ignores brief and quiet noise but audible speech is interruptible in 80ms', () => {
+  const starts = []
+  const cap = callCapture(
+    (ms) => starts.push(ms),
+    () => {},
+    () => assert.fail(),
+  )
+  const send = (count, amp, playing = false) => {
+    for (let i = 0; i < count; i++) cap.push(new Int16Array(320).fill(amp), playing, true)
+  }
+  send(5, 1600)
+  send(30, 350)
+  send(12, 0)
+  assert.deepEqual(starts, [])
+  send(7, 1900)
+  cap.reset()
+  send(4, 1900, true)
+  assert.deepEqual(starts, [140, 80])
+})
 test('detector cuts off playback on sustained speech and discards audio at privacy boundaries', () => {
   let starts = 0,
     finishes = 0,

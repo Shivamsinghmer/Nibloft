@@ -35,6 +35,9 @@ const labels = {
     'Listening',
     'Speaking',
     'End call',
+    'Mute',
+    'Unmute',
+    'Mic off',
   ],
   hi: [
     'कॉल',
@@ -43,6 +46,9 @@ const labels = {
     'सुन रहा है',
     'बोल रहा है',
     'कॉल बंद करें',
+    'म्यूट करें',
+    'अनम्यूट करें',
+    'माइक बंद है',
   ],
   mix: [
     'Call',
@@ -51,6 +57,9 @@ const labels = {
     'Sun raha hai',
     'Bol raha hai',
     'Call band karein',
+    'Mute',
+    'Unmute',
+    'Mic band hai',
   ],
 }
 function copy(code: string) {
@@ -223,6 +232,45 @@ export function CallPrivacy() {
   )
 }
 
+function CallButton({
+  label,
+  icon,
+  tone,
+  disabled,
+  onPress,
+}: {
+  label: string
+  icon: string
+  tone?: 'muted' | 'end' | 'active'
+  disabled?: boolean
+  onPress: () => void
+}) {
+  const red = tone === 'muted' || tone === 'end'
+  const solid = tone === 'active' || tone === 'end'
+  const color = red ? '#B52248' : purple
+  return (
+    <Tap label={label} disabled={disabled} onPress={onPress} style={{ flex: 1 }}>
+      <View style={{ width: '100%', alignItems: 'center', gap: 6 }}>
+        <View
+          style={{
+            width: 54,
+            height: 54,
+            borderRadius: 27,
+            justifyContent: 'center',
+            alignItems: 'center',
+            backgroundColor: solid ? color : red ? '#FFE2EB' : '#EAE4FF',
+          }}
+        >
+          <Icon n={icon} color={solid ? 'white' : color} size={25} />
+        </View>
+        <Txt font="Bold" color={color} center size={13} numberOfLines={2}>
+          {label}
+        </Txt>
+      </View>
+    </Tap>
+  )
+}
+
 export function CallRoom() {
   const session = useSession()
   const {
@@ -241,7 +289,9 @@ export function CallRoom() {
     offerCallAction,
   } = session
   const code = language[0]
-  const [, , connecting, listening, speaking, hangup] = copy(code)
+  const [, , connecting, listening, speaking, hangup, mute, unmute, micOff] = copy(code)
+  const [muted, setMuted] = useState(false)
+  const [switching, setSwitching] = useState(false)
   const [phase, setPhase] = useState<CallPhase>('connecting')
   const [expression, express] = useState(1)
   const [seconds, setSeconds] = useState(0)
@@ -260,6 +310,16 @@ export function CallRoom() {
   const last = messages.at(-1)?.action !== initialAction.current ? messages.at(-1)?.action : undefined
   const status = last && 'status' in last ? last.status : undefined
   const feedback = useCallFeedback(last, phase !== 'connecting')
+  async function toggleMic() {
+    const call = feedback.transport.current
+    if (!call || switching) return
+    setSwitching(true)
+    const next = await call.setMuted(!muted)
+    if (call === feedback.transport.current) {
+      setMuted(next)
+      setSwitching(false)
+    }
+  }
   const saved = last?.type === 'plan' && status === 'saved'
   const undoLabel = code === 'hi-IN' ? 'हटाएँ' : code === 'hinglish' ? 'Hatao' : 'Undo'
   const clock = saved ? session.tasks.find((task) => task.run === last.id)?.clock : undefined
@@ -504,7 +564,16 @@ export function CallRoom() {
             borderRadius: 18,
           }}
         >
-          <VoiceMeter who={who} />
+          {muted ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 6 }}>
+              <Icon n="micOff" size={16} color="white" />
+              <Txt color="white" font="Bold" size={13}>
+                {micOff}
+              </Txt>
+            </View>
+          ) : (
+            <VoiceMeter who={who} />
+          )}
         </View>
       </ImageBackground>
       {pending ? (
@@ -521,7 +590,9 @@ export function CallRoom() {
                 ? connecting
                 : phase === 'speaking'
                   ? speaking
-                  : listening}
+                  : muted
+                    ? micOff
+                    : listening}
         </Txt>
       )}
       {clock && (
@@ -581,43 +652,22 @@ export function CallRoom() {
           {again && <Icon n="next" size={17} color={purple} />}
         </Tap>
       )}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Round
-          active
-          icon="plus"
-          size={52}
-          label={t('Explore')}
-          disabled={preparing}
-          onPress={() => open('tools')}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', width: '100%', maxWidth: 390 }}>
+        <CallButton icon="plus" label={t('Explore')} disabled={preparing} onPress={() => open('tools')} />
+        <CallButton
+          icon={muted ? 'micOff' : 'mic'}
+          tone={muted ? 'muted' : 'active'}
+          label={muted ? unmute : mute}
+          disabled={phase === 'connecting' || switching}
+          onPress={() => void toggleMic()}
         />
-        {(pending || phase === 'speaking') && (
-          <Tap
-            label={t('Stop')}
-            onPress={() => feedback.transport.current?.hush()}
-            style={{ padding: 12, borderRadius: 24, backgroundColor: '#EAE4FF' }}
-          >
-            <Icon n="mute" color={purple} size={18} />
-            <Txt size={14} font="Bold" color={purple} style={{ marginStart: 5 }}>
-              {t('Stop')}
-            </Txt>
-          </Tap>
-        )}
-        <Tap
-          onPress={() => setCalling(false)}
-          label={hangup}
-          style={{
-            backgroundColor: '#B52248',
-            paddingHorizontal: 16,
-            borderRadius: 35,
-            height: 58,
-            justifyContent: 'center',
-          }}
-        >
-          <Icon n="stop" color="white" />
-          <Txt font="Bold" color="white" style={{ marginStart: 9 }}>
-            {hangup}
-          </Txt>
-        </Tap>
+        <CallButton
+          icon="stop"
+          label={t('Stop')}
+          disabled={!pending && phase !== 'speaking'}
+          onPress={() => feedback.transport.current?.hush()}
+        />
+        <CallButton icon="endCall" tone="end" onPress={() => setCalling(false)} label={hangup} />
       </View>
     </View>
   )
