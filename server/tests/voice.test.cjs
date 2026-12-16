@@ -98,6 +98,7 @@ test('live partial, final, chat and streamed PCM form a complete simulated turn'
   for (const who of [0, 1, 2]) {
     const response = await post('/speak', { level: 5, text: reply, language: 'en-IN', who })
     assert.equal(response.status, 200)
+    if (who === 2) assert.equal(calls.at(-1).body.pace, 1)
     assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [1, 0, 2, 0, 3, 0])
   }
   assert.equal(new Set(calls.slice(1).map((c) => c.body.speaker)).size, 3)

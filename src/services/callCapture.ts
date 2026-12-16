@@ -3,8 +3,8 @@ import { toWave } from './wave.ts'
 // 16 kHz mono. Retain a short lead-in for soft consonants, never a recording
 // of the call. Drop all partial audio at privacy boundaries.
 export function callCapture(
-  start: () => void,
-  finish: (wav: ArrayBuffer) => void,
+  start: (detectedAfterMs: number) => void,
+  finish: (wav: ArrayBuffer, quietMs: number) => void,
   tooLong: () => void,
   stream?: (frame: Int16Array) => void,
   endpoint?: { early: () => void; begin: () => void },
@@ -44,7 +44,7 @@ export function callCapture(
       hot = loud ? hot + frame.length : 0
       if (hot < 1280) return
       active = true
-      start()
+      start(hot / 16)
       for (const chunk of chunks) stream?.(chunk)
     } else if (provisional && loud) {
       // Speech resumed inside a natural pause. Invalidate the early result
@@ -81,8 +81,9 @@ export function callCapture(
       pcm.set(chunk, at)
       at += chunk.length
     }
+    const quietMs = quiet / 16
     reset()
-    finish(toWave(pcm.buffer, 16000).buffer)
+    finish(toWave(pcm.buffer, 16000).buffer, quietMs)
   }
   return { push, reset }
 }

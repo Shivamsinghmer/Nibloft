@@ -17,8 +17,14 @@ test('detector cuts off playback on sustained speech and discards audio at priva
     finishes = 0,
     errors = 0
   const cap = callCapture(
-    () => starts++,
-    () => finishes++,
+    (ms) => {
+      assert.equal(ms, 80)
+      starts++
+    },
+    (_, quietMs) => {
+      assert.equal(quietMs, 360)
+      finishes++
+    },
     () => errors++,
   )
   const send = (n, amp, playing = false) => {

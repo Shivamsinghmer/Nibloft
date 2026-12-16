@@ -37,6 +37,12 @@ export function startCall(
 ) {
   let recognition: AbortController | undefined
   let hearing = false
+  // Device-only aggregate timing. No audio or text enters the diagnostic log.
+  let lastEnd = 0
+  function timing(event: 'reply' | 'interrupt', since: number) {
+    const ms = Date.now() - since
+    if (ms >= 0 && ms < 30000) output.reportTiming?.(event, Math.round(ms))
+  }
   const language = identity.language === 'auto' ? 'en-IN' : identity.language
   const relay =
     memory?.transport && hosted ? liveInput(() => liveSocket({ ...identity, language })) : undefined
@@ -209,7 +215,13 @@ export function startCall(
         playback.hasStartedPlaying && !playback.isBuffering && !playback.isPaused,
         now,
       )
-      if (timeline.read(now).open > 0.04) lastVoice = now
+      if (timeline.read(now).open > 0.04) {
+        if (lastEnd) {
+          timing('reply', lastEnd)
+          lastEnd = 0
+        }
+        lastVoice = now
+      }
       const audible = now - lastVoice < 285
       if (audible !== speaking) {
         speaking = audible
@@ -222,12 +234,18 @@ export function startCall(
     }
   }
   let voice = characterVoice(identity.who, 16000)
-  function interrupt() {
+  function interrupt(startedAt = 0) {
+    const cut = !!startedAt && speaking
     lastVoice = 0
     speaking = false
     timeline = callTimeline()
     voice = characterVoice(identity.who, 16000)
-    output.interrupt().catch(() => finish(true))
+    output
+      .interrupt()
+      .then(() => {
+        if (cut) timing('interrupt', startedAt)
+      })
+      .catch(() => finish(true))
     state('listening')
   }
   // Use the live PCM queue and the same face/voice effects as the call.
@@ -278,10 +296,10 @@ export function startCall(
   let opened = false
   const timeout = setTimeout(() => finish(true), 12000)
   const limit = setTimeout(() => finish(false), 180000)
-  function hush() {
+  function hush(startedAt = 0) {
     if (signal.aborted || !ready) return
     cancelResponse()
-    interrupt()
+    interrupt(startedAt)
   }
   async function listen(wav: ArrayBuffer) {
     const answer = reviewing()
@@ -296,8 +314,9 @@ export function startCall(
     try {
       const fast = await relay?.finish()
       if (!valid() || job.signal.aborted) return
+      // Silence or a blocked transcript is not a connectivity failure.
       if (fast === '') {
-        memory?.failed()
+        lastEnd = 0
         return
       }
       const text = fast ?? (await transcribe({ ...identity, language }, wav, job.signal, true))
@@ -306,7 +325,11 @@ export function startCall(
         onTurn(text)
         return
       }
-      if (stopPhrase(text) || onTurn(text)) return
+      if (stopPhrase(text)) {
+        lastEnd = 0
+        return
+      }
+      if (onTurn(text)) return
       if (!signal.aborted && !reviewing()) void respond(text, memory?.context() ?? [])
     } catch {
       if (valid()) memory?.failed()
@@ -319,15 +342,20 @@ export function startCall(
     }
   }
   const capture = callCapture(
-    () => {
+    (detectedAfterMs) => {
+      const startedAt = Date.now() - detectedAfterMs
+      lastEnd = 0
       cancelRecognition()
       hearing = true
       relay?.begin()
       if (!reviewing()) warmConnection()
-      hush()
+      hush(startedAt)
       if (!reviewing()) onTurn('')
     },
-    (wav) => void listen(wav),
+    (wav, quietMs) => {
+      lastEnd = Date.now() - quietMs
+      void listen(wav)
+    },
     () => {
       hearing = false
       relay?.cancel()

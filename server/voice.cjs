@@ -10,7 +10,7 @@ const supported = (code) => languages.some((row) => row[0] === code)
 const voices = [
   { speaker: 'simran_enhi_companion', pace: 1.06, pitch: 0.14 },
   { speaker: 'shubh_enhi_companion', pace: 0.97, pitch: -0.09 },
-  { speaker: 'ishita_enhi_companion', pace: 0.82, pitch: 0.07 },
+  { speaker: 'ishita_enhi_companion', pace: 1, pitch: 0.07 },
 ]
 // Bulbul personas are language-specific where available. Keep pace and pitch per character.
 const regional = {
