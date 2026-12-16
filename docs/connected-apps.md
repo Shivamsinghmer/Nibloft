@@ -94,11 +94,21 @@ Try “Whenever I receive an important email or Slack message, suggest a task or
 
 - **Gmail** checks up to ten matching inbox messages per check. The query looks for important or starred mail and subjects containing “urgent”, “deadline” or “action required”. It requests headers and a short preview, skipping sent mail and drafts.
 - **Slack** checks the most recent 15 messages in your connected public channel for cues such as “urgent”, “deadline” or “please confirm”. It skips the bot’s own editable messages. It has no access to private channels or direct messages through this feature.
-- **Timing** starts at opt-in. The app checks about every five minutes while active and requests a 15-minute minimum interval for [Android background work](https://docs.expo.dev/versions/v54.0.0/sdk/background-task/). Battery restrictions, force-stop, connectivity and device lock can delay checks. These are periodic reads. Important messages can be missed, especially in busy channels. Use the refresh button to check now.
+- **Timing** starts at opt-in. With Android notification access enabled, a notification from a selected app starts a check immediately, even when Nibloft is closed. A short burst of updates shares a check, with at most one start per source every five seconds. Scheduled reads remain available as a fallback.
 
 The phone selects up to two relevant sentences from the available text without sending them to a model. Notifications show a mascot and a count. Tap one or say “Review my important messages” to read or hear the summaries. Pick **Add a task** or **Add event**, edit the details, then approve the exact write in the popup. Clear English day and time references can prefill event details in local time. Check the date, time and duration. Nothing is created from a notification tap or background check.
 
 The review list holds up to six suggestions per source in secure device storage. Suggestions expire after 24 hours and are removed on the next check. Dismiss a suggestion to skip it. After an uncertain save, check the destination before retrying. Turn off a source and save to remove its suggestions and stop its checks. Reconnecting an account requires opting in again.
+
+### Enable immediate checks on Android
+
+1. Install [Gmail](https://play.google.com/store/apps/details?id=com.google.android.gm) or [Slack](https://play.google.com/store/apps/details?id=com.Slack) in the same Android profile as Nibloft. Sign in and enable mobile notifications for the relevant inbox or channel. Slack can delay mobile notifications while you use it on a computer.
+2. In Nibloft, open **Settings → Important messages**, connect each source, turn on the sources you want and save. Allow Nibloft to show notifications.
+3. On that screen, choose **Notification access → Open settings**. Review Android’s separate notification access permission for Nibloft. You can revoke it here at any time and continue using scheduled checks.
+
+Android grants the [notification listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService) broad access. The listener checks the Android profile and originating app only. It ignores other packages and never reads notification text, attachments or actions. Only Gmail and Slack flags reach the app. A notification from another account in the same app can prompt a check, but the authenticated read is limited to the source you approved. The existing Gmail API and Slack connection still need the internet. Nibloft keeps the summaries on this device.
+
+If the source app posts no notification, there is no immediate signal. Battery restrictions, force-stop, device lock and network outages can delay delivery. The fallback checks about every five minutes while active and requests a 15-minute minimum interval for [Android background work](https://docs.expo.dev/versions/v54.0.0/sdk/background-task/). Use refresh to check now. Busy channels can exceed the read limits above.
 
 ## Scheduled plans and workflows
 

@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store'
 import * as Background from 'expo-background-task'
 import * as TaskManager from 'expo-task-manager'
-import { Platform } from 'react-native'
+import { AppRegistry, NativeModules, Platform } from 'react-native'
 import { names } from '../model'
 import copy from '../data/alert-copy.json'
 import { accountFor, checkImportant } from './accounts'
@@ -22,6 +22,15 @@ import type { Draft } from './connected'
 
 const job = 'nibloft.important.v1'
 const notification = 'nibloft-message-review'
+export type SignalStatus = { allowed: boolean; gmail: boolean; slack: boolean }
+export const signals = NativeModules.NibloftSignals as
+  | { sync(gmail: boolean, slack: boolean): void; status(): Promise<SignalStatus>; settings(): Promise<void> }
+  | undefined
+const observers = new Set<(data: Monitor) => void>()
+export function onMessageSignal(update: (data: Monitor) => void) {
+  observers.add(update)
+  return () => observers.delete(update)
+}
 const options = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }
 let serial = Promise.resolve()
 let active: AbortController | undefined
@@ -38,8 +47,9 @@ async function read(): Promise<Monitor> {
   return raw ? JSON.parse(raw) : { rules: {}, preferred: 'both' }
 }
 async function store(data: Monitor) {
-  if (!channels.some((c) => data.rules[c])) return SecureStore.deleteItemAsync(job)
-  await SecureStore.setItemAsync(job, JSON.stringify(data), options)
+  if (!channels.some((c) => data.rules[c])) await SecureStore.deleteItemAsync(job)
+  else await SecureStore.setItemAsync(job, JSON.stringify(data), options)
+  signals?.sync(!!data.rules.gmail, !!data.rules.slack)
 }
 async function eligibility() {
   const { prefs } = await restore()
@@ -133,10 +143,15 @@ export function removeMonitor(source?: Channel) {
     if (!Object.keys(data.rules).length) await registration(false)
   })
 }
-export function checkMessages(mode: 'cached' | 'auto' | 'manual' = 'auto') {
+export function checkMessages(mode: 'cached' | 'auto' | 'manual' | readonly Channel[] = 'auto') {
   return queue(async (): Promise<Monitor> => {
     const data = await read()
-    if (!Object.keys(data.rules).length) return data
+    if (!Object.keys(data.rules).length) {
+      signals?.sync(false, false)
+      return data
+    }
+    const triggered = typeof mode !== 'string'
+    if (triggered && (!(await signals?.status())?.allowed || !mode.some((c) => data.rules[c]))) return data
     const user = await eligibility()
     if (!user) return { rules: {}, preferred: 'both' }
     const controller = new AbortController()
@@ -153,7 +168,12 @@ export function checkMessages(mode: 'cached' | 'auto' | 'manual' = 'auto') {
             return
           }
           rule.items = rule.items.filter((item) => item.at <= now && now - item.at < lifetime)
-          if (mode === 'cached' || (mode === 'auto' && now - rule.attempt < 4 * 60000)) return
+          if (
+            mode === 'cached' ||
+            (triggered && !mode.includes(source)) ||
+            (mode === 'auto' && now - rule.attempt < 4 * 60000)
+          )
+            return
           const since = Math.max(rule.since, rule.checked - 120000, now - lifetime)
           try {
             const result = await checkImportant(source, rule.accountId, since, user.code, controller.signal)
@@ -171,6 +191,7 @@ export function checkMessages(mode: 'cached' | 'auto' | 'manual' = 'auto') {
         await clearNotice()
         await registration(false)
       } else if (mode !== 'cached' && !controller.signal.aborted) await publish(data, user)
+      if (triggered) for (const update of observers) update(data)
       return data
     } finally {
       clearTimeout(deadline)
@@ -239,3 +260,15 @@ TaskManager.defineTask(job, async () => {
     return Background.BackgroundTaskResult.Failed
   }
 })
+
+// Native input is a wake-up hint. Never accept message text, account IDs,
+// destinations or actions from a notification.
+if (Platform.OS === 'android' && signals) {
+  AppRegistry.registerHeadlessTask('NibloftMessageSignal', () => async (hint: unknown) => {
+    if (!hint || typeof hint !== 'object') return
+    const sources = channels.filter(
+      (c) => Object.prototype.hasOwnProperty.call(hint, c) && (hint as Record<string, unknown>)[c] === true,
+    )
+    if (sources.length) await checkMessages(sources).catch(() => {})
+  })
+}

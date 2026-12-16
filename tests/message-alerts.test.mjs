@@ -191,10 +191,12 @@ test('background worker only reads after opt-in, opens a private review, prevent
     )
   const calls = [],
     notices = []
-  const ts = start + 1000
+  let ts = start + 1000
+  let mailId = 'mail1'
   const m = (globalThis.watchMocks = {
     origin,
     copy,
+    allowed: true,
     getItemAsync: async (key) => values.get(key),
     setItemAsync: async (key, value) => values.set(key, value),
     deleteItemAsync: async (key) => values.delete(key),
@@ -232,7 +234,12 @@ test('background worker only reads after opt-in, opens a private review, prevent
     'expo-task-manager': 'export const defineTask=m.define,isTaskRegisteredAsync=m.registered',
     'expo-background-task':
       'export const registerTaskAsync=m.register,unregisterTaskAsync=m.unregister,BackgroundTaskResult={Success:1,Failed:2}',
-    'react-native': "export const Platform={OS:'android'}",
+    'react-native': `export const Platform={OS:'android'},
+      AppRegistry={registerHeadlessTask:(key,factory)=>{m.taskName=key;m.signal=factory()}},
+      NativeModules={NibloftSignals:{
+        sync:(...flags)=>{m.flags=flags},
+        status:async()=>({allowed:m.allowed,gmail:true,slack:true})
+      }}`,
     'expo-notifications':
       'export const AndroidImportance={HIGH:4,NONE:0},AndroidNotificationVisibility={PRIVATE:0},getPermissionsAsync=m.permissions,getNotificationChannelAsync=async()=>({importance:4}),setNotificationChannelAsync=async()=>{},dismissNotificationAsync=async()=>{},scheduleNotificationAsync=m.notify,setNotificationHandler=()=>{},addNotificationResponseReceivedListener=fn=>{m.tap=fn;return {remove(){}}},getLastNotificationResponseAsync=async()=>m.cold,clearLastNotificationResponseAsync=async()=>{m.cold=null}',
     './storage': 'export const restore=m.restore',
@@ -260,9 +267,9 @@ test('background worker only reads after opt-in, opens a private review, prevent
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     calls.push(opts.method || 'GET')
     if (failMail) throw Error('offline')
-    if (url.includes('/messages?')) return Response.json({ messages: [{ id: 'mail1' }] })
+    if (url.includes('/messages?')) return Response.json({ messages: [{ id: mailId }] })
     return Response.json({
-      id: 'mail1',
+      id: mailId,
       internalDate: String(ts),
       snippet: 'Please review your algebra homework.',
       labelIds: ['IMPORTANT', 'INBOX'],
@@ -283,6 +290,19 @@ test('background worker only reads after opt-in, opens a private review, prevent
   now += 300000
   assert.deepEqual(await Promise.all([worker(), worker()]), [1, 1])
   assert.deepEqual(calls.sort(), ['GET', 'GET', 'history', 'refresh'])
+  assert.equal(m.taskName, 'NibloftMessageSignal')
+  assert.deepEqual(m.flags, [true, true])
+  calls.length = 0
+  await m.signal({ gmail: 'true', other: true, action: 'create', text: 'urgent' })
+  await m.signal(Object.create({ slack: true }))
+  m.allowed = false
+  await m.signal({ gmail: true, slack: true })
+  assert.deepEqual(calls, [])
+  m.allowed = true
+  await m.signal({ gmail: true })
+  assert.deepEqual(calls, ['refresh', 'GET', 'GET'])
+  await m.signal({ slack: true })
+  assert.deepEqual(calls.slice(3), ['history'])
   assert.equal(notices.length, 1)
   assert.deepEqual(notices[0].content.data, { messageReview: true })
   assert.doesNotMatch(JSON.stringify(notices), /algebra|slides|mail1|gmail1|slack1|sealed/i)
@@ -326,11 +346,67 @@ test('background worker only reads after opt-in, opens a private review, prevent
   assert.equal(outcome[1].status, 'rejected')
   assert.equal(writes, 1)
   assert.equal((await checkMessages('manual')).rules.slack.items.length, 0)
+  await t.test(
+    'phone signals bypass the periodic cooldown and cannot provide content or cause writes',
+    async () => {
+      const { onMessageSignal } = await import('../src/services/messageMonitor.ts')
+      const shown = []
+      const off = onMessageSignal((data) => shown.push(data))
+      failMail = false
+      calls.length = 0
+      now += 1000
+      ts = now - 50
+      mailId = 'mail2'
+      await worker()
+      assert.deepEqual(calls, [])
+      await m.signal({ gmail: true, title: 'fake', task: 'create', source: 'slack' })
+      assert.equal(notices.length, 2)
+      assert.deepEqual(calls, ['refresh', 'GET', 'GET'])
+      assert.equal(shown.at(-1).rules.gmail.items[0].title, 'Algebra')
+      assert.equal(shown.at(-1).rules.slack.items.length, 0)
+      await m.signal({ slack: true })
+      assert.deepEqual(calls.slice(3), ['history'])
+      assert.equal(shown.at(-1).rules.slack.items.length, 1)
+      assert.equal(notices.length, 3)
+      off()
+      await m.signal({ slack: true, gmail: true })
+      assert.equal(shown.length, 2)
+      assert.equal(notices.length, 3)
+      assert.equal(writes, 1)
+    },
+  )
   values.delete(prefix + 'slack')
   assert.equal((await checkMessages('cached')).rules.slack, undefined)
+  assert.deepEqual(m.flags, [true, false])
+  calls.length = 0
+  await m.signal({ slack: true })
+  assert.deepEqual(calls, [])
   await removeMonitor('gmail')
+  assert.deepEqual(m.flags, [false, false])
+  await m.signal({ gmail: true, slack: true })
+  assert.deepEqual(calls, [])
   assert.equal(registered, false)
   assert.equal(values.has(job), false)
   await assert.rejects(withAlertApproval(draft, save), /stale/)
   assert.equal(writes, 1)
+})
+
+test('Android listener has no notification content path and all locales explain access', () => {
+  const file = readFileSync(new URL('../plugins/MessageSignals.kt', import.meta.url), 'utf8')
+  assert.doesNotMatch(
+    file,
+    /\.extras\b|sbn\.notification|activeNotifications|cancelNotification|performGlobalAction|android\.util\.Log/,
+  )
+  assert.match(file, /sbn\.user != Process\.myUserHandle/)
+  assert.match(file, /GMAIL -> "gmail"\s+SLACK -> "slack"\s+else -> return/)
+  const signalCopy = JSON.parse(
+    readFileSync(new URL('../src/data/signal-copy.json', import.meta.url), 'utf8'),
+  )
+  assert.equal(signalCopy.length, 36)
+  assert.ok(
+    signalCopy.every(
+      ([title, body]) =>
+        title.trim() && ['Gmail', 'Slack', 'Android', 'Nibloft'].every((v) => body.includes(v)),
+    ),
+  )
 })

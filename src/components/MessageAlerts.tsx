@@ -4,7 +4,15 @@ import { useSession } from '../hooks/useSession'
 import { accountFor } from '../services/accounts'
 import { apps, blank, type Account } from '../services/connected'
 import type { Tool } from '../services/chatTools'
-import { checkMessages, configureMonitor, dismissMessage, type Grants } from '../services/messageMonitor'
+import {
+  checkMessages,
+  configureMonitor,
+  dismissMessage,
+  onMessageSignal,
+  signals,
+  type SignalStatus,
+  type Grants,
+} from '../services/messageMonitor'
 import {
   channels,
   messageDraft,
@@ -26,6 +34,7 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
   const [busy, wait] = useState(true)
   const [issue, report] = useState('')
   const [playing, play] = useState('')
+  const [access, showAccess] = useState<SignalStatus>()
   const alive = useRef(false)
   const request = tool?.alertRequest
   const label = t('Important messages')
@@ -35,6 +44,18 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
   useEffect(() => {
     let current = true
     alive.current = true
+    const inspect = () => {
+      void signals
+        ?.status()
+        .then((v) => {
+          if (current) showAccess(v)
+        })
+        .catch(() => {})
+    }
+    inspect()
+    const unsubscribe = onMessageSignal((next) => {
+      if (current && live) set(next)
+    })
     async function load() {
       const sources: Accounts = { gmail: await accountFor('gmail'), slack: await accountFor('slack') }
       if (!sources.slack?.twoWay) sources.slack = null
@@ -67,9 +88,15 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
           .catch(() => {})
     }
     const timer = setInterval(refresh, 60000)
-    const sub = AppState.addEventListener('change', refresh)
+    const sub = AppState.addEventListener('change', (status) => {
+      if (status === 'active') {
+        inspect()
+        refresh()
+      }
+    })
     return () => {
       current = false
+      unsubscribe()
       alive.current = false
       clearInterval(timer)
       sub.remove()
@@ -229,6 +256,35 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
       <Txt color={sub} size={14}>
         {explanation}
       </Txt>
+      {signals && (
+        <View style={{ backgroundColor: '#F2EEFF', borderRadius: 20, padding: 16, gap: 10 }}>
+          <View style={s.between}>
+            <Icon n="bell" color={purple} size={20} />
+            <Txt font="Bold" style={{ flex: 1, marginHorizontal: 10 }}>
+              {t('Notification access')}
+            </Txt>
+            {access && (
+              <Txt font="Bold" color={access.allowed ? '#136953' : sub}>
+                {t(access.allowed ? 'On' : 'Off')}
+              </Txt>
+            )}
+          </View>
+          <Txt size={14}>
+            {t(
+              'When Gmail or Slack posts a notification, Nibloft checks your selected sources immediately. Android grants access to all notifications. Nibloft uses only the app name.',
+            )}
+          </Txt>
+          <Action
+            soft
+            icon="bell"
+            text={t('Open settings')}
+            onPress={() => {
+              silence()
+              void signals?.settings().catch(() => report(t('Couldn’t connect. Try again.')))
+            }}
+          />
+        </View>
+      )}
       {channels.map((source) => {
         const a = accounts[source],
           rule = state?.rules[source]
@@ -237,6 +293,20 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
             <Icon n={source === 'gmail' ? 'papers' : 'chat'} color={purple} size={24} />
             <View style={{ flex: 1, gap: 4 }}>
               <Txt font="Bold">{apps[source]}</Txt>
+              {access && !access[source] && (
+                <Tap
+                  onPress={() =>
+                    void Linking.openURL(
+                      'https://play.google.com/store/apps/details?id=' +
+                        (source === 'gmail' ? 'com.google.android.gm' : 'com.Slack'),
+                    ).catch(() => report(t('Couldn’t connect. Try again.')))
+                  }
+                >
+                  <Txt color={purple} size={14} font="Bold">
+                    {apps[source]} · Google Play
+                  </Txt>
+                </Tap>
+              )}
               <Txt size={13} color={sub}>
                 {source === 'gmail' ? '★ · ' + t('Important messages') : t('Urgent or time-sensitive')}
               </Txt>
