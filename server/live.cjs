@@ -77,6 +77,8 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
           const msg = JSON.parse(data.toString())
           if (msg.event === 'session.begin' && !ready) {
             ready = true
+            // Overlap the first TLS handshake with the caller getting ready.
+            warm?.()
             tell({ event: 'ready', ...(prepare ? { replies: true } : {}) })
           } else if (msg.event === 'error') close()
           else if (msg.event === 'transcript.final') {

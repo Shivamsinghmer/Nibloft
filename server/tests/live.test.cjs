@@ -95,6 +95,45 @@ test(
     assert.equal(writes, 2)
   },
 )
+test('a paired session warms the connection used by fallback transcription', { timeout: 4000 }, async (t) => {
+  const token = 'x'.repeat(36)
+  const upstream = Object.assign(new EventEmitter(), { close() {} })
+  let warmed = 0
+  const requests = []
+  t.mock.method(require('../voice-pool.cjs'), 'voicePool', () => ({
+    warm: () => warmed++,
+    close() {},
+    async request(url, options) {
+      requests.push([new URL(url).pathname, options.body.get('file').size])
+      return Response.json({ transcript: 'test' })
+    },
+  }))
+  const server = fromEnvironment(
+    { NIBLOFT_HOSTED: '1', NIBLOFT_ACCESS_TOKEN: token, SARVAM_API_KEY: 'mock' },
+    fetch,
+    () => upstream,
+  )
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const host = '127.0.0.1:' + server.address().port
+  const headers = { Authorization: 'Bearer ' + token }
+  const ws = new WebSocket('ws://' + host + '/live?level=5&lang=en-IN', { headers })
+  t.after(() => ws.terminate())
+  await once(ws, 'open')
+  assert.equal(warmed, 0)
+  upstream.emit('message', JSON.stringify({ event: 'session.begin' }))
+  await once(ws, 'message')
+  assert.equal(warmed, 1)
+  assert.deepEqual(requests, [])
+  const result = await fetch('http://' + host + '/transcribe?level=5&language=en-IN', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'audio/mp4' },
+    body: Buffer.from('0000ftyp0000'),
+  })
+  assert.deepEqual(await result.json(), { transcript: 'test' })
+  assert.deepEqual(requests, [['/speech-to-text', 12]])
+})
 test('only paired calls receive their own finalized transcripts on the hosted relay', async (t) => {
   const token = 'q'.repeat(36),
     frames = []

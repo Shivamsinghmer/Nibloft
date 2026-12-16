@@ -101,7 +101,7 @@ function server(
       try {
         if (path === '/transcribe') {
           url.search = req.url.slice(path.length)
-          return await sarvam.transcribe(req, url, transcriptionKey, request, signal, end)
+          return await sarvam.transcribe(req, url, transcriptionKey, pool?.request ?? request, signal, end)
         }
         if (!key && !international && path !== '/connect') return end(404, {})
         if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
