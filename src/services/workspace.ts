@@ -435,7 +435,11 @@ export function nativeEdit(w: GoogleWork): NativeRequest {
   }
 }
 
-export async function writeNative(w: GoogleWork, post: (req: NativeRequest) => Promise<Response>) {
+export async function writeNative(
+  w: GoogleWork,
+  post: (req: NativeRequest) => Promise<Response>,
+  created?: (id: string) => void,
+) {
   if (!validNative(w)) throw Error('review')
   const format = w.format!
   if (w.kind === 'edit') {
@@ -480,7 +484,10 @@ export async function writeNative(w: GoogleWork, post: (req: NativeRequest) => P
   const out = await result.json()
   const id = format === 'sheets' ? out.spreadsheetId : format === 'docs' ? out.documentId : out.presentationId
   if (!checkId(id)) return 'unknown' as const
-  if (format === 'sheets') return 'saved' as const
+  if (format === 'sheets') {
+    created?.(id)
+    return 'saved' as const
+  }
   // Docs and Slides create blank files. Only populate the returned ID from this same approval.
   const requests =
     format === 'docs' ? [{ insertText: { location: { index: 1 }, text: w.body } }] : makeSlides(w.body, 'new')
@@ -490,5 +497,7 @@ export async function writeNative(w: GoogleWork, post: (req: NativeRequest) => P
   })
   if (!fill.ok) return 'unknown' as const
   const saved = await fill.json()
-  return (saved.documentId || saved.presentationId) === id ? ('saved' as const) : ('unknown' as const)
+  if ((format === 'docs' ? saved.documentId : saved.presentationId) !== id) return 'unknown' as const
+  created?.(id)
+  return 'saved' as const
 }

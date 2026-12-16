@@ -31,6 +31,7 @@ export function ConnectedResults({
   choose,
   copyTo,
   destination,
+  proceed,
 }: {
   items: Entry[]
   openResult: (row: Entry) => void
@@ -40,6 +41,7 @@ export function ConnectedResults({
   choose: (item: Entry) => void
   copyTo: (item: Entry, app: AppKey) => void
   destination?: AppKey
+  proceed?: (row: Entry) => void
 }) {
   const { t, say, stop } = useSession()
   const [query, search] = useState('')
@@ -114,7 +116,7 @@ export function ConnectedResults({
               {text}
             </Txt>
             {row.body && <Txt size={15}>{row.body}</Txt>}
-            {searchApp(row.app) && !row.body && (
+            {searchApp(row.app) && !row.body && (!proceed || row.app === 'gmail') && (
               <Tap
                 disabled={busy}
                 style={[s.chip, { alignSelf: 'flex-start', backgroundColor: '#D7F9F0' }]}
@@ -130,7 +132,25 @@ export function ConnectedResults({
                 </Txt>
               </Tap>
             )}
-            {twoWay && searchApp(row.app) && (
+            {proceed && (row.app !== 'gmail' || !!row.body) && (
+              <Tap
+                disabled={
+                  busy || (row.app === 'drive' && (!twoWay || (!row.canReadNative && !row.canEditText)))
+                }
+                style={[s.chip, { alignSelf: 'flex-start', backgroundColor: purple }]}
+                onPress={() => {
+                  stop()
+                  setPlaying('')
+                  proceed(row)
+                }}
+              >
+                <Txt color="white" font="Bold">
+                  {t(row.app === 'drive' ? 'Read' : 'Next')}
+                </Txt>
+                <Icon n="next" color="white" size={16} />
+              </Tap>
+            )}
+            {!proceed && twoWay && searchApp(row.app) && (
               <View style={s.chips}>
                 {(['read', 'reply', 'edit', 'share'] as const)
                   .filter((k) =>
@@ -169,7 +189,7 @@ export function ConnectedResults({
                   ))}
               </View>
             )}
-            {permittedText(row.text) && (
+            {!proceed && permittedText(row.text) && (
               <View style={s.chips}>
                 {sources
                   .filter((k) => k !== row.app && (!destination || k === destination))
@@ -188,32 +208,33 @@ export function ConnectedResults({
                   ))}
               </View>
             )}
-            {row.editable ? (
-              <Tap
-                disabled={busy}
-                onPress={() => {
-                  stop()
-                  setPlaying('')
-                  choose(row)
-                }}
-                style={{
-                  alignSelf: 'flex-start',
-                  backgroundColor: '#F2EDFF',
-                  borderRadius: 14,
-                  paddingHorizontal: 13,
-                  paddingVertical: 9,
-                }}
-              >
-                <Txt color={purple} font="Bold" size={14}>
-                  {t('Edit')}
+            {!proceed &&
+              (row.editable ? (
+                <Tap
+                  disabled={busy}
+                  onPress={() => {
+                    stop()
+                    setPlaying('')
+                    choose(row)
+                  }}
+                  style={{
+                    alignSelf: 'flex-start',
+                    backgroundColor: '#F2EDFF',
+                    borderRadius: 14,
+                    paddingHorizontal: 13,
+                    paddingVertical: 9,
+                  }}
+                >
+                  <Txt color={purple} font="Bold" size={14}>
+                    {t('Edit')}
+                  </Txt>
+                  <Icon n="next" color={purple} size={16} />
+                </Tap>
+              ) : (
+                <Txt size={13} color={sub}>
+                  {t('Read only')}
                 </Txt>
-                <Icon n="next" color={purple} size={16} />
-              </Tap>
-            ) : (
-              <Txt size={13} color={sub}>
-                {t('Read only')}
-              </Txt>
-            )}
+              ))}
           </View>
         )
       })}

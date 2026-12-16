@@ -235,7 +235,7 @@ async function inspectFile(row: Entry, edit: boolean, c: Credentials, readOnly =
     throw Error('unsupported')
   const tag = res.headers.get('etag') || ''
   if (
-    edit &&
+    (edit || readOnly) &&
     !native &&
     (!['text/plain', 'text/markdown'].includes(f.mimeType) ||
       !(Number(f.size) <= 32000) ||
@@ -293,7 +293,6 @@ export async function prepareGoogle(
   }
   if (app !== 'drive' || !['read', 'edit', 'share'].includes(w.kind) || (w.format && w.format !== row.format))
     throw Error('scope')
-  if (w.kind === 'read' && !row.format) throw Error('scope')
   const info = await inspectFile(row, w.kind === 'edit', c, w.kind === 'read')
   if (w.kind === 'share') return { ...w, source, title: text, format: row.format }
   if (row.format) {
@@ -312,7 +311,7 @@ export async function prepareGoogle(
     }
   }
   const before = await (await get(files + '/' + id + '?alt=media', c)).text()
-  if ((await inspectFile(row, true, c)).tag !== info.tag) throw Error('stale')
+  if ((await inspectFile(row, w.kind === 'edit', c, w.kind === 'read')).tag !== info.tag) throw Error('stale')
   if (
     before.length > 8000 ||
     before.includes('\uFFFD') ||
@@ -336,6 +335,7 @@ export async function writeGoogle(
   account: Account,
   c: Credentials,
   current: () => Promise<Account | null>,
+  created?: (id: string) => void,
 ): Promise<'unknown' | 'saved' | 'rejected' | 'stale'> {
   const valid = () => account.twoWay && !!c.access && validWork(w, app, account.id, Date.now())
   if (!valid() || c.signal.aborted) throw Error('review')
@@ -349,24 +349,28 @@ export async function writeGoogle(
       if (info.shared !== w.preview?.shared) return 'stale'
     }
     try {
-      return await writeNative(w, async ({ url, body }) => {
-        const fresh = await current()
-        if (
-          c.signal.aborted ||
-          !valid() ||
-          !fresh?.twoWay ||
-          fresh.id !== account.id ||
-          fresh.label !== account.label
-        )
-          throw Error('stale')
-        return c.request(url, {
-          signal: c.signal,
-          redirect: 'error',
-          headers,
-          method: 'POST',
-          body: JSON.stringify(body),
-        })
-      })
+      return await writeNative(
+        w,
+        async ({ url, body }) => {
+          const fresh = await current()
+          if (
+            c.signal.aborted ||
+            !valid() ||
+            !fresh?.twoWay ||
+            fresh.id !== account.id ||
+            fresh.label !== account.label
+          )
+            throw Error('stale')
+          return c.request(url, {
+            signal: c.signal,
+            redirect: 'error',
+            headers,
+            method: 'POST',
+            body: JSON.stringify(body),
+          })
+        },
+        created,
+      )
     } catch {
       return 'unknown'
     }
@@ -438,6 +442,10 @@ export async function writeGoogle(
     if (res.status === 412 || res.status === 409) return 'stale'
     if (!res.ok) return res.status >= 500 ? 'unknown' : 'rejected'
     const result = await res.json()
+    if (app === 'drive' && w.kind === 'create') {
+      if (!identifier(result.id)) return 'unknown'
+      created?.(result.id)
+    }
     return result.id && (method !== 'PATCH' || result.id === w.source?.id) ? 'saved' : 'unknown'
   } catch {
     return 'unknown'

@@ -1,4 +1,4 @@
-import { connectedName } from '../services/connected'
+import { proposalName } from '../services/connected'
 import { tools } from '../services/chatTools'
 import React, { useState } from 'react'
 import { ActivityIndicator, Alert, TextInput, View } from 'react-native'
@@ -70,7 +70,7 @@ export function AgentCard({ action }: { action: Action }) {
       : action.type === 'tool'
         ? [
             action.external
-              ? connectedName(action.external)
+              ? proposalName(action.external)
               : action.key === 'routine' || action.key === 'disableRoutine'
                 ? briefing.labels[0]
                 : action.key === 'audio'

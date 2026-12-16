@@ -17,11 +17,12 @@ type Props = {
   busy: boolean
   run: (fn: () => Promise<void>) => Promise<void>
   signal: AbortSignal
-  finish: (status: 'saved' | 'unknown') => void
+  finish: (status: 'saved' | 'unknown', work: GoogleWork, fileId?: string) => void
+  next?: () => void
   back: () => void
 }
 
-export function GoogleEditor({ draft, work, account, busy, run, signal, finish, back }: Props) {
+export function GoogleEditor({ draft, work, account, busy, run, signal, finish, back, next }: Props) {
   const { t, stop, live, level, restricted, who, provider, language } = useSession()
   const [w, set] = useState(work)
   const [notes, instruct] = useState(work.prompt || '')
@@ -57,6 +58,7 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
       reply ? w.source?.sender : undefined,
       w.to ? '→ ' + w.to : '',
       share ? role : shared,
+      isMail && draft.workflow?.link ? t('Sharing this link keeps existing file permissions.') : undefined,
       w.title,
       !isMail && w.source ? 'https://drive.google.com/open?id=' + w.source.id : '',
       w.file ? [w.file.before, '↓'].join('\n') : '',
@@ -83,11 +85,14 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
           void run(async () => {
             if (signal.aborted || Date.now() > deadline || !validWork(snapshot, draft.app, a.id, Date.now()))
               throw Error('stale')
-            const result = await executeApproved({ ...draft, google: snapshot }, a.id, signal)
+            let fileId: string | undefined
+            const result = await executeApproved({ ...draft, google: snapshot }, a.id, signal, (id) => {
+              fileId = id
+            })
             if (signal.aborted) return
             if (result === 'stale') throw Error('stale')
             if (result !== 'unknown' && result !== 'saved') throw Error('rejected')
-            finish(result)
+            finish(result, snapshot, fileId)
             Alert.alert(label(send), t(result === 'saved' ? 'Done' : 'Check the app before retrying'))
           }),
       },
@@ -205,6 +210,7 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
             {shared}
           </Txt>
         )}
+        {reading && w.file && <Txt>{w.file.before}</Txt>}
         {w.preview && <WorkspacePreview work={w} set={set} busy={busy} />}
         {w.kind === 'create' && w.format === 'sheets' && (
           <Txt size={14} color={sub}>
@@ -242,7 +248,10 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
           {isMail && (w.send ? button(false, true) : button(true, true))}
         </>
       )}
-      <Action soft disabled={busy} icon="back" text={t('Back')} onPress={back} />
+      {reading && next && <Action disabled={busy || !allowed} icon="next" text={t('Next')} onPress={next} />}
+      {(!draft.workflow || reading) && (
+        <Action soft disabled={busy} icon="back" text={t('Back')} onPress={back} />
+      )}
     </>
   )
 }

@@ -5,7 +5,8 @@ import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } fr
 import { clearDigest } from '../services/dailyChecks'
 import { formats, formatKeys } from '../services/workspace'
 import { GoogleEditor } from './GoogleEditor'
-import { freshWork, type Operation } from '../services/googleWrites'
+import { afterSave, selectSource } from '../services/workflows'
+import { freshWork, type GoogleWork, type Operation } from '../services/googleWrites'
 import { BriefRow } from './Briefing'
 import { searchApp, validSearch, driveLink } from '../services/googleReads'
 import { transfer } from '../services/digest'
@@ -62,7 +63,7 @@ function scope(d: Draft, t: (s: string) => string) {
 }
 
 export function ConnectedApps({ tool }: { tool?: Tool }) {
-  const { t, open, resolveTool, live, inCall, stop } = useSession()
+  const { t, open, resolveTool, live, inCall, stop, restricted, level } = useSession()
   const [draft, set] = useState<Draft | undefined>(tool?.external)
   const [accounts, list] = useState<Partial<Record<AppKey, Account | null>>>({})
   const [busy, wait] = useState(true)
@@ -71,6 +72,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   const [issue, report] = useState('')
   const job = useRef(false)
   const life = useRef(new AbortController())
+  const flow = draft?.workflow
   const app = draft?.app
   const account = app ? accounts[app] : null
   useEffect(() => {
@@ -114,12 +116,60 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     )
     return () => clearTimeout(timer)
   }, [items])
+  useEffect(() => {
+    if (!flow?.expires) return
+    const timeout = setTimeout(
+      () => {
+        stop()
+        if (!job.current) {
+          finish('dismissed')
+          Alert.alert(t('Read again'))
+        }
+      },
+      Math.max(0, flow.expires - Date.now()),
+    )
+    return () => clearTimeout(timeout)
+  }, [flow?.expires])
   function finish(status: 'dismissed' | 'saved' | 'unknown') {
+    if (life.current.signal.aborted) return
+    life.current.abort()
+    stop()
     if (tool?.external) resolveTool(tool, status)
-    if (!life.current.signal.aborted) open('')
+    open('')
+  }
+  function enter(next: Draft) {
+    stop()
+    report('')
+    remember(undefined)
+    show(undefined)
+    set(next)
+  }
+  function complete(status: 'saved' | 'unknown', snapshot: Draft, id: string, fileId?: string) {
+    if (life.current.signal.aborted) return
+    if (status === 'saved' && snapshot.workflow) {
+      try {
+        const next = afterSave(snapshot, id, Date.now(), fileId)
+        if (next) {
+          enter(next)
+          return
+        }
+      } catch {
+        finish('unknown')
+        Alert.alert(t('Check the app before retrying'))
+        return
+      }
+    }
+    finish(status)
   }
   async function run(fn: () => Promise<void>) {
-    if (job.current || life.current.signal.aborted || AppState.currentState !== 'active') return
+    if (
+      job.current ||
+      restricted ||
+      level < 5 ||
+      life.current.signal.aborted ||
+      AppState.currentState !== 'active'
+    )
+      return
     job.current = true
     wait(true)
     report('')
@@ -218,6 +268,10 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     const snapshot = { ...d, text: d.text.trim() }
     const summary = [
       a.label,
+      snapshot.app === 'slack' ? a.channel : undefined,
+      snapshot.app === 'slack' && snapshot.workflow?.link
+        ? t('Sharing this link keeps existing file permissions.')
+        : undefined,
       snapshot.from ? apps[snapshot.from] + ' → ' + apps[snapshot.app] : '',
       snapshot.item ? [details(snapshot.item, t), snapshot.item.text, '↓'].join('\n') : '',
       display(snapshot, t),
@@ -251,7 +305,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
               report(t('Could not save changes.'))
               return
             }
-            finish(result)
+            complete(result, snapshot, a.id)
             Alert.alert(apps[snapshot.app], t(result === 'saved' ? 'Done' : 'Check the app before retrying'))
           }),
       },
@@ -325,6 +379,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       return
     }
     const target = account
+    const deadline = Date.now() + 120000
     const approved = draft
     const url = row.app === 'drive' ? driveLink(row.id) : ''
     stop()
@@ -338,6 +393,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           onPress: () =>
             void run(async () => {
               if (
+                Date.now() > deadline ||
                 row.expires <= Date.now() ||
                 (await accountFor(row.app))?.id !== row.accountId ||
                 life.current.signal.aborted
@@ -402,11 +458,20 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
               if (life.current.signal.aborted) return
               remember(selected)
               show(undefined)
-              set({ ...blank(row.app), lookup: undefined, google: prepared })
+              set({ ...blank(row.app), workflow: selected.workflow, lookup: undefined, google: prepared })
             }),
         },
       ],
     )
+  }
+  function proceed(row: Entry, preview?: GoogleWork) {
+    if (!account || !draft || job.current || !live || restricted || level < 5) return
+    if (row.app === 'drive' && !preview) return chooseGoogle(row, 'read')
+    try {
+      enter(selectSource(draft, row, account.id, Date.now(), preview))
+    } catch {
+      report(t(row.expires <= Date.now() ? 'Read again' : 'No readable text'))
+    }
   }
   const target = !!account && (draft.transferTo === 'slack' || matches(draft, account))
   const copyTo = (item: Entry, to: AppKey) => {
@@ -462,6 +527,49 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   const tone = tones[app]
   return (
     <>
+      {flow && (
+        <View style={{ borderRadius: 20, backgroundColor: '#F2EEFF', padding: 14, gap: 10 }}>
+          <View style={s.between}>
+            <Txt font="Bold" color={purple}>
+              {t('Review before sending')}
+            </Txt>
+            <Txt size={14} font="Bold" color={purple}>
+              {flow.index + 1} / {flow.steps.length}
+            </Txt>
+          </View>
+          {flow.steps.map((step, i) => {
+            const current = flow.index === i
+            const done = flow.index > i
+            const color = current ? purple : done ? '#126B59' : sub
+            return (
+              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icon n={done ? 'check' : current ? 'arrow' : 'clock'} size={17} color={color} />
+                <Txt font={current ? 'Bold' : 'Body'} color={color} size={15} style={{ flex: 1 }}>
+                  {step.format ? formats[step.format].name : apps[step.app]}{' '}
+                  {step.channel || (step.app === 'slack' ? accounts.slack?.channel : '')}
+                </Txt>
+                <Txt color={color} size={13}>
+                  {t(
+                    done
+                      ? 'Done'
+                      : i === 0 && (flow.index > 0 || browsing || draft.google?.kind === 'read')
+                        ? 'Read'
+                        : step.app === 'drive'
+                          ? 'Create file'
+                          : step.app === 'tasks'
+                            ? 'Add a task'
+                            : step.app === 'calendar'
+                              ? 'Add event'
+                              : step.app === 'gmail' && !step.send
+                                ? 'Save draft'
+                                : 'Send',
+                  )}
+                </Txt>
+              </View>
+            )
+          })}
+        </View>
+      )}
       <View style={[s.card, { backgroundColor: tints[tone], padding: 16 }]}>
         <Icon n={icons[app]} color={inks[tone]} size={27} />
         <View style={{ flex: 1, gap: 3, marginStart: 12 }}>
@@ -475,7 +583,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       </View>
       {searchApp(app) && (
         <>
-          {!account?.twoWay &&
+          {(!flow || !browsing || app === 'drive') &&
+            !account?.twoWay &&
             (inCall ? (
               <Txt color={sub}>{t('Connect after the call')}</Txt>
             ) : (
@@ -500,7 +609,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
                 }}
               />
             ))}
-          {browsing && (
+          {browsing && !flow && (
             <>
               <Action
                 soft
@@ -542,7 +651,12 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           )}
         </>
       )}
-      {draft.from && (
+      {flow && app === 'drive' && browsing && (
+        <Txt color={sub} size={14}>
+          {t('Only files authorized for Nibloft')}
+        </Txt>
+      )}
+      {draft.from && !flow && (
         <Txt font="Bold" size={14} color={purple}>
           {apps[draft.from]} → {apps[draft.app]} · {t('Review before sending')}
         </Txt>
@@ -552,7 +666,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           {apps[app]} → {apps[draft.transferTo]}
         </Txt>
       )}
-      {!searchApp(app) && !draft.item && !draft.from && (
+      {!flow && !searchApp(app) && !draft.item && !draft.from && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[true, false].map((read) => (
             <Tap
@@ -584,14 +698,15 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       )}
       {draft.google && !browsing ? (
         <GoogleEditor
-          key={app + draft.google.kind}
+          key={app + draft.google.kind + (flow?.index ?? '')}
           work={draft.google}
           draft={draft}
           account={account}
           busy={busy}
           run={run}
           signal={life.current.signal}
-          finish={finish}
+          finish={(status, w, id) => complete(status, { ...draft, google: w }, account!.id, id)}
+          next={flow && draft.google.source ? () => proceed(draft.google!.source!, draft.google) : undefined}
           back={() => {
             stop()
             report('')
@@ -686,6 +801,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
               choose={select}
               copyTo={copyTo}
               destination={draft.transferTo}
+              proceed={flow ? proceed : undefined}
             />
           )}
         </>
@@ -781,6 +897,11 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           }}
         />
       )}
+      {app === 'slack' && flow?.link && (
+        <Txt size={14} color={sub}>
+          {t('Sharing this link keeps existing file permissions.')}
+        </Txt>
+      )}
       {draft.channel && !target && (
         <Txt color="#9F3155" font="Bold">
           Slack · {draft.channel} ≠ {account?.channel || '—'}
@@ -795,7 +916,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           onPress={() => approve(draft, account)}
         />
       )}
-      {!account && inCall ? (
+      {flow && account ? null : !account && inCall ? (
         <Txt color={sub}>{t('Connect after the call')}</Txt>
       ) : (
         <Action

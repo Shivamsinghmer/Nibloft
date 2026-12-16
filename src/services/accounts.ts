@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import { openAuthSessionAsync } from 'expo-web-browser'
+import { verifyFlow } from './workflows'
 import type { Entry } from './lookups'
 import { prepareGoogle, writeGoogle, type GoogleWork } from './googleWrites'
 import { api, connectionRequest } from './api'
@@ -97,7 +98,12 @@ export async function prepareSelected(work: GoogleWork, row: Entry, signal: Abor
   return ready
 }
 // Only the final approval handler can call this. Never enqueue an offline write.
-export async function executeApproved(draft: Draft, id: string, signal: AbortSignal) {
+export async function executeApproved(
+  draft: Draft,
+  id: string,
+  signal: AbortSignal,
+  created?: (id: string) => void,
+) {
   const controller = new AbortController()
   const stop = () => controller.abort()
   if (signal.aborted) throw Error()
@@ -105,6 +111,7 @@ export async function executeApproved(draft: Draft, id: string, signal: AbortSig
   const timer = setTimeout(stop, 26000)
   try {
     const read = async () => {
+      await verifyFlow(draft, accountFor, Date.now())
       if (draft.from && (!draft.sourceId || (await accountFor(draft.from))?.id !== draft.sourceId))
         throw Error('stale')
       return accountFor(draft.app)
@@ -124,6 +131,7 @@ export async function executeApproved(draft: Draft, id: string, signal: AbortSig
         account,
         { access: await refresh(account), signal: controller.signal, request: fetch },
         read,
+        created,
       )
     }
     return await submit(draft, id, read, refresh, controller.signal, fetch, broker)

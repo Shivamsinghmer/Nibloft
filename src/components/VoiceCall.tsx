@@ -12,7 +12,7 @@ import { agentReply } from '../services/api'
 import { activityNames, localTime, parseAction } from '../services/actions'
 import { VoiceMeter } from './VoiceMeter'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { connectedName } from '../services/connected'
+import { proposalName } from '../services/connected'
 import { Alert, AppState, ImageBackground, Keyboard, View } from 'react-native'
 import { intentOf, conversationMotion, responseFor } from '../model'
 import { useSession } from '../hooks/useSession'
@@ -238,7 +238,7 @@ export function CallRoom() {
       ? (session.tasks.find((item) => item.run === last.id)?.name ?? last.steps[0].title)
       : last?.type === 'tool'
         ? last.external
-          ? connectedName(last.external)
+          ? proposalName(last.external)
           : last.key === 'routine' || last.key === 'disableRoutine'
             ? session.briefing.labels[0]
             : t(tools[last.key][0])

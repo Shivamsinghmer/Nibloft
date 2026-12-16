@@ -17,6 +17,7 @@ import {
   type Entry,
 } from './lookups.ts'
 import { googleRead, googleSearch, searchApp, sourceLookup } from './googleReads.ts'
+import { workflowProposal, type Workflow } from './workflows.ts'
 import { formats, workspaceIntent } from './workspace.ts'
 import { googleIntent, type GoogleWork } from './googleWrites.ts'
 import { transferIntent } from './digest.ts'
@@ -32,6 +33,7 @@ export const apps = {
 } as const
 export type AppKey = keyof typeof apps
 export type Draft = {
+  workflow?: Workflow
   google?: GoogleWork
   app: AppKey
   sourceId?: string
@@ -45,6 +47,11 @@ export type Draft = {
   item?: Entry
   completed?: boolean
   channel?: string
+}
+export function proposalName(d: Draft) {
+  return d.workflow
+    ? d.workflow.steps.map((s) => (s.format ? formats[s.format].name : apps[s.app])).join(' → ')
+    : connectedName(d)
 }
 export function connectedName(d: Draft) {
   const format = d.google?.format ?? d.lookup?.format
@@ -74,6 +81,8 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
   if (![5, 6, 7].includes(level) || raw.length > 700 || !safe(raw)) return
   const q = raw.trim().replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
   const result: Tool = { type: 'tool', key: 'connected' }
+  const workflow = workflowProposal(q, now)
+  if (workflow) return { ...result, external: workflow }
   if (/^(?:show|open|manage|connect) (?:my )?(?:connected )?apps[.!?]?$/i.test(q)) return result
   if (
     /^(?:give|show|read|check|prepare|make|summarize|brief)\b.*\b(?:daily briefings?|morning briefings?|calendar.*tasks.*slack|(?:gmail|emails?|inbox|drive)(?:,? (?:and )?(?:my )?(?:google )?(?:tasks|calendar|slack|drive|gmail)\b)|connected apps briefing)\b/i.test(

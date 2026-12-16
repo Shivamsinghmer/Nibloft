@@ -10,6 +10,26 @@ Use an eligible adult profile with live replies enabled. Go to **Settings → Co
 | Add buy graph paper to Google Tasks tomorrow                                 | One task on the displayed account’s default list, with an optional date.                           |
 | Post to Slack #lab: I’ll bring the slides                                    | One plain-text post to the channel selected at sign-in. A different named channel blocks approval. |
 
+## Multi-step requests in chat and calls
+
+Try **“Read an email, create a presentation from it and share it on Slack #class.”** Replace #class with your connected channel or omit the channel to use the selected one. Connect Gmail, Google Drive with **Create, edit and share**, and Slack before a call.
+
+1. Review the ordered steps. Approve the Gmail search and tap **Read email** to approve reading one message. Tap **Next** on the message you want.
+2. Review the suggested slides. The first draft uses excerpts from the selected message on your phone, up to eight sections. Edit the title or text and confirm **Create file**. The app waits for Google to confirm both creation and content before preparing the post.
+3. Check the Slack channel and exact message. The default is the new file's Drive URL. Only **Send** posts it. People need existing file access to open it. Use the separate **Share file** action if a named viewer needs access.
+
+Each step can be stopped before approval. Cancelling a popup leaves that step available for review. **Cancel** on the main panel ends the remaining plan. Completed writes stay in their apps. A timeout during creation can leave a blank or completed file. Check the destination before retrying. The app never automatically retries or posts after an uncertain save.
+
+| Try saying                                                                                | Result                                                                                          |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Turn my email about finals into a Google Doc then add a Google Task                       | Review the matching message, save the text, then review a task based on the title.              |
+| Read my calendar and make a Google Sheet then draft an email                              | Select one event, review its rows and create a draft with the saved file link.                  |
+| Read my Slack messages then create a task then schedule a calendar event tomorrow at 4 pm | Pick a message and review each proposed action and date.                                        |
+| Read Google Doc Lab then create slides and email them to ada@example.org                  | Review the authorized document preview and deck, then confirm the email with the link.          |
+| Find a file in Drive and create a presentation then post to Slack                         | Select an eligible native file or small text or Markdown file, then review the slides and link. |
+
+The English command parser supports ordered plans of up to five steps including one selected source or an initial Workspace creation. It also works with final voice transcripts. Tasks and events start with a title, Sheets uses numbered rows, and a Slack handoff uses the last file link when available. Review and edit drafts before saving. Unsupported file types, attachments and arbitrary instructions in fetched text cannot drive the workflow. Link permissions are unchanged. Approvals are interactive, with no background continuation. Handoffs are held in memory and expire after five minutes or sooner if the source expires. Account changes invalidate pending handoffs.
+
 ## Gmail and Drive
 
 Start from **Settings → Connected apps**. Sign in separately for Gmail and Google Drive. Use a Google test account. Each service is optional. You can keep read-only access or enable writing separately for each account. On a live call, the mascot pauses for review. Connect new accounts outside calls.
