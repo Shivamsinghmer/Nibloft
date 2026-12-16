@@ -17,6 +17,7 @@ import {
   type Entry,
 } from './lookups.ts'
 import { googleRead, googleSearch, searchApp, sourceLookup } from './googleReads.ts'
+import { formats, workspaceIntent } from './workspace.ts'
 import { googleIntent, type GoogleWork } from './googleWrites.ts'
 import { transferIntent } from './digest.ts'
 import type { Tool } from './chatTools'
@@ -44,6 +45,10 @@ export type Draft = {
   item?: Entry
   completed?: boolean
   channel?: string
+}
+export function connectedName(d: Draft) {
+  const format = d.google?.format ?? d.lookup?.format
+  return format ? formats[format].name : apps[d.app]
 }
 export type Account = { label: string; handle: string; id: string; channel?: string; twoWay?: boolean }
 export const blank = (app: AppKey): Draft => ({
@@ -82,7 +87,7 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
     )
   )
     return { type: 'tool', key: 'routine' }
-  const google = googleIntent(q)
+  const google = workspaceIntent(q) ?? googleIntent(q)
   if (google) return { ...result, external: google }
   const chain = q.match(
     /^(.+?)\s+(?:and|then|and then)\s+((?:share|send|post|turn|convert|create|add|schedule|make|put|save|copy)\b.+)$/i,

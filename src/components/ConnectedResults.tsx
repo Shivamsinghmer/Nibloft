@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { Icon, Round, Tap, Txt, purple, sub, styles as s } from '../ui'
 import { useSession } from '../hooks/useSession'
+import { formats } from '../services/workspace'
 import { searchApp } from '../services/googleReads'
 import { apps, type AppKey } from '../services/connected'
 import { permittedText, sources } from '../services/digest'
@@ -11,7 +12,7 @@ export function details(row: Entry, t: (key: string) => string) {
   const status = row.app === 'tasks' ? (row.completed ? t('Done') : t('Open task')) : ''
   return [
     row.sender,
-    row.kind,
+    row.format ? formats[row.format].name : row.kind,
     status,
     row.day,
     row.clock,
@@ -33,7 +34,7 @@ export function ConnectedResults({
 }: {
   items: Entry[]
   openResult: (row: Entry) => void
-  write: (row: Entry, kind: 'reply' | 'edit' | 'share') => void
+  write: (row: Entry, kind: 'read' | 'reply' | 'edit' | 'share') => void
   twoWay: boolean
   busy: boolean
   choose: (item: Entry) => void
@@ -131,9 +132,15 @@ export function ConnectedResults({
             )}
             {twoWay && searchApp(row.app) && (
               <View style={s.chips}>
-                {(['reply', 'edit', 'share'] as const)
+                {(['read', 'reply', 'edit', 'share'] as const)
                   .filter((k) =>
-                    k === 'reply' ? row.app === 'gmail' : k === 'edit' ? row.canEditText : row.canInvite,
+                    k === 'read'
+                      ? row.canReadNative
+                      : k === 'reply'
+                        ? row.app === 'gmail'
+                        : k === 'edit'
+                          ? row.canEditText
+                          : row.canInvite,
                   )
                   .map((k) => (
                     <Tap
@@ -143,12 +150,20 @@ export function ConnectedResults({
                       style={[s.chip, { backgroundColor: '#EAE5FF' }]}
                     >
                       <Icon
-                        n={k === 'reply' ? 'back' : k === 'edit' ? 'page' : 'send'}
+                        n={k === 'read' ? 'book' : k === 'reply' ? 'back' : k === 'edit' ? 'page' : 'send'}
                         size={15}
                         color={purple}
                       />
                       <Txt font="Bold" color={purple} size={13}>
-                        {t(k === 'reply' ? 'Reply' : k === 'edit' ? 'Edit' : 'Share file')}
+                        {t(
+                          k === 'read'
+                            ? 'Read'
+                            : k === 'reply'
+                              ? 'Reply'
+                              : k === 'edit'
+                                ? 'Edit'
+                                : 'Share file',
+                        )}
                       </Txt>
                     </Tap>
                   ))}

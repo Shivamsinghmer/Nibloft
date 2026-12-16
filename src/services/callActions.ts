@@ -97,7 +97,8 @@ function spokenRequest(raw: string) {
     .trim()
     .replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 2406))
     .replace(/[’]/g, "'")
-    .replace(/\s+/g, ' ')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\S\n\t]+/g, ' ')
     .replace(/^(?:(?:hello|hey|hi|okay|ok)[,.]?\s+)?(?:zippy|folio|inky|ज़िप्पी|फोलियो|इंकी)[,.!]?\s+/iu, '')
     .replace(/^(?:(?:please|can you|could you|would you|will you|kindly)[,]?\s+)+/i, '')
     .replace(/(?:,? please)?[.!?।,]*$/i, '')
@@ -134,7 +135,9 @@ export function voiceProposal(raw: string, ctx: CallContext, now: number): CallP
     urgent(raw)
   )
     return
-  const input = spokenRequest(raw)
+  const spoken = spokenRequest(raw)
+  const workspace = /\b(?:docs?|sheets?|slides?|presentations?|spreadsheets?)\b/i.test(spoken)
+  const input = workspace ? spoken : spoken.replace(/\s+/g, ' ')
   if (
     !input ||
     /^(?:yes|no|ok(?:ay)?|confirm|approve|allow|cancel|go ahead|do it|हाँ|हां|नहीं|ठीक है)$/iu.test(input)
@@ -150,7 +153,11 @@ export function voiceProposal(raw: string, ctx: CallContext, now: number): CallP
   if (/^(?:open|show) (?:the |my )?(?:tools|actions|action menu)$/i.test(input))
     return { type: 'tool', key: 'tools' }
   const external = connectedProposal(
-    /\b(?:slack|gmail|emails?|inbox|drive|files?|documents?)\b/i.test(input) ? input : times(input),
+    /\b(?:slack|gmail|emails?|inbox|drive|files?|documents?|docs?|sheets?|slides?|presentations?|spreadsheets?)\b/i.test(
+      input,
+    )
+      ? input
+      : times(input),
     ctx.level,
     now,
   )

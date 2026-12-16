@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, AppState, Linking, TextInput, View } from 're
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
 import { clearDigest } from '../services/dailyChecks'
+import { formats, formatKeys } from '../services/workspace'
 import { GoogleEditor } from './GoogleEditor'
 import { freshWork, type Operation } from '../services/googleWrites'
 import { BriefRow } from './Briefing'
@@ -11,7 +12,16 @@ import { transfer } from '../services/digest'
 import { ConnectedResults, details } from './ConnectedResults'
 import { chooseEntry, eventWindow, validDay, type Entry } from '../services/lookups'
 import { accountFor, connect, forgetAccount, executeApproved, prepareSelected } from '../services/accounts'
-import { apps, blank, matches, payload, type Account, type AppKey, type Draft } from '../services/connected'
+import {
+  connectedName,
+  apps,
+  blank,
+  matches,
+  payload,
+  type Account,
+  type AppKey,
+  type Draft,
+} from '../services/connected'
 import { localTime } from '../services/actions'
 import type { Tool } from '../services/chatTools'
 
@@ -38,7 +48,7 @@ function scope(d: Draft, t: (s: string) => string) {
   if (searchApp(d.app)) {
     const query = d.lookup?.query?.trim()
     return [
-      t('Read only'),
+      d.lookup?.format ? formats[d.lookup.format].name + ' · ' + t('Read only') : t('Read only'),
       d.app === 'gmail' ? t('Sender and subject') + ' · ≤5' : t('File names') + ' · ≤15',
       query || (d.app === 'gmail' ? 'in:inbox' : t('Recent files')),
     ].join(' · ')
@@ -82,6 +92,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     const expires = setTimeout(
       () => {
         if (!job.current) {
+          stop()
           set(origin)
           show(undefined)
           report(t('Read again'))
@@ -184,7 +195,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       channel: d.transferTo === 'slack' ? undefined : d.channel,
       lookup: { ...d.lookup, anchor: Date.now() },
     }
-    Alert.alert(t('Read') + ' · ' + apps[d.app], [a.label, scope(confirmed, t)].join('\n\n'), [
+    Alert.alert(t('Read') + ' · ' + connectedName(d), [a.label, scope(confirmed, t)].join('\n\n'), [
       { text: t('Cancel'), style: 'cancel' },
       {
         text: t('Read'),
@@ -269,10 +280,24 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             }}
           />
         ))}
+        {formatKeys.map((format, i) => (
+          <Row
+            key={format}
+            title={formats[format].name}
+            subtext={accounts.drive?.label || apps.drive}
+            icon={['page', 'list', 'papers'][i]}
+            tone={i}
+            onPress={() => {
+              if (!busy) set({ ...blank('drive'), lookup: { format } })
+            }}
+          />
+        ))}
         <BriefRow settings />
         {notice}
       </>
     )
+  const format = draft.lookup?.format || draft.google?.format
+  const name = connectedName(draft)
   const valid = !!payload(draft, Date.now())
   const browsing = !!draft.lookup
   const upgrade = app === 'slack' && account && !account.twoWay
@@ -351,14 +376,18 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     stop()
     const auth = account
     const selected = draft
+    const deadline = Date.now() + 120000
     const work = draft.google?.kind === kind ? draft.google : freshWork(kind)
     Alert.alert(
-      t('Read') + ' · ' + apps[row.app],
+      t('Read') + ' · ' + (row.format ? formats[row.format].name : apps[row.app]),
       [
         auth.label,
         row.sender,
         row.text,
-        t(kind === 'reply' ? 'Reply' : kind === 'edit' ? 'Edit' : 'Share file'),
+        row.format && kind !== 'share' ? (row.format === 'sheets' ? 'A1:H20' : '≤ 200 · 32,000') : undefined,
+        kind === 'read'
+          ? t('Read only')
+          : t(kind === 'reply' ? 'Reply' : kind === 'edit' ? 'Edit' : 'Share file'),
       ]
         .filter(Boolean)
         .join('\n\n'),
@@ -368,6 +397,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           text: t('Read'),
           onPress: () =>
             void run(async () => {
+              if (Date.now() > deadline) throw Error('stale')
               const prepared = await prepareSelected(work, row, life.current.signal)
               if (life.current.signal.aborted) return
               remember(selected)
@@ -436,7 +466,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         <Icon n={icons[app]} color={inks[tone]} size={27} />
         <View style={{ flex: 1, gap: 3, marginStart: 12 }}>
           <Txt font="Round" size={21}>
-            {apps[app]}
+            {name}
           </Txt>
           <Txt color={inks[tone]} size={14}>
             {account?.label || t('Review before sending')}
@@ -485,7 +515,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
                   set({
                     ...blank(app),
                     lookup: undefined,
-                    google: freshWork(app === 'gmail' ? 'mail' : 'create'),
+                    google: { ...freshWork(app === 'gmail' ? 'mail' : 'create'), format },
                   })
                 }}
               />
@@ -497,11 +527,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
               {draft.google && (
                 <Txt font="Bold" color={purple}>
                   {t(
-                    draft.google.kind === 'reply'
-                      ? 'Reply'
-                      : draft.google.kind === 'edit'
-                        ? 'Edit'
-                        : 'Share file',
+                    draft.google.kind === 'read'
+                      ? 'Read'
+                      : draft.google.kind === 'reply'
+                        ? 'Reply'
+                        : draft.google.kind === 'edit'
+                          ? 'Edit'
+                          : 'Share file',
                   )}{' '}
                   · {t('Search')}
                 </Txt>
@@ -572,12 +604,12 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           {searchApp(app) && (
             <View style={{ gap: 7 }}>
               <Txt font="Bold" size={14}>
-                {t('Search')} · {apps[app]}
+                {t('Search')} · {name}
               </Txt>
               <View style={[s.card, { backgroundColor: 'white', paddingHorizontal: 14 }]}>
                 <Icon n="search" color={purple} size={20} />
                 <TextInput
-                  accessibilityLabel={t('Search') + ' ' + apps[app]}
+                  accessibilityLabel={t('Search') + ' ' + name}
                   autoCapitalize="none"
                   autoCorrect={false}
                   style={s.input}
@@ -590,7 +622,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
                     stop()
                     report('')
                     show(undefined)
-                    set({ ...draft, lookup: { query } })
+                    set({ ...draft, lookup: { ...draft.lookup, query } })
                   }}
                 />
               </View>
@@ -627,7 +659,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
                 (!!draft.lookup?.day && !validDay(draft.lookup.day))
               }
               soft={!!items}
-              text={items ? t('Read again') : (searchApp(app) ? t('Search') : t('Read')) + ' · ' + apps[app]}
+              text={items ? t('Read again') : (searchApp(app) ? t('Search') : t('Read')) + ' · ' + name}
               icon={items ? 'refresh' : 'list'}
               onPress={() => approveRead(draft, account)}
             />

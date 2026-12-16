@@ -3,6 +3,7 @@ import { localTime } from './actions.ts'
 import type { AppKey, Draft } from './connected'
 
 export type Lookup = {
+  format?: import('./workspace').Format
   query?: string
   message?: Pick<Entry, 'id' | 'accountId' | 'expires' | 'app'>
   anchor?: number
@@ -10,6 +11,8 @@ export type Lookup = {
   change?: { text?: string; day?: string; clock?: string; completed?: boolean }
 }
 export type Entry = {
+  format?: import('./workspace').Format
+  canReadNative?: boolean
   canEditText?: boolean
   canInvite?: boolean
   sender?: string

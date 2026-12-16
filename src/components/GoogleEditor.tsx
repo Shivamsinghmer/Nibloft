@@ -6,6 +6,8 @@ import { executeApproved } from '../services/accounts'
 import { apps, type Account, type Draft } from '../services/connected'
 import { validWork, type GoogleWork } from '../services/googleWrites'
 import { permittedText } from '../services/digest'
+import { formats, selectedPart, parseGrid, parseSlides } from '../services/workspace'
+import { WorkspacePreview } from './WorkspacePreview'
 import { Action, Txt, styles as s, sub, purple } from '../ui'
 
 type Props = {
@@ -40,7 +42,9 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
             : 'Create file',
     )
   const role = t('Viewer') + ' · ' + t('Email invitation')
-  const shared = w.file?.shared ? t('Shared file') : ''
+  const part = selectedPart(w)
+  const reading = w.kind === 'read'
+  const shared = w.preview?.shared || w.file?.shared ? t('Shared file') : ''
   const preview = (send: boolean) => {
     const a = account
     if (!a || !allowed) return
@@ -56,11 +60,22 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
       w.title,
       !isMail && w.source ? 'https://drive.google.com/open?id=' + w.source.id : '',
       w.file ? [w.file.before, '↓'].join('\n') : '',
-      share ? '' : w.body,
+      part ? [part.add ? t('Add') : part.label, part.text, '↓'].filter(Boolean).join('\n') : '',
+      share
+        ? ''
+        : w.kind === 'create' && w.format === 'sheets'
+          ? parseGrid(w.body)
+              .map((row, i) => i + 1 + '   ' + row.join('  |  '))
+              .join('\n')
+          : w.kind === 'create' && w.format === 'slides'
+            ? parseSlides(w.body)
+                .map((s, i) => i + 1 + '   ' + s.join('\n'))
+                .join('\n\n')
+            : w.body,
     ]
       .filter(Boolean)
       .join('\n\n')
-    Alert.alert(label(send) + ' · ' + apps[draft.app], message, [
+    Alert.alert(label(send) + ' · ' + (w.format ? formats[w.format].name : apps[draft.app]), message, [
       { text: t('Cancel'), style: 'cancel' },
       {
         text: label(send),
@@ -81,7 +96,13 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
   function assist() {
     if (!notes.trim() || !permittedText(notes) || busy || !live || restricted || level < 5) return
     stop()
-    const task = isMail ? 'email' : 'short plain text document'
+    const task = isMail
+      ? 'email'
+      : w.format === 'sheets'
+        ? 'spreadsheet in simple comma-separated rows. Include a header row. Use at most 20 rows and 8 columns. No Markdown, quotes, embedded commas, or formulas'
+        : w.format === 'slides'
+          ? 'slide deck. For each slide use a title on one line and short body below. Separate slides by a blank line. Maximum 12 slides. No Markdown'
+          : 'short plain text document'
     Alert.alert(t('Help me write'), notes, [
       { text: t('Cancel'), style: 'cancel' },
       {
@@ -158,15 +179,17 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
       <View style={{ gap: 14, backgroundColor: '#F0ECFF', padding: 16, borderRadius: 22 }}>
         <Txt font="Round" size={20} color={purple}>
           {t(
-            reply
-              ? 'Reply'
-              : isMail
-                ? 'New email'
-                : share
-                  ? 'Share file'
-                  : w.kind === 'edit'
-                    ? 'Edit'
-                    : 'Create file',
+            reading
+              ? 'Read only'
+              : reply
+                ? 'Reply'
+                : isMail
+                  ? 'New email'
+                  : share
+                    ? 'Share file'
+                    : w.kind === 'edit'
+                      ? 'Edit'
+                      : 'Create file',
           )}
         </Txt>
         {!!w.source?.sender && <Txt size={14}>{w.source.sender}</Txt>}
@@ -182,8 +205,22 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
             {shared}
           </Txt>
         )}
-        {!share && field('body', t('Your message'))}
-        {!share && w.kind !== 'edit' && (
+        {w.preview && <WorkspacePreview work={w} set={set} busy={busy} />}
+        {w.kind === 'create' && w.format === 'sheets' && (
+          <Txt size={14} color={sub}>
+            {'A1:H20 · ≤ 20 × 8\nA, B, C\n1, 2, 3'}
+          </Txt>
+        )}
+        {(w.kind === 'create' || part?.add) && w.format === 'slides' && (
+          <Txt size={14} color={sub}>
+            {t('Title') + ' 1\n' + t('Your message') + '\n\n' + t('Title') + ' 2\n…'}
+          </Txt>
+        )}
+        {!share &&
+          !reading &&
+          (!w.preview || (part && !part.locked)) &&
+          field('body', part ? (part.add ? t('Add') : t('Edit') + ' · ' + part.label) : t('Your message'))}
+        {!reading && !share && w.kind !== 'edit' && (
           <>
             {field('notes', t('Writing instructions') + ' · ' + t('Optional'))}
             <Action
@@ -196,11 +233,15 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
           </>
         )}
       </View>
-      <Txt size={14} color={sub}>
-        {t('Review before sending')}
-      </Txt>
-      {isMail && w.send ? button(true) : button(false)}
-      {isMail && (w.send ? button(false, true) : button(true, true))}
+      {!reading && (
+        <>
+          <Txt size={14} color={sub}>
+            {t('Review before sending')}
+          </Txt>
+          {isMail && w.send ? button(true) : button(false)}
+          {isMail && (w.send ? button(false, true) : button(true, true))}
+        </>
+      )}
       <Action soft disabled={busy} icon="back" text={t('Back')} onPress={back} />
     </>
   )

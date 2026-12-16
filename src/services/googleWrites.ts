@@ -1,11 +1,24 @@
+import {
+  decodeWorkspace,
+  formatOf,
+  validNative,
+  workspaceURL,
+  writeNative,
+  type Format,
+  type Preview,
+} from './workspace.ts'
 import { fromByteArray } from 'base64-js'
 import type { Account, AppKey, Draft } from './connected'
 import type { Entry } from './lookups'
 import { permittedText } from './digest.ts'
 
-export type Operation = 'mail' | 'reply' | 'create' | 'edit' | 'share'
+export type Operation = 'read' | 'mail' | 'reply' | 'create' | 'edit' | 'share'
 export type GoogleWork = {
   kind: Operation
+  format?: Format
+  preview?: Preview
+  focus?: number
+  target?: string
   to: string
   title: string
   body: string
@@ -137,6 +150,9 @@ export function validWork(w: GoogleWork, app: AppKey, id: string, now: number) {
     )
   }
   if (app !== 'drive' || w.send) return false
+  if (w.kind === 'read' || (s && s.format !== w.format)) return false
+  if (w.format && w.kind !== 'share')
+    return (!s || (!!s.version && s.text === w.title)) && validBody(w.body) && validNative(w)
   if (w.kind === 'create') return !s && validBody(w.body)
   if (!s || !s.version || s.text !== w.title) return false
   if (w.kind === 'share') return validRecipient(w.to)
@@ -197,7 +213,7 @@ async function get(url: string, c: Credentials) {
   return res
 }
 
-async function inspectFile(row: Entry, edit: boolean, c: Credentials) {
+async function inspectFile(row: Entry, edit: boolean, c: Credentials, readOnly = false) {
   const res = await get(
     files +
       '/' +
@@ -208,16 +224,19 @@ async function inspectFile(row: Entry, edit: boolean, c: Credentials) {
   const f = await res.json()
   if (f.id !== row.id || !row.version || f.version !== row.version || f.name !== row.text || f.trashed)
     throw Error('stale')
+  const native = formatOf(f.mimeType)
+  if (native !== row.format) throw Error('stale')
   if (
     !f.ownedByMe ||
     !f.isAppAuthorized ||
-    f.mimeType?.startsWith('application/vnd.google-apps.') ||
-    !(edit ? f.capabilities?.canEdit : f.capabilities?.canShare)
+    (!native && f.mimeType?.startsWith('application/vnd.google-apps.')) ||
+    (!readOnly && !(edit ? f.capabilities?.canEdit : f.capabilities?.canShare))
   )
     throw Error('unsupported')
   const tag = res.headers.get('etag') || ''
   if (
     edit &&
+    !native &&
     (!['text/plain', 'text/markdown'].includes(f.mimeType) ||
       !(Number(f.size) <= 32000) ||
       (!!tag && !/^"[^"\r\n]+"$/.test(tag)))
@@ -236,7 +255,7 @@ export async function prepareGoogle(
   if (!account.twoWay || row.accountId !== account.id || !(row.expires > Date.now()) || !identifier(row.id))
     throw Error('stale')
   const { id, accountId, expires, app, version, day, text } = row
-  const source = { app, id, accountId, expires, version, day, text, editable: false }
+  const source = { app, id, accountId, expires, version, day, text, format: row.format, editable: false }
   if (w.kind === 'reply' && app === 'gmail') {
     const h = ['Subject', 'From', 'Reply-To', 'Message-ID', 'References']
       .map((name) => 'metadataHeaders=' + name)
@@ -272,9 +291,26 @@ export async function prepareGoogle(
       thread: { id: data.threadId, recipient: to, subject: title, parent, references },
     }
   }
-  if (app !== 'drive' || (w.kind !== 'edit' && w.kind !== 'share')) throw Error('scope')
-  const info = await inspectFile(row, w.kind === 'edit', c)
-  if (w.kind === 'share') return { ...w, source, title: text }
+  if (app !== 'drive' || !['read', 'edit', 'share'].includes(w.kind) || (w.format && w.format !== row.format))
+    throw Error('scope')
+  if (w.kind === 'read' && !row.format) throw Error('scope')
+  const info = await inspectFile(row, w.kind === 'edit', c, w.kind === 'read')
+  if (w.kind === 'share') return { ...w, source, title: text, format: row.format }
+  if (row.format) {
+    const data = await (await get(workspaceURL(row.format, id), c)).json()
+    const preview = decodeWorkspace(row.format, id, data, info.shared)
+    await inspectFile(row, w.kind === 'edit', c, w.kind === 'read')
+    const focus = w.kind === 'edit' && w.target ? preview.blocks.findIndex((b) => b.label === w.target) : -1
+    return {
+      ...w,
+      source,
+      title: text,
+      format: row.format,
+      preview,
+      focus,
+      body: focus >= 0 && !preview.blocks[focus].locked ? w.body || preview.blocks[focus].text : '',
+    }
+  }
   const before = await (await get(files + '/' + id + '?alt=media', c)).text()
   if ((await inspectFile(row, true, c)).tag !== info.tag) throw Error('stale')
   if (
@@ -306,6 +342,34 @@ export async function writeGoogle(
   const headers: Record<string, string> = {
     Authorization: 'Bearer ' + c.access,
     'Content-Type': 'application/json',
+  }
+  if (app === 'drive' && w.format && w.kind !== 'share') {
+    if (w.kind === 'edit') {
+      const info = await inspectFile(w.source!, true, c)
+      if (info.shared !== w.preview?.shared) return 'stale'
+    }
+    try {
+      return await writeNative(w, async ({ url, body }) => {
+        const fresh = await current()
+        if (
+          c.signal.aborted ||
+          !valid() ||
+          !fresh?.twoWay ||
+          fresh.id !== account.id ||
+          fresh.label !== account.label
+        )
+          throw Error('stale')
+        return c.request(url, {
+          signal: c.signal,
+          redirect: 'error',
+          headers,
+          method: 'POST',
+          body: JSON.stringify(body),
+        })
+      })
+    } catch {
+      return 'unknown'
+    }
   }
   let url: string,
     body: string,

@@ -1,3 +1,4 @@
+import { formats, formatOf, formatKeys } from './workspace.ts'
 import { toByteArray } from 'base64-js'
 import { localTime } from './actions.ts'
 import type { AppKey, Draft } from './connected'
@@ -137,7 +138,12 @@ export async function googleRead(
   if (app === 'drive') {
     if (message) throw Error('scope')
     const literal = query.trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'")
-    const filter = 'trashed = false' + (literal ? " and name contains '" + literal + "'" : '')
+    const format = lookup.format
+    if (format && !formatKeys.includes(format)) throw Error('scope')
+    const filter =
+      'trashed = false' +
+      (format ? " and mimeType = '" + formats[format].mime + "'" : '') +
+      (literal ? " and name contains '" + literal + "'" : '')
     const data = await get(
       drive +
         '?spaces=drive&pageSize=15&supportsAllDrives=true&includeItemsFromAllDrives=true&orderBy=modifiedTime%20desc&fields=nextPageToken,incompleteSearch,files(id,name,modifiedTime,mimeType,version,ownedByMe,isAppAuthorized,capabilities(canShare,canEdit))&q=' +
@@ -148,8 +154,12 @@ export async function googleRead(
     for (const file of (data.files ?? []).slice(0, 15)) {
       const text = clean(file?.name)
       if (!idOK(file?.id) || !text) continue
+      const native = formatOf(file.mimeType)
+      if (format && native !== format) continue
       out.push({
         ...base,
+        format: native,
+        canReadNative: !!(native && file.isAppAuthorized && file.ownedByMe),
         ...stamp(Date.parse(file.modifiedTime)),
         id: file.id,
         version: typeof file.version === 'string' ? file.version : '',
@@ -157,13 +167,13 @@ export async function googleRead(
           file.isAppAuthorized &&
           file.ownedByMe &&
           file.capabilities?.canEdit &&
-          ['text/plain', 'text/markdown'].includes(file.mimeType)
+          (native || ['text/plain', 'text/markdown'].includes(file.mimeType))
         ),
         canInvite: !!(
           file.isAppAuthorized &&
           file.ownedByMe &&
           file.capabilities?.canShare &&
-          !file.mimeType?.startsWith('application/vnd.google-apps.')
+          (native || !file.mimeType?.startsWith('application/vnd.google-apps.'))
         ),
         text,
         kind: clean(file.mimeType, 100).split('/').pop()?.replace('vnd.google-apps.', ''),
