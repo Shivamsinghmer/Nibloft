@@ -2,7 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { voiceProposal } from '../src/services/callActions.ts'
 import { connectedProposal, submit } from '../src/services/connected.ts'
-import { applyComposition, plannedDraft, maskGoal, availableApps } from '../src/services/agentPlans.ts'
+import {
+  shouldCompose,
+  compositionPrompt,
+  applyComposition,
+  plannedDraft,
+  maskGoal,
+  availableApps,
+} from '../src/services/agentPlans.ts'
 import { verifyFlow, afterSave, selectSource } from '../src/services/workflows.ts'
 import { writeGoogle } from '../src/services/googleWrites.ts'
 import { checkGoogle, checkCreated } from '../src/services/checkResult.ts'
@@ -73,6 +80,10 @@ test('Only locally addressed drafts, file links and bound accounts advance', asy
   const post = afterSave(deck, 'drive1', now, 'verifiedID')
   await verifyFlow(post, read, now)
   assert.equal(post.channel, '#design')
+  assert.equal(shouldCompose(draft), true)
+  assert.equal(shouldCompose(post), false)
+  assert.equal(post.text, 'https://drive.google.com/open?id=verifiedID')
+  assert.throws(() => compositionPrompt(post))
   assert.throws(() => applyComposition(post, 'Hi @everyone'))
   assert.throws(() => applyComposition(post, 'See https://example.org/'))
   assert.equal(

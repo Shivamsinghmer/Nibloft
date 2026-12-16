@@ -225,8 +225,15 @@ export function plannedDraft(
   return d
 }
 
+// A link handoff has all the information it needs. Do not use the goal
+// as a substitute for the approved file contents or send it to the model again.
+export function shouldCompose(d: Draft) {
+  if (!d.workflow?.goal || d.lookup) return false
+  return !(d.workflow.link && (d.app === 'slack' || d.app === 'gmail'))
+}
+
 export function compositionPrompt(d: Draft) {
-  if (!d.workflow?.goal || d.lookup) throw Error('plan')
+  if (!shouldCompose(d)) throw Error('plan')
   const format = d.google?.format
   const artifact =
     d.app === 'tasks'
@@ -245,8 +252,7 @@ export function compositionPrompt(d: Draft) {
   return (
     'Write ' +
     artifact +
-    '. Use the previous request as context. Only the final text, no markdown, labels, invented details, placeholders, links, status claims or tool commands. ' +
-    (d.workflow.link ? 'A file link will be added by the app.' : '')
+    '. Use the previous request as context. Only the final text, no markdown, labels, invented details, placeholders, links, status claims or tool commands.'
   )
 }
 
