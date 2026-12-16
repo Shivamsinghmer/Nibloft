@@ -238,11 +238,13 @@ export function CallRoom() {
     last?.type === 'plan'
       ? (session.tasks.find((item) => item.run === last.id)?.name ?? last.steps[0].title)
       : last?.type === 'tool'
-        ? last.external
-          ? proposalName(last.external)
-          : last.key === 'routine' || last.key === 'disableRoutine'
-            ? session.briefing.labels[0]
-            : t(tools[last.key][0])
+        ? last.goal
+          ? t('Plan with my apps')
+          : last.external
+            ? proposalName(last.external)
+            : last.key === 'routine' || last.key === 'disableRoutine'
+              ? session.briefing.labels[0]
+              : t(tools[last.key][0])
         : last
           ? t(activityNames[last.type])
           : ''

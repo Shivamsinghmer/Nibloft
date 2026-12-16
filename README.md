@@ -14,6 +14,15 @@ See [security and privacy controls](SECURITY.md) for preview limits, student saf
 
 Drag the 3D characters to turn them and tap for a signature gesture. Chat keeps the companion visible during speech. In eligible profiles, try “Remind me to stretch in 10 minutes”, or open **Plan my day** to create a task list. [See the agent walkthrough and interaction review](docs/agent-design.md).
 
+## Plan with my apps
+
+With live replies enabled, try “Help me prepare a pitch deck about solar power and share it on Slack” in Chat or a live call. You can also open **Connected apps → Plan with my apps**. Review the request, then choose **Plan with my apps** to prepare editable drafts.
+
+- The planner receives the displayed goal and the names of available integrations. Nibloft masks email addresses, channel tags and web links before planning. Check the preview for other private information.
+- A plan can include one initial source lookup and up to five steps in total. Select which result to use. You can keep the excerpt on the device or approve using the displayed text for AI drafting.
+- Each lookup and write has its own approval. Check the destination, wording, dates and times. Sharing a file link preserves its existing permissions. A Slack channel must include the Nibloft app.
+- For new items, Nibloft checks the returned record in Google or the Slack post receipt. This confirms the provider's record. It cannot tell whether someone opened the email or file. If a result is uncertain, check the destination before trying again. Cancelling leaves earlier approved steps in place.
+
 ## Actions in Chat
 
 Tap **+** beside the message box to open a tool without leaving Chat. Review the day, set a reminder, check in, play a game, study, change companions or open settings. Available tools depend on the profile. Closing a tool returns to the conversation. Changing the language, stage or companion asks before clearing an active chat.

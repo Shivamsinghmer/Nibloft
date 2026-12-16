@@ -38,6 +38,7 @@ export type Tool = {
   minute?: number
   afternoon?: boolean
   enabled?: boolean
+  goal?: string
   external?: import('./connected').Draft
   taskId?: string
   note?: string

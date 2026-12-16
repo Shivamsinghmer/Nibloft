@@ -70,13 +70,15 @@ export function AgentCard({ action }: { action: Action }) {
       ? [t('My little plan'), 'plan']
       : action.type === 'tool'
         ? [
-            action.external
-              ? proposalName(action.external)
-              : action.key === 'routine' || action.key === 'disableRoutine'
-                ? briefing.labels[0]
-                : action.key === 'audio'
-                  ? t('Voice')
-                  : t(tools[action.key][0]),
+            action.goal
+              ? t('Plan with my apps')
+              : action.external
+                ? proposalName(action.external)
+                : action.key === 'routine' || action.key === 'disableRoutine'
+                  ? briefing.labels[0]
+                  : action.key === 'audio'
+                    ? t('Voice')
+                    : t(tools[action.key][0]),
             tools[action.key][1],
           ]
         : [

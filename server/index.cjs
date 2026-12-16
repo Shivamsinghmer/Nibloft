@@ -176,6 +176,20 @@ function server(
           (input.draft !== undefined && typeof input.draft !== 'boolean')
         )
           return end(400, {})
+        if (input.appPlan !== undefined) {
+          const { planningMessages, safePlan } = require('./app-plan.cjs')
+          const requestPlan = planningMessages(text, input.appPlan)
+          if (!requestPlan || mode !== 'think' || history.length || input.draft || input.plan)
+            return end(400, {})
+          try {
+            const result = globalRoute
+              ? await globalChat(international, request, requestPlan, signal)
+              : await sarvam.chat(key, request, requestPlan, signal)
+            return result ? end(200, { reply: safePlan(result) }) : end(502, {})
+          } catch {
+            return end(502, {})
+          }
+        }
         const messages = buildMessages({ who, level, mode, language, history, text, memories }, globalRoute)
         if (mode === 'think' && input.draft === true) {
           messages[0].content +=

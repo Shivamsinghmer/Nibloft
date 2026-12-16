@@ -189,6 +189,7 @@ export function messageDraft(item: Suggestion, target: Target, sourceId: string,
 // Never retain response bodies, headers, URLs or provider error messages.
 export function failureCode(error: unknown) {
   const value = error instanceof Error ? error.message : ''
+  if (value === 'membership' || value === 'limited') return value
   return /^(list|preview)-(network|empty|html|json|[45]\d\d(?:-disabled|-scope|-limit)?)$/.test(value)
     ? value
     : value === 'connection' || value === 'access' || value === 'stale'

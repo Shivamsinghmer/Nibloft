@@ -91,6 +91,23 @@ export async function agentSession(identity: Identity, signal: AbortSignal) {
     throw Error('agent')
   return { url: url as string, language: language as string }
 }
+export async function suggestApps(
+  identity: Identity,
+  text: string,
+  appPlan: string[],
+  signal: AbortSignal,
+  provider: Provider,
+) {
+  const response = await post(
+    '/chat',
+    identity,
+    { text, mode: 'think', appPlan, history: [], provider },
+    signal,
+  )
+  const { reply } = await response.json()
+  if (typeof reply !== 'string' || signal.aborted) throw Error('plan')
+  return reply as string
+}
 export async function draftStep(
   identity: Identity,
   text: string,

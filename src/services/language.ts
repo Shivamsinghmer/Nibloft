@@ -2,6 +2,7 @@ import { languages } from '../data/catalog'
 import connected from '../data/connected-copy.json'
 import googleCopy from '../data/google-copy.json'
 import alertCopy from '../data/alert-copy.json'
+import agentCopy from '../data/agent-copy.json'
 import signalCopy from '../data/signal-copy.json'
 import flowCopy from '../data/workflow-copy.json'
 import writes from '../data/write-copy.json'
@@ -30,6 +31,7 @@ export function getLanguage(lang: number, who: number) {
     googleCopy[lang - 1]?.[googleCopy[0].indexOf(key)] ||
     writes[lang - 1]?.[writes[0].indexOf(key)] ||
     alertCopy[lang - 1]?.[alertCopy[0].indexOf(key)] ||
+    agentCopy[lang - 1]?.[agentCopy[0].indexOf(key)] ||
     signalCopy[lang - 1]?.[signalCopy[0].indexOf(key)] ||
     (key === flowCopy[0] && flowCopy[lang - 1]) ||
     key

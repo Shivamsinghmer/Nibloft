@@ -148,9 +148,11 @@ export function useChat(
     const wantsPlan = planning && fromDraft && !quiet && level >= 5
     const actionLabel = (action: Action) =>
       action.type === 'tool'
-        ? action.key === 'routine' || action.key === 'disableRoutine'
-          ? briefCopy[prefs.lang - 1][0]
-          : t(tools[action.key][0])
+        ? action.goal
+          ? t('Plan with my apps')
+          : action.key === 'routine' || action.key === 'disableRoutine'
+            ? briefCopy[prefs.lang - 1][0]
+            : t(tools[action.key][0])
         : t(action.type === 'plan' ? 'My little plan' : activityNames[action.type])
     let local: Action | undefined
     if (!quiet && forced === undefined) {

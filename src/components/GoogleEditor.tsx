@@ -18,7 +18,7 @@ type Props = {
   busy: boolean
   run: (fn: () => Promise<void>) => Promise<void>
   signal: AbortSignal
-  finish: (status: 'saved' | 'unknown', work: GoogleWork, fileId?: string) => void
+  finish: (status: 'saved' | 'unknown', work: GoogleWork, fileId?: string) => Promise<void>
   next?: () => void
   back: () => void
 }
@@ -60,6 +60,7 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
       w.to ? '→ ' + w.to : '',
       share ? role : shared,
       isMail && draft.workflow?.link ? t('Sharing this link keeps existing file permissions.') : undefined,
+      t('Check the result'),
       w.title,
       !isMail && w.source ? 'https://drive.google.com/open?id=' + w.source.id : '',
       w.file ? [w.file.before, '↓'].join('\n') : '',
@@ -93,7 +94,7 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
             if (signal.aborted) return
             if (result === 'stale') throw Error('stale')
             if (result !== 'unknown' && result !== 'saved') throw Error('rejected')
-            finish(result, snapshot, fileId)
+            await finish(result, snapshot, fileId)
             Alert.alert(label(send), t(result === 'saved' ? 'Done' : 'Check the app before retrying'))
           }),
       },
@@ -246,7 +247,7 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
             {t('Review before sending')}
           </Txt>
           {isMail && w.send ? button(true) : button(false)}
-          {isMail && (w.send ? button(false, true) : button(true, true))}
+          {isMail && !draft.workflow?.goal && (w.send ? button(false, true) : button(true, true))}
         </>
       )}
       {reading && next && <Action disabled={busy || !allowed} icon="next" text={t('Next')} onPress={next} />}

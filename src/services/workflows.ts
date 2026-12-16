@@ -6,6 +6,7 @@ import { lookupFor, dayFor, parseClock, type Entry } from './lookups.ts'
 import { workspaceIntent, type Format } from './workspace.ts'
 
 export type Step = {
+  read?: boolean
   app: AppKey
   format?: Format
   channel?: string
@@ -15,6 +16,7 @@ export type Step = {
   clock?: string
 }
 export type Workflow = {
+  goal?: string
   occurrence?: string
   steps: Step[]
   index: number
@@ -270,6 +272,9 @@ export async function verifyFlow(d: Draft, read: (key: AppKey) => Promise<Accoun
   if (
     !step ||
     step.app !== d.app ||
+    (plan.goal &&
+      ((step.read !== !!d.lookup && d.google?.kind !== 'read') ||
+        (!step.read && d.google?.kind === 'mail' && !!step.send !== !!d.google.send))) ||
     step.channel !== d.channel ||
     step.format !== (d.google?.format ?? d.lookup?.format) ||
     (plan.expires !== undefined && now >= plan.expires)

@@ -7,6 +7,7 @@ import {
   type Format,
   type Preview,
 } from './workspace.ts'
+import { checkGoogle } from './checkResult.ts'
 import { fromByteArray } from 'base64-js'
 import type { Account, AppKey, Draft } from './connected'
 import type { Entry } from './lookups'
@@ -347,6 +348,7 @@ export async function writeGoogle(
   c: Credentials,
   current: () => Promise<Account | null>,
   created?: (id: string) => void,
+  verify = false,
 ): Promise<'unknown' | 'saved' | 'rejected' | 'stale'> {
   const valid = () => account.twoWay && !!c.access && validWork(w, app, account.id, Date.now())
   if (!valid() || c.signal.aborted) throw Error('review')
@@ -360,7 +362,8 @@ export async function writeGoogle(
       if (info.shared !== w.preview?.shared) return 'stale'
     }
     try {
-      return await writeNative(
+      let nativeId = ''
+      const status = await writeNative(
         w,
         async ({ url, body }) => {
           const fresh = await current()
@@ -380,8 +383,16 @@ export async function writeGoogle(
             body: JSON.stringify(body),
           })
         },
-        created,
+        (id) => {
+          nativeId = id
+        },
       )
+      if (status === 'saved' && w.kind === 'create') {
+        if (verify && ((await current())?.id !== account.id || !(await checkGoogle(w, nativeId, c))))
+          return 'unknown'
+        created?.(nativeId)
+      }
+      return status
     } catch {
       return 'unknown'
     }
@@ -453,6 +464,12 @@ export async function writeGoogle(
     if (res.status === 412 || res.status === 409) return 'stale'
     if (!res.ok) return res.status >= 500 ? 'unknown' : 'rejected'
     const result = await res.json()
+    if (
+      verify &&
+      (app === 'gmail' || w.kind === 'create') &&
+      ((await current())?.id !== account.id || !(await checkGoogle(w, result.id, c, result.message?.id)))
+    )
+      return 'unknown'
     if (app === 'drive' && w.kind === 'create') {
       if (!identifier(result.id)) return 'unknown'
       created?.(result.id)

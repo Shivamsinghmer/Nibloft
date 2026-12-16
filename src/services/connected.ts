@@ -24,6 +24,8 @@ import { formats, workspaceIntent } from './workspace.ts'
 import { googleIntent, type GoogleWork } from './googleWrites.ts'
 import { transferIntent } from './digest.ts'
 import type { Tool } from './chatTools'
+import { checkCreated } from './checkResult.ts'
+import { offerPlan } from './agentPlans.ts'
 import { localTime } from './actions.ts'
 
 export const apps = {
@@ -84,6 +86,10 @@ function safe(text: string) {
 export function connectedProposal(raw: string, level: number, now: number): Tool | undefined {
   if (![5, 6, 7].includes(level) || raw.length > 700 || !safe(raw)) return
   const q = raw.trim().replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
+  return offerPlan(q, directProposal(q, now))
+}
+
+function directProposal(q: string, now: number): Tool | undefined {
   const result: Tool = { type: 'tool', key: 'connected' }
   const alert = alertProposal(q)
   if (alert) return alert
@@ -310,6 +316,8 @@ export async function readApproved(
   if (d.app === 'slack') {
     const result = await bridge({ ...slackInput(account), op: 'history' }, signal)
     if (result.status === 'membership') throw Error('membership')
+    if (result.status === 'limited') throw Error('limited')
+    if (result.status === 'rejected') throw Error('connection')
     items = result.items
   } else {
     const url = listURL(d.app, d.lookup, Date.now())
@@ -340,6 +348,7 @@ export async function submit(
   signal: AbortSignal,
   request = fetch,
   bridge?: Bridge,
+  verify = false,
 ) {
   if (searchApp(d.app)) throw Error('readonly')
   const account = await current(d, expectedId, read, signal)
@@ -347,6 +356,7 @@ export async function submit(
   if (!body || (d.item && d.item.accountId !== expectedId)) throw Error('review')
   const item = d.item
   let url: string
+  let access = ''
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (d.app === 'slack') {
     if (account.twoWay) {
@@ -354,6 +364,7 @@ export async function submit(
       const command = {
         ...slackInput(account),
         op: item ? 'update' : 'post',
+        ...(verify && !item ? { verify: true } : {}),
         text: d.text.trim(),
         ...(item ? { ts: item.id, version: item.version } : {}),
       }
@@ -371,7 +382,8 @@ export async function submit(
     url = account.handle
   } else {
     url = googleBase[d.app] + (item ? '/' + encodeURIComponent(item.id) : '')
-    headers.Authorization = 'Bearer ' + (await refresh(account))
+    access = await refresh(account)
+    headers.Authorization = 'Bearer ' + access
     if (item) {
       if (d.app === 'tasks') {
         const check = await request(url + '?fields=etag', {
@@ -400,7 +412,12 @@ export async function submit(
     if (!response.ok) return response.status >= 500 ? 'unknown' : 'rejected'
     if (d.app === 'slack') return (await response.text()).trim() === 'ok' ? 'saved' : 'unknown'
     const result = await response.json()
-    return result.id && (!item || item.id === result.id) ? 'saved' : 'unknown'
+    if (!result.id || (item && item.id !== result.id)) return 'unknown'
+    if (verify && !item) {
+      await current(d, expectedId, read, signal)
+      if (!(await checkCreated(d, result.id, { access, request, signal }))) return 'unknown'
+    }
+    return 'saved'
   } catch {
     return 'unknown'
   }

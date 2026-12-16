@@ -160,9 +160,10 @@ export async function executeApproved(
         { access: await refresh(account), signal: controller.signal, request: fetch },
         read,
         created,
+        true,
       )
     }
-    return await submit(draft, id, read, refresh, controller.signal, fetch, broker)
+    return await submit(draft, id, read, refresh, controller.signal, fetch, broker, true)
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', stop)

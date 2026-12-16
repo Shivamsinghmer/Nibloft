@@ -342,8 +342,12 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
               )}
               {rule?.failed ? (
                 <Txt size={13} color="#9F3155">
-                  {t('Couldn’t connect. Try again.')}
-                  {rule.failureCode ? ' · ' + rule.failureCode : ''}
+                  {rule.failureCode === 'membership'
+                    ? t('Invite Nibloft to this channel')
+                    : rule.failureCode === 'limited'
+                      ? t('Read again') + ' (1 min)'
+                      : t('Couldn\u2019t connect. Try again.') +
+                        (rule.failureCode ? ' \u00b7 ' + rule.failureCode : '')}
                 </Txt>
               ) : (
                 !!rule?.checked && (

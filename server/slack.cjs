@@ -73,12 +73,25 @@ async function slackAction(input, grant, request, signal) {
     }
     const r = await request('https://slack.com/api/conversations.history?' + params, { signal, headers })
     const data = await r.json()
-    if (!r.ok || !data.ok || !Array.isArray(data.messages))
-      return {
-        status: ['channel_not_found', 'not_in_channel', 'missing_scope'].includes(data.error)
-          ? 'membership'
-          : 'rejected',
-      }
+    if (!r.ok || !data.ok || !Array.isArray(data.messages)) {
+      const code = [
+        'not_in_channel',
+        'channel_not_found',
+        'missing_scope',
+        'invalid_auth',
+        'token_revoked',
+        'ratelimited',
+        'account_inactive',
+        'not_allowed_token_type',
+      ].includes(data.error)
+        ? data.error
+        : 'unavailable'
+      // Fixed categories only. Never log a token, workspace, channel or response body.
+      console.warn('Slack read failed', code)
+      if (['not_in_channel', 'channel_not_found'].includes(code)) return { status: 'membership' }
+      if (code === 'ratelimited' || r.status === 429) return { status: 'limited' }
+      return { status: 'rejected' }
+    }
     const items = data.messages.map((v) => item(v, bot)).filter(Boolean)
     if (op === 'history') return { items }
     const target = items[0]
@@ -104,6 +117,16 @@ async function slackAction(input, grant, request, signal) {
       return {
         status: ['channel_not_found', 'not_in_channel'].includes(data.error) ? 'membership' : 'rejected',
       }
+    if (input.verify === true && !update) {
+      const blocks = data.message?.blocks
+      if (
+        !Array.isArray(blocks) ||
+        blocks.length !== 1 ||
+        blocks[0]?.text?.type !== 'plain_text' ||
+        blocks[0].text.text !== text
+      )
+        return { status: 'unknown' }
+    }
     return {
       status:
         data.channel === channel && timestamp(data.ts) && (!update || data.ts === ts) ? 'saved' : 'unknown',
