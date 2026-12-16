@@ -251,7 +251,7 @@ export function decodeProfile(raw: string | null) {
     preferences.routine = { minute: r.minute, afternoon: r.afternoon }
   if (preferences.routine && ready && level >= 5 && r.sources) {
     const sources = Object.fromEntries(
-      ['calendar', 'tasks', 'slack']
+      ['calendar', 'tasks', 'slack', 'gmail', 'drive']
         .filter((k) => typeof r.sources[k] === 'string' && /^[a-f0-9]{64}$/.test(r.sources[k]))
         .map((k) => [k, r.sources[k]]),
     )

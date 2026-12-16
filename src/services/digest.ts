@@ -1,6 +1,7 @@
 import type { AppKey, Draft } from './connected'
 import type { Entry } from './lookups'
 import type { Routine, Sources } from './day'
+import { searchApp, driveLink } from './googleReads.ts'
 import { localTime } from './actions.ts'
 import {
   containsSecret,
@@ -9,7 +10,7 @@ import {
   urgent,
 } from '../../supabase/functions/_shared/guardrails.ts'
 
-export const sources: AppKey[] = ['calendar', 'tasks', 'slack']
+export const sources: AppKey[] = ['calendar', 'tasks', 'slack', 'gmail', 'drive']
 export type Highlight = { text: string; day: string; clock?: string }
 export type Digest = {
   app: AppKey
@@ -78,7 +79,7 @@ export function summarize(app: AppKey, accountId: string, items: Entry[], now: n
     })
   } else if (app === 'tasks') {
     list = valid.filter((v) => !v.completed).sort((a, b) => (a.day || '9999').localeCompare(b.day || '9999'))
-  } else {
+  } else if (app === 'slack') {
     list = valid.filter((v) => +v.id * 1000 >= now - 86400000 && +v.id * 1000 <= now)
   }
   data.count = list.length
@@ -124,12 +125,27 @@ export function freeSlot(calendar: Digest | undefined, now: number, reminders: n
 // can be taken from a fetched title or message.
 export function transfer(source: AppKey, row: Highlight, target: AppKey, now: number, slot?: string): Draft {
   if (source === target || !permittedText(row.text)) throw Error('review')
+  if (searchApp(target)) {
+    return {
+      app: target,
+      from: source,
+      text: '',
+      lookup: { query: row.text.trim().slice(0, 160) },
+      clock: '',
+      day: '',
+      minutes: 30,
+    }
+  }
+  const link =
+    source === 'drive' && target === 'slack' && 'id' in row && typeof row.id === 'string'
+      ? ' ' + driveLink(row.id)
+      : ''
   const today = dateKey(now)
   const day = target === 'slack' ? '' : target === 'tasks' && row.day >= today ? row.day : today
   return {
     app: target,
     from: source,
-    text: row.text.trim().slice(0, target === 'slack' ? 700 : 200),
+    text: row.text.trim().slice(0, target === 'slack' ? 700 - link.length : 200) + link,
     day,
     clock: target === 'calendar' ? slot || '' : '',
     minutes: 30,
@@ -142,14 +158,34 @@ export function transferIntent(q: string): { source: AppKey; target: AppKey } | 
     )
   )
     return
-  const mentions = Array.from(q.matchAll(/\b(?:slack|(?:google |my )?calendar|google tasks?|tasks?)\b/gi))
-  const map = (s: string): AppKey => (/slack/i.test(s) ? 'slack' : /calendar/i.test(s) ? 'calendar' : 'tasks')
+  // A payload like "Post to Slack: read my email" is already a direct post.
+  if (
+    /^(?:send|post|write|share) (?:to |on )?slack\b/i.test(q) &&
+    !/^share (?:a |my )?slack message/i.test(q)
+  )
+    return
+  const mentions = Array.from(
+    q.matchAll(
+      /\b(?:gmail|e-?mails?|(?:google )?drive|files?|documents?|slack|(?:google |my )?calendar|google tasks?|tasks?)\b/gi,
+    ),
+  )
+  const map = (s: string): AppKey =>
+    /gmail|mail/i.test(s)
+      ? 'gmail'
+      : /drive|file|document/i.test(s)
+        ? 'drive'
+        : /slack/i.test(s)
+          ? 'slack'
+          : /calendar/i.test(s)
+            ? 'calendar'
+            : 'tasks'
   const distinct = [...new Set(mentions.map((m) => map(m[0])))]
   if (distinct.length !== 2) return
   const [first, second] = distinct
   const split = mentions.find((m) => map(m[0]) === second)!
   const between = q.slice(mentions[0].index! + mentions[0][0].length, split.index)
-  if (/\bfrom\b/i.test(between)) return { source: second, target: first }
+  if (/\bfrom\b/i.test(between) && !searchApp(first)) return { source: second, target: first }
+  if (searchApp(second)) return
   if (!/\b(?:into|to|on|in|as|onto|for)\b/i.test(between)) return
   if (
     first === 'tasks' &&

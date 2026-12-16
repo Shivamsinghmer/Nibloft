@@ -149,7 +149,11 @@ export function voiceProposal(raw: string, ctx: CallContext, now: number): CallP
     return { type: 'memory' }
   if (/^(?:open|show) (?:the |my )?(?:tools|actions|action menu)$/i.test(input))
     return { type: 'tool', key: 'tools' }
-  const external = connectedProposal(/\bslack\b/i.test(input) ? input : times(input), ctx.level, now)
+  const external = connectedProposal(
+    /\b(?:slack|gmail|emails?|inbox|drive|files?|documents?)\b/i.test(input) ? input : times(input),
+    ctx.level,
+    now,
+  )
   if (external) return external
   const note = explicitMemory(input)
   if (note) {

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, AppState, Linking, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
 import { clearDigest } from '../services/dailyChecks'
 import { BriefRow } from './Briefing'
+import { searchApp, validSearch, driveLink } from '../services/googleReads'
 import { transfer } from '../services/digest'
 import { ConnectedResults, details } from './ConnectedResults'
 import { chooseEntry, eventWindow, validDay, type Entry } from '../services/lookups'
@@ -13,9 +14,10 @@ import { localTime } from '../services/actions'
 import type { Tool } from '../services/chatTools'
 
 const keys = Object.keys(apps) as AppKey[]
-const icons = { calendar: 'plan', tasks: 'list', slack: 'chat' }
-const tones = { calendar: 2, tasks: 1, slack: 0 }
+const icons = { calendar: 'plan', tasks: 'list', slack: 'chat', gmail: 'papers', drive: 'cloud' }
+const tones = { calendar: 2, tasks: 1, slack: 0, gmail: 0, drive: 1 }
 function describe(d: Draft, t: (key: string) => string) {
+  if (searchApp(d.app)) return t('Search') + ' · ' + t('Read only')
   if (d.item) return t('Save changes')
   if (d.lookup) return t('Read')
   return d.app === 'slack' ? t('Send') : d.app === 'tasks' ? t('Add a task') : t('Add event')
@@ -31,6 +33,14 @@ function display(d: Draft, t: (s: string) => string) {
   return d.day + ' · ' + d.clock + ' → ' + end + ' · ' + Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 function scope(d: Draft, t: (s: string) => string) {
+  if (searchApp(d.app)) {
+    const query = d.lookup?.query?.trim()
+    return [
+      t('Read only'),
+      d.app === 'gmail' ? t('Sender and subject') + ' · ≤5' : t('File names') + ' · ≤15',
+      query || (d.app === 'gmail' ? 'in:inbox' : t('Recent files')),
+    ].join(' · ')
+  }
   if (d.app === 'calendar') {
     if (d.lookup?.day) return t('Date') + ' · ' + d.lookup.day + ' · ≤15'
     const [start, end] = eventWindow('', d.lookup?.anchor ?? Date.now())
@@ -79,6 +89,18 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     )
     return () => clearTimeout(expires)
   }, [draft?.item, origin])
+  useEffect(() => {
+    if (!items?.length || !searchApp(items[0].app)) return
+    const timer = setTimeout(
+      () => {
+        stop()
+        show(undefined)
+        report(t('Read again'))
+      },
+      Math.max(0, items[0].expires - Date.now()),
+    )
+    return () => clearTimeout(timer)
+  }, [items])
   function finish(status: 'dismissed' | 'saved' | 'unknown') {
     if (tool?.external) resolveTool(tool, status)
     if (!life.current.signal.aborted) open('')
@@ -93,11 +115,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     } catch (error) {
       report(
         t(
-          error instanceof Error && error.message === 'membership'
-            ? 'Invite Nibloft to this channel'
-            : error instanceof Error && error.message === 'unconfigured'
-              ? 'Setup pending'
-              : 'Couldn’t connect. Try again.',
+          error instanceof Error && error.message === 'unavailable'
+            ? 'No readable text'
+            : error instanceof Error && error.message === 'membership'
+              ? 'Invite Nibloft to this channel'
+              : error instanceof Error && error.message === 'unconfigured'
+                ? 'Setup pending'
+                : 'Couldn’t connect. Try again.',
         ),
       )
     } finally {
@@ -254,6 +278,58 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       report(t('Read again'))
     }
   }
+  function openResult(row: Entry) {
+    if (
+      !account ||
+      !draft ||
+      !live ||
+      job.current ||
+      row.app !== draft.app ||
+      row.accountId !== account.id ||
+      row.expires <= Date.now()
+    ) {
+      report(t('Read again'))
+      return
+    }
+    const target = account
+    const approved = draft
+    const url = row.app === 'drive' ? driveLink(row.id) : ''
+    stop()
+    Alert.alert(
+      apps[row.app] + ' · ' + t('Read only'),
+      [target.label, row.sender, row.text, url || t('Read email')].filter(Boolean).join('\n\n'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: url ? t('Open file') : t('Read'),
+          onPress: () =>
+            void run(async () => {
+              if (
+                row.expires <= Date.now() ||
+                (await accountFor(row.app))?.id !== row.accountId ||
+                life.current.signal.aborted
+              )
+                throw Error('stale')
+              if (url) {
+                await Linking.openURL(url)
+                return
+              }
+              const { id, accountId, expires, app } = row
+              const details = await executeApproved(
+                { ...approved, channel: undefined, lookup: { message: { id, accountId, expires, app } } },
+                target.id,
+                life.current.signal,
+              )
+              if (!Array.isArray(details) || details[0]?.id !== row.id || !details[0].body)
+                throw Error('unavailable')
+              const body = details[0].body
+              if (!life.current.signal.aborted)
+                show((previous) => previous?.map((r) => (r.id === row.id ? { ...r, body } : r)))
+            }),
+        },
+      ],
+    )
+  }
   const target = !!account && (draft.transferTo === 'slack' || matches(draft, account))
   const copyTo = (item: Entry, to: AppKey) => {
     if (!account || job.current || account.id !== item.accountId || item.expires <= Date.now()) {
@@ -329,7 +405,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           {apps[app]} → {apps[draft.transferTo]}
         </Txt>
       )}
-      {!draft.item && !draft.from && (
+      {!searchApp(app) && !draft.item && !draft.from && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[true, false].map((read) => (
             <Tap
@@ -361,6 +437,33 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       )}
       {browsing ? (
         <>
+          {searchApp(app) && (
+            <View style={{ gap: 7 }}>
+              <Txt font="Bold" size={14}>
+                {t('Search')} · {apps[app]}
+              </Txt>
+              <View style={[s.card, { backgroundColor: 'white', paddingHorizontal: 14 }]}>
+                <Icon n="search" color={purple} size={20} />
+                <TextInput
+                  accessibilityLabel={t('Search') + ' ' + apps[app]}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={s.input}
+                  editable={!busy}
+                  maxLength={160}
+                  value={draft.lookup?.query || ''}
+                  placeholder={app === 'gmail' ? 'in:inbox' : t('Recent files')}
+                  placeholderTextColor={sub}
+                  onChangeText={(query) => {
+                    stop()
+                    report('')
+                    show(undefined)
+                    set({ ...draft, lookup: { query } })
+                  }}
+                />
+              </View>
+            </View>
+          )}
           {app === 'calendar' && !items && (
             <View style={{ gap: 6 }}>
               <Txt font="Bold" size={14}>
@@ -384,9 +487,15 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           {account && !upgrade && (
             <Action
               id="read-connected"
-              disabled={!live || !target || busy || (!!draft.lookup?.day && !validDay(draft.lookup.day))}
+              disabled={
+                !live ||
+                !target ||
+                busy ||
+                !validSearch(draft.lookup?.query) ||
+                (!!draft.lookup?.day && !validDay(draft.lookup.day))
+              }
               soft={!!items}
-              text={items ? t('Read again') : t('Read') + ' · ' + apps[app]}
+              text={items ? t('Read again') : (searchApp(app) ? t('Search') : t('Read')) + ' · ' + apps[app]}
               icon={items ? 'refresh' : 'list'}
               onPress={() => approveRead(draft, account)}
             />
@@ -404,6 +513,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             ))}
           {items && (
             <ConnectedResults
+              key={app + items[0]?.expires}
+              openResult={openResult}
               items={items}
               busy={busy}
               choose={select}

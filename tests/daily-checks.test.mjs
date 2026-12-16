@@ -19,7 +19,11 @@ const at = (h, m = 0) => +new Date(2026, 11, 17, h, m)
 const now = at(8, 5),
   day = dateKey(now),
   id = 'a'.repeat(64)
-const routine = { minute: 480, afternoon: true, sources: { calendar: id, tasks: id, slack: id } }
+const routine = {
+  minute: 480,
+  afternoon: true,
+  sources: { calendar: id, tasks: id, slack: id, gmail: id, drive: id },
+}
 const adult = { ...initial, ready: true, level: 5, routine }
 function profile(p) {
   return decodeProfile(JSON.stringify({ prefs: { ...adult, ...p }, tasks: [] })).prefs
@@ -209,6 +213,25 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
   t.mock.method(Date, 'now', () => now)
   t.mock.method(globalThis, 'fetch', async (url, opt) => {
     calls.push(opt.method || 'GET')
+    const u = new URL(url)
+    if (u.hostname === 'gmail.googleapis.com') {
+      if (u.pathname.endsWith('/abc')) {
+        assert.equal(u.searchParams.get('format'), 'metadata')
+        return Response.json({
+          id: 'abc',
+          internalDate: String(now),
+          payload: { headers: [{ name: 'Subject', value: 'Lecture' }] },
+        })
+      }
+      assert.equal(u.searchParams.get('q'), 'in:inbox is:unread')
+      return Response.json({ messages: [{ id: 'abc' }] })
+    }
+    if (u.pathname === '/drive/v3/files') {
+      assert.equal(u.searchParams.get('q'), 'trashed = false')
+      return Response.json({
+        files: [{ name: 'Class notes', id: 'file-1', modifiedTime: new Date(now).toISOString() }],
+      })
+    }
     return { ok: true, json: async () => ({ items: [], nextPageToken: 'more' }) }
   })
   const { configureChecks, dailyChecks } = await import('../src/services/dailyChecks.ts')
@@ -220,16 +243,30 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
   await dailyChecks('scheduled', { tasks: id })
   assert.deepEqual(calls, [])
   await Promise.all([run(), run()])
-  assert.deepEqual(calls.sort(), ['GET', 'GET', 'history', 'refresh', 'refresh'])
+  assert.deepEqual(calls.sort(), [
+    'GET',
+    'GET',
+    'GET',
+    'GET',
+    'GET',
+    'history',
+    'refresh',
+    'refresh',
+    'refresh',
+    'refresh',
+  ])
   const report = await dailyChecks('cached')
   assert.equal(report.calendar.full, true)
+  assert.equal(report.gmail.rows[0].text, 'Lecture')
+  assert.equal(report.drive.rows[0].text, 'Class notes')
+  assert.doesNotMatch(JSON.stringify(notices), /Class notes|Lecture/)
   assert.equal(report.slack.rows[0].text, 'Review notes')
   assert.ok(!JSON.stringify(notices).includes('Review notes'))
   values.delete('nibloft.connected.v1.slack')
   assert.equal((await dailyChecks('scheduled')).slack, undefined)
   account = { ...adult, routine: undefined }
   assert.deepEqual(await dailyChecks('approved', routine.sources), {})
-  assert.equal(calls.length, 5)
+  assert.equal(calls.length, 10)
   await configureChecks()
   assert.equal(registered, false)
   assert.equal(notices.at(-1), null)

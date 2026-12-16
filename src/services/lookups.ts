@@ -3,11 +3,16 @@ import { localTime } from './actions.ts'
 import type { AppKey, Draft } from './connected'
 
 export type Lookup = {
+  query?: string
+  message?: Pick<Entry, 'id' | 'accountId' | 'expires' | 'app'>
   anchor?: number
   day?: string
   change?: { text?: string; day?: string; clock?: string; completed?: boolean }
 }
 export type Entry = {
+  sender?: string
+  body?: string
+  kind?: string
   app: AppKey
   id: string
   version: string

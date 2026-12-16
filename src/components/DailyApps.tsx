@@ -60,10 +60,15 @@ export function useDailySelection() {
         const selected = !!ids[key]
         return (
           <View key={key} style={[s.card, { padding: 14, gap: 12 }]}>
-            <Icon n={['plan', 'list', 'chat'][i]} color={inks[i]} size={22} />
+            <Icon n={['plan', 'list', 'chat', 'papers', 'cloud'][i]} color={inks[i % 3]} size={22} />
             <View style={{ flex: 1, gap: 4 }}>
               <Txt font="Bold" size={15}>
                 {apps[key]}
+                {key === 'gmail'
+                  ? ' · ' + t('Unread inbox')
+                  : key === 'drive'
+                    ? ' · ' + t('Recent files')
+                    : ''}
               </Txt>
               {a ? (
                 <Txt size={13} color={sub}>
@@ -261,12 +266,15 @@ export function DailyApps() {
       {error && <Txt color="#9F3155">{t('Couldn’t connect. Try again.')}</Txt>}
       {visible.map((key) => {
         const data = valid(key),
-          tone = sources.indexOf(key)
+          tone = sources.indexOf(key) % 3
         const target: AppKey = key === 'tasks' ? 'calendar' : 'tasks'
         const available = accounts[key]?.id === ids[key]
-        const options = [target, ...(key === 'slack' ? ['calendar' as const] : ['slack' as const])].filter(
-          (k) => accounts[k],
-        )
+        const options = [
+          target,
+          ...(key === 'slack' || key === 'gmail' || key === 'drive'
+            ? ['calendar' as const]
+            : ['slack' as const]),
+        ].filter((k) => accounts[k])
         const choose = (row: Highlight) => {
           if (options.length === 1) return propose(key, row, options[0])
           Alert.alert(apps[key], row.text, [
@@ -293,12 +301,20 @@ export function DailyApps() {
                 review({
                   type: 'tool',
                   key: 'connected',
-                  external: { ...blank(key), lookup: key === 'calendar' ? { day } : {} },
+                  external: {
+                    ...blank(key),
+                    lookup:
+                      key === 'calendar' ? { day } : key === 'gmail' ? { query: 'in:inbox is:unread' } : {},
+                  },
                 })
               }}
             >
               <View style={{ padding: 9, borderRadius: 13, backgroundColor: tints[tone] }}>
-                <Icon n={['plan', 'list', 'chat'][tone]} size={20} color={inks[tone]} />
+                <Icon
+                  n={['plan', 'list', 'chat', 'papers', 'cloud'][sources.indexOf(key)]}
+                  size={20}
+                  color={inks[tone]}
+                />
               </View>
               <View style={{ flex: 1, marginHorizontal: 10, gap: 3 }}>
                 <Txt font="Bold">
@@ -311,7 +327,15 @@ export function DailyApps() {
                     : data
                       ? new Date(data.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) +
                         ' · ' +
-                        (key === 'tasks' ? t('Open task') : key === 'slack' ? '24h' : t('Today'))
+                        (key === 'tasks'
+                          ? t('Open task')
+                          : key === 'slack'
+                            ? '24h'
+                            : key === 'gmail'
+                              ? t('Unread inbox')
+                              : key === 'drive'
+                                ? t('Recent files')
+                                : t('Today'))
                       : report[key]?.failed
                         ? t('Couldn’t connect. Try again.')
                         : t('Read again')}

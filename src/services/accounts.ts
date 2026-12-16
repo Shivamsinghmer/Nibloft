@@ -57,7 +57,14 @@ export async function scheduledRead(app: AppKey, id: string, day: string, code: 
   const bridge = (input: object, abort: AbortSignal) => broker(input, abort, code)
   let partial = false
   const rows = await readApproved(
-    { app, text: '', clock: '', day: '', minutes: 30, lookup: app === 'calendar' ? { day } : {} },
+    {
+      app,
+      text: '',
+      clock: '',
+      day: '',
+      minutes: 30,
+      lookup: app === 'calendar' ? { day } : app === 'gmail' ? { query: 'in:inbox is:unread' } : {},
+    },
     id,
     () => accountFor(app),
     async ({ label, handle }) => {

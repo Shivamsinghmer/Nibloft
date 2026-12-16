@@ -1,5 +1,6 @@
 import { languages } from '../data/catalog'
 import connected from '../data/connected-copy.json'
+import googleCopy from '../data/google-copy.json'
 import labels from '../data/labels.json'
 import phrases from '../data/phrases.json'
 import play from '../data/play-copy.json'
@@ -19,7 +20,11 @@ export function getLanguage(lang: number, who: number) {
   const languageKey = code.split('-')[0],
     rtl = ['ar', 'he', 'fa', 'ur'].includes(languageKey)
   const appLabels = (connected as Record<string, string[]>)[languageKey]
-  const t = (key: string) => copy[languageKey]?.[key] || appLabels?.[connected.en.indexOf(key)] || key
+  const t = (key: string) =>
+    copy[languageKey]?.[key] ||
+    appLabels?.[connected.en.indexOf(key)] ||
+    googleCopy[lang - 1]?.[googleCopy[0].indexOf(key)] ||
+    key
   const match = (phrases as Record<string, Record<string, string[]>>)[languageKey]
   const words = (play as Record<string, Record<string, string>>)[languageKey] || play.en
   const greeting = match?.hello[who] || intros[who],

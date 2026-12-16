@@ -129,7 +129,7 @@ private object Briefs {
         val text = if (connected) {
             val recent = JSONObject(store.getString("totals", null) ?: "{}")
             val age = System.currentTimeMillis() - recent.optLong("at")
-            val counts = if (age in 0L..3600000L) listOf("Google Calendar", "Google Tasks", "Slack")
+            val counts = if (age in 0L..3600000L) listOf("Google Calendar", "Google Tasks", "Slack", "Gmail", "Google Drive")
                 .filter { recent.has(it) }.joinToString("  ·  ") { it + " " + recent.getInt(it) } else ""
             counts.ifEmpty { data.getString("apps") + " · " + data.getString("prompt") }
         } else if (count > 0) data.getString("tasks") + " · " + count + ". " + data.getString("prompt")

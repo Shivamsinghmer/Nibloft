@@ -4,6 +4,8 @@ const { randomBytes, createHash, createCipheriv, createDecipheriv, hkdfSync } = 
 const nonce = () => randomBytes(32).toString('hex')
 const digest = (value) => createHash('sha256').update(value).digest('hex')
 const scopes = {
+  gmail: 'https://www.googleapis.com/auth/gmail.readonly',
+  drive: 'https://www.googleapis.com/auth/drive.metadata.readonly',
   calendar: 'https://www.googleapis.com/auth/calendar.events.owned',
   tasks: 'https://www.googleapis.com/auth/tasks',
   slack: 'incoming-webhook',

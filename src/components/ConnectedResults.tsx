@@ -2,25 +2,35 @@ import React, { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { Icon, Round, Tap, Txt, purple, sub, styles as s } from '../ui'
 import { useSession } from '../hooks/useSession'
+import { searchApp } from '../services/googleReads'
 import { apps, type AppKey } from '../services/connected'
 import { permittedText, sources } from '../services/digest'
 import type { Entry } from '../services/lookups'
 
 export function details(row: Entry, t: (key: string) => string) {
   const status = row.app === 'tasks' ? (row.completed ? t('Done') : t('Open task')) : ''
-  return [status, row.day, row.clock, row.minutes ? row.minutes + ' ' + t('Minutes') : '']
+  return [
+    row.sender,
+    row.kind,
+    status,
+    row.day,
+    row.clock,
+    row.minutes ? row.minutes + ' ' + t('Minutes') : '',
+  ]
     .filter(Boolean)
     .join(' · ')
 }
 
 export function ConnectedResults({
   items,
+  openResult,
   busy,
   choose,
   copyTo,
   destination,
 }: {
   items: Entry[]
+  openResult: (row: Entry) => void
   busy: boolean
   choose: (item: Entry) => void
   copyTo: (item: Entry, app: AppKey) => void
@@ -29,7 +39,9 @@ export function ConnectedResults({
   const { t, say, stop } = useSession()
   const [query, search] = useState('')
   const [playing, setPlaying] = useState('')
-  const filtered = items.filter((row) => row.text.toLowerCase().includes(query.toLowerCase().trim()))
+  const filtered = items.filter((row) =>
+    [row.text, row.sender].join(' ').toLowerCase().includes(query.toLowerCase().trim()),
+  )
   return (
     <>
       <View style={[s.card, { backgroundColor: 'white', paddingHorizontal: 14 }]}>
@@ -84,11 +96,35 @@ export function ConnectedResults({
                     return
                   }
                   setPlaying(row.id)
-                  say([subtitle, text].join('. '), 5, () => setPlaying(''))
+                  const chunks = Array.from([subtitle, text, row.body].filter(Boolean).join('. '))
+                  function speakNext() {
+                    if (!chunks.length) return setPlaying('')
+                    say(chunks.splice(0, 1800).join(''), 5, speakNext)
+                  }
+                  speakNext()
                 }}
               />
             </View>
-            <Txt size={16}>{text}</Txt>
+            <Txt size={16} font="Bold">
+              {text}
+            </Txt>
+            {row.body && <Txt size={15}>{row.body}</Txt>}
+            {searchApp(row.app) && !row.body && (
+              <Tap
+                disabled={busy}
+                style={[s.chip, { alignSelf: 'flex-start', backgroundColor: '#D7F9F0' }]}
+                onPress={() => {
+                  stop()
+                  setPlaying('')
+                  openResult(row)
+                }}
+              >
+                <Icon n={row.app === 'gmail' ? 'book' : 'page'} color="#096756" size={17} />
+                <Txt font="Bold" size={14} color="#096756">
+                  {t(row.app === 'gmail' ? 'Read email' : 'Open file')}
+                </Txt>
+              </Tap>
+            )}
             {permittedText(row.text) && (
               <View style={s.chips}>
                 {sources
@@ -100,7 +136,7 @@ export function ConnectedResults({
                       onPress={() => copyTo(row, k)}
                       style={[s.chip, { backgroundColor: '#EAE5FF' }]}
                     >
-                      <Icon n="arrow" size={15} color={purple} />
+                      <Icon n={searchApp(k) ? 'search' : 'arrow'} size={15} color={purple} />
                       <Txt font="Bold" color={purple} size={13}>
                         {apps[k]}
                       </Txt>

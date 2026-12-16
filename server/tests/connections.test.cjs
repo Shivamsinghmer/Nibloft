@@ -50,6 +50,32 @@ test('OAuth start requires hosted app auth, known app and matching configuration
   assert.equal((await fetch(base + '/connect/callback/google?state=no&code=no')).status, 400)
   assert.equal((await setup(fetch, {}).call({ op: 'start', app: 'tasks', challenge })).status, 503)
 })
+test('Gmail and Drive request separate read-only grants bound to each source', async () => {
+  for (const [app, scope] of [
+    ['gmail', 'gmail.readonly'],
+    ['drive', 'drive.metadata.readonly'],
+  ]) {
+    const full = 'https://www.googleapis.com/auth/' + scope
+    const { call, callback } = setup(async (url) =>
+      url.endsWith('userinfo')
+        ? Response.json({ email: 'owner@example.org', verified_email: true })
+        : Response.json({ access_token: 'short', refresh_token: 'sealed-source', scope: full }),
+    )
+    const start = await call({ app, op: 'start', challenge })
+    const params = new URL(start.url).searchParams
+    assert.equal(params.get('scope'), full + ' email')
+    assert.equal(params.get('code_challenge_method'), 'S256')
+    const state = params.get('state')
+    const receipt = new URL(callback(state).location).searchParams.get('receipt')
+    const grant = await call({ op: 'claim', app, verifier, state, receipt })
+    assert.equal(grant.status, 200)
+    const refresh = (key) => call({ op: 'refresh', app: key, label: grant.label, handle: grant.handle })
+    assert.equal((await refresh(app)).access, 'short')
+    for (const other of ['calendar', 'tasks', 'drive', 'gmail'].filter((k) => k !== app)) {
+      assert.equal((await refresh(other)).status, 502)
+    }
+  }
+})
 test('Google authorization requires same app, browser receipt, PKCE verifier and unused state', async () => {
   const calls = []
   const { call, callback } = setup(async (url, opts) => {

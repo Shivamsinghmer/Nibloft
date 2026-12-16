@@ -16,11 +16,18 @@ import {
   type Lookup,
   type Entry,
 } from './lookups.ts'
+import { googleRead, googleSearch, searchApp, sourceLookup } from './googleReads.ts'
 import { transferIntent } from './digest.ts'
 import type { Tool } from './chatTools'
 import { localTime } from './actions.ts'
 
-export const apps = { calendar: 'Google Calendar', tasks: 'Google Tasks', slack: 'Slack' } as const
+export const apps = {
+  calendar: 'Google Calendar',
+  tasks: 'Google Tasks',
+  slack: 'Slack',
+  gmail: 'Gmail',
+  drive: 'Google Drive',
+} as const
 export type AppKey = keyof typeof apps
 export type Draft = {
   app: AppKey
@@ -37,7 +44,14 @@ export type Draft = {
   channel?: string
 }
 export type Account = { label: string; handle: string; id: string; channel?: string; twoWay?: boolean }
-export const blank = (app: AppKey): Draft => ({ app, text: '', day: '', clock: '', minutes: 30 })
+export const blank = (app: AppKey): Draft => ({
+  app,
+  text: '',
+  day: '',
+  clock: '',
+  minutes: 30,
+  ...(searchApp(app) ? { lookup: {} } : {}),
+})
 
 function safe(text: string) {
   return (
@@ -55,7 +69,7 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
   const result: Tool = { type: 'tool', key: 'connected' }
   if (/^(?:show|open|manage|connect) (?:my )?(?:connected )?apps[.!?]?$/i.test(q)) return result
   if (
-    /^(?:give|show|read|check|prepare|make|summarize|brief)\b.*\b(?:daily briefings?|morning briefings?|calendar.*tasks.*slack|connected apps briefing)\b/i.test(
+    /^(?:give|show|read|check|prepare|make|summarize|brief)\b.*\b(?:daily briefings?|morning briefings?|calendar.*tasks.*slack|(?:gmail|emails?|inbox|drive)(?:,? (?:and )?(?:my )?(?:google )?(?:tasks|calendar|slack|drive|gmail)\b)|connected apps briefing)\b/i.test(
       q,
     )
   )
@@ -66,6 +80,17 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
     )
   )
     return { type: 'tool', key: 'routine' }
+  const chain = q.match(
+    /^(.+?)\s+(?:and|then|and then)\s+((?:share|send|post|turn|convert|create|add|schedule|make|put|save|copy)\b.+)$/i,
+  )
+  if (chain) {
+    const search = googleSearch(chain[1])
+    const flow = search && transferIntent('turn ' + search.app + ' into ' + chain[2])
+    if (search && flow && flow.source === search.app && !searchApp(flow.target)) {
+      const channel = flow.target === 'slack' ? chain[2].match(/(?:^|\s)(#[\w-]+)/)?.[1] : undefined
+      return { ...result, external: { ...search, transferTo: flow.target, ...(channel ? { channel } : {}) } }
+    }
+  }
   const flow = transferIntent(q)
   if (flow) {
     const channel = q.match(/(?:^|\s)(#[\w-]+)/)?.[1]
@@ -73,12 +98,14 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
       ...result,
       external: {
         ...blank(flow.source),
-        lookup: {},
+        lookup: searchApp(flow.source) ? sourceLookup(q) : {},
         transferTo: flow.target,
         ...(channel ? { channel } : {}),
       },
     }
   }
+  const search = googleSearch(q)
+  if (search) return { ...result, external: search }
   const lookup = lookupFor(
     q
       .replace(/^what’s /i, "what's ")
@@ -151,6 +178,7 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
 export function payload(d: Draft, now: number) {
   const item = d.item
   if (
+    searchApp(d.app) ||
     d.lookup ||
     (item &&
       (!item.editable ||
@@ -245,6 +273,13 @@ export async function readApproved(
 ) {
   if (!d.lookup || d.item) throw Error('review')
   const account = await current(d, id, read, signal)
+  if (searchApp(d.app)) {
+    const access = await refresh(account)
+    await current(d, id, read, signal)
+    const rows = await googleRead(d.app, d.lookup, id, access, signal, request, onPartial)
+    await current(d, id, read, signal)
+    return rows
+  }
   let items: unknown
   if (d.app === 'slack') {
     const result = await bridge({ ...slackInput(account), op: 'history' }, signal)
@@ -280,6 +315,7 @@ export async function submit(
   request = fetch,
   bridge?: Bridge,
 ) {
+  if (searchApp(d.app)) throw Error('readonly')
   const account = await current(d, expectedId, read, signal)
   const body = payload(d, Date.now())
   if (!body || (d.item && d.item.accountId !== expectedId)) throw Error('review')
