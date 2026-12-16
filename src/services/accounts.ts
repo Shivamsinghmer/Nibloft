@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import { openAuthSessionAsync } from 'expo-web-browser'
 import { api, connectionRequest } from './api'
-import { submit, type Account, type AppKey, type Draft } from './connected'
+import { readApproved, submit, type Account, type AppKey, type Draft } from './connected'
 const key = (app: AppKey) => 'nibloft.connected.v1.' + app
 const random = () => Crypto.randomUUID().replace(/-/g, '') + Crypto.randomUUID().replace(/-/g, '')
 const callback = 'nibloft://connect'
@@ -30,7 +30,7 @@ export const forgetAccount = (app: AppKey) => SecureStore.deleteItemAsync(key(ap
 export async function connect(app: AppKey, signal: AbortSignal) {
   const verifier = random()
   const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier)
-  const { url, state } = await broker({ op: 'start', app, challenge }, signal)
+  const { url, state } = await broker({ op: 'start', app, challenge, twoWay: app === 'slack' }, signal)
   const expected =
     app === 'slack'
       ? 'https://slack.com/oauth/v2/authorize?'
@@ -40,33 +40,33 @@ export async function connect(app: AppKey, signal: AbortSignal) {
   if (result.type !== 'success' || signal.aborted) return
   const receipt = /^nibloft:\/\/connect\?receipt=([a-f0-9]{64})$/.exec(result.url)?.[1]
   if (!receipt) throw Error()
-  const { label, handle, channel } = await broker({ op: 'claim', app, state, receipt, verifier }, signal)
+  const { label, handle, channel, twoWay } = await broker(
+    { op: 'claim', app, state, receipt, verifier },
+    signal,
+  )
   if (signal.aborted || !label || !handle) throw Error()
-  const account: Account = { id: random(), handle, label, channel }
+  const account: Account = { id: random(), handle, label, channel, twoWay }
   await SecureStore.setItemAsync(key(app), JSON.stringify({ ...account, app, origin: api }), {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   })
   return account
 }
 // Only the final approval handler can call this. Never enqueue an offline write.
-export async function sendApproved(draft: Draft, id: string, signal: AbortSignal) {
+export async function executeApproved(draft: Draft, id: string, signal: AbortSignal) {
   const controller = new AbortController()
   const stop = () => controller.abort()
   if (signal.aborted) throw Error()
   signal.addEventListener('abort', stop)
   const timer = setTimeout(stop, 26000)
   try {
-    return await submit(
-      draft,
-      id,
-      () => accountFor(draft.app),
-      async ({ handle, label }) => {
-        const result = await broker({ op: 'refresh', app: draft.app, handle, label }, controller.signal)
-        if (!result.access) throw Error()
-        return result.access
-      },
-      controller.signal,
-    )
+    const read = () => accountFor(draft.app)
+    const refresh = async ({ handle, label }: Account) => {
+      const result = await broker({ op: 'refresh', app: draft.app, handle, label }, controller.signal)
+      if (!result.access) throw Error('connection')
+      return result.access as string
+    }
+    if (draft.lookup) return await readApproved(draft, id, read, refresh, controller.signal, broker)
+    return await submit(draft, id, read, refresh, controller.signal, fetch, broker)
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', stop)

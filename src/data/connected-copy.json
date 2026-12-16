@@ -11,7 +11,15 @@
     "Remove from device",
     "Check the app before retrying",
     "Connect after the call",
-    "Setup pending"
+    "Setup pending",
+    "Read",
+    "Read again",
+    "Read only",
+    "Filter results",
+    "No results",
+    "Open task",
+    "Save changes",
+    "Invite Nibloft to this channel"
   ],
   "hi": [
     "जुड़े ऐप",
@@ -25,7 +33,15 @@
     "डिवाइस से हटाएँ",
     "फिर कोशिश करने से पहले ऐप जाँचें",
     "कॉल के बाद जोड़ें",
-    "सेटअप बाकी है"
+    "सेटअप बाकी है",
+    "देखें",
+    "फिर देखें",
+    "केवल देखें",
+    "नतीजे छाँटें",
+    "कोई नतीजा नहीं",
+    "अधूरा काम",
+    "बदलाव सहेजें",
+    "Nibloft को इस चैनल में आमंत्रित करें"
   ],
   "hinglish": [
     "Connected apps",
@@ -39,7 +55,15 @@
     "Device se hatao",
     "Dobara try karne se pehle app check karo",
     "Call ke baad connect karo",
-    "Setup baaki hai"
+    "Setup baaki hai",
+    "Dekho",
+    "Phir dekho",
+    "Sirf dekho",
+    "Results filter karo",
+    "Kuch nahi mila",
+    "Baaki task",
+    "Changes save karo",
+    "Is channel mein Nibloft ko invite karo"
   ],
   "bn": [
     "সংযুক্ত অ্যাপ",
@@ -53,7 +77,15 @@
     "ডিভাইস থেকে সরান",
     "আবার চেষ্টা করার আগে অ্যাপ দেখুন",
     "কলের পরে সংযোগ করুন",
-    "সেটআপ বাকি"
+    "সেটআপ বাকি",
+    "দেখুন",
+    "আবার দেখুন",
+    "শুধু দেখুন",
+    "ফলাফল বাছুন",
+    "ফলাফল নেই",
+    "অসম্পূর্ণ কাজ",
+    "পরিবর্তন সংরক্ষণ করুন",
+    "এই চ্যানেলে Nibloft-কে আমন্ত্রণ জানান"
   ],
   "gu": [
     "જોડાયેલી ઍપ",
@@ -67,7 +99,15 @@
     "ડિવાઇસ પરથી દૂર કરો",
     "ફરી પ્રયાસ કરતાં પહેલાં ઍપ તપાસો",
     "કૉલ પછી જોડો",
-    "સેટઅપ બાકી છે"
+    "સેટઅપ બાકી છે",
+    "જુઓ",
+    "ફરી જુઓ",
+    "માત્ર જુઓ",
+    "પરિણામો ગાળો",
+    "કોઈ પરિણામ નથી",
+    "બાકી કામ",
+    "ફેરફારો સાચવો",
+    "આ ચૅનલમાં Nibloft ને આમંત્રણ આપો"
   ],
   "kn": [
     "ಸಂಪರ್ಕಿತ ಆ್ಯಪ್‌ಗಳು",
@@ -81,7 +121,15 @@
     "ಸಾಧನದಿಂದ ತೆಗೆದುಹಾಕಿ",
     "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುವ ಮೊದಲು ಆ್ಯಪ್ ನೋಡಿ",
     "ಕರೆ ನಂತರ ಸಂಪರ್ಕಿಸಿ",
-    "ಸೆಟಪ್ ಬಾಕಿ ಇದೆ"
+    "ಸೆಟಪ್ ಬಾಕಿ ಇದೆ",
+    "ನೋಡಿ",
+    "ಮತ್ತೆ ನೋಡಿ",
+    "ನೋಡಲು ಮಾತ್ರ",
+    "ಫಲಿತಾಂಶಗಳನ್ನು ಶೋಧಿಸಿ",
+    "ಫಲಿತಾಂಶಗಳಿಲ್ಲ",
+    "ಬಾಕಿ ಕೆಲಸ",
+    "ಬದಲಾವಣೆ ಉಳಿಸಿ",
+    "ಈ ಚಾನಲ್‌ಗೆ Nibloft ಅನ್ನು ಆಹ್ವಾನಿಸಿ"
   ],
   "ml": [
     "ബന്ധിപ്പിച്ച ആപ്പുകൾ",
@@ -95,7 +143,15 @@
     "ഉപകരണത്തിൽ നിന്ന് നീക്കുക",
     "വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് ആപ്പ് നോക്കുക",
     "കോളിന് ശേഷം ബന്ധിപ്പിക്കുക",
-    "സജ്ജീകരണം ബാക്കിയുണ്ട്"
+    "സജ്ജീകരണം ബാക്കിയുണ്ട്",
+    "കാണുക",
+    "വീണ്ടും കാണുക",
+    "കാണാൻ മാത്രം",
+    "ഫലങ്ങൾ തിരയുക",
+    "ഫലങ്ങളില്ല",
+    "ബാക്കിയുള്ള ജോലി",
+    "മാറ്റങ്ങൾ സൂക്ഷിക്കുക",
+    "ഈ ചാനലിലേക്ക് Nibloft നെ ക്ഷണിക്കുക"
   ],
   "mr": [
     "जोडलेली अ‍ॅप्स",
@@ -109,7 +165,15 @@
     "डिव्हाइसवरून काढा",
     "पुन्हा प्रयत्न करण्यापूर्वी अ‍ॅप तपासा",
     "कॉलनंतर जोडा",
-    "सेटअप बाकी आहे"
+    "सेटअप बाकी आहे",
+    "पहा",
+    "पुन्हा पहा",
+    "फक्त पहा",
+    "निकाल गाळा",
+    "निकाल नाहीत",
+    "अपूर्ण काम",
+    "बदल जतन करा",
+    "या चॅनेलमध्ये Nibloft ला आमंत्रित करा"
   ],
   "od": [
     "ସଂଯୁକ୍ତ ଆପ୍",
@@ -123,7 +187,15 @@
     "ଡିଭାଇସରୁ ହଟାନ୍ତୁ",
     "ପୁନଃଚେଷ୍ଟା ପୂର୍ବରୁ ଆପ୍ ଯାଞ୍ଚ କରନ୍ତୁ",
     "କଲ୍ ପରେ ଯୋଡ଼ନ୍ତୁ",
-    "ସେଟଅପ୍ ବାକି ଅଛି"
+    "ସେଟଅପ୍ ବାକି ଅଛି",
+    "ଦେଖନ୍ତୁ",
+    "ପୁଣି ଦେଖନ୍ତୁ",
+    "କେବଳ ଦେଖନ୍ତୁ",
+    "ଫଳାଫଳ ଖୋଜନ୍ତୁ",
+    "ଫଳାଫଳ ନାହିଁ",
+    "ବାକି କାମ",
+    "ପରିବର୍ତ୍ତନ ସଞ୍ଚୟ କରନ୍ତୁ",
+    "ଏହି ଚ୍ୟାନେଲକୁ Nibloft କୁ ଡାକନ୍ତୁ"
   ],
   "pa": [
     "ਜੁੜੀਆਂ ਐਪਾਂ",
@@ -137,7 +209,15 @@
     "ਡਿਵਾਈਸ ਤੋਂ ਹਟਾਓ",
     "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਤੋਂ ਪਹਿਲਾਂ ਐਪ ਦੇਖੋ",
     "ਕਾਲ ਤੋਂ ਬਾਅਦ ਜੋੜੋ",
-    "ਸੈੱਟਅੱਪ ਬਾਕੀ ਹੈ"
+    "ਸੈੱਟਅੱਪ ਬਾਕੀ ਹੈ",
+    "ਦੇਖੋ",
+    "ਫਿਰ ਦੇਖੋ",
+    "ਸਿਰਫ਼ ਦੇਖੋ",
+    "ਨਤੀਜੇ ਛਾਂਟੋ",
+    "ਕੋਈ ਨਤੀਜਾ ਨਹੀਂ",
+    "ਬਾਕੀ ਕੰਮ",
+    "ਤਬਦੀਲੀਆਂ ਸੰਭਾਲੋ",
+    "ਇਸ ਚੈਨਲ ਵਿੱਚ Nibloft ਨੂੰ ਸੱਦੋ"
   ],
   "ta": [
     "இணைத்த செயலிகள்",
@@ -151,7 +231,15 @@
     "சாதனத்திலிருந்து அகற்று",
     "மீண்டும் முயலும் முன் செயலியைப் பார்க்கவும்",
     "அழைப்புக்குப் பிறகு இணைக்கவும்",
-    "அமைப்பு நிலுவையில் உள்ளது"
+    "அமைப்பு நிலுவையில் உள்ளது",
+    "காண்க",
+    "மீண்டும் காண்க",
+    "பார்க்க மட்டும்",
+    "முடிவுகளை வடிகட்டு",
+    "முடிவுகள் இல்லை",
+    "முடியாத பணி",
+    "மாற்றங்களைச் சேமி",
+    "இந்தச் சேனலுக்கு Nibloft ஐ அழைக்கவும்"
   ],
   "te": [
     "కనెక్ట్ చేసిన యాప్‌లు",
@@ -165,7 +253,15 @@
     "పరికరం నుండి తీసివేయండి",
     "మళ్లీ ప్రయత్నించే ముందు యాప్ చూడండి",
     "కాల్ తర్వాత కనెక్ట్ చేయండి",
-    "సెటప్ పెండింగ్‌లో ఉంది"
+    "సెటప్ పెండింగ్‌లో ఉంది",
+    "చూడండి",
+    "మళ్లీ చూడండి",
+    "చూడటానికి మాత్రమే",
+    "ఫలితాలు వెతకండి",
+    "ఫలితాలు లేవు",
+    "మిగిలిన పని",
+    "మార్పులు సేవ్ చేయండి",
+    "ఈ ఛానల్‌కు Nibloft ను ఆహ్వానించండి"
   ],
   "es": [
     "Aplicaciones conectadas",
@@ -179,7 +275,15 @@
     "Quitar del dispositivo",
     "Comprueba la app antes de reintentar",
     "Conecta después de la llamada",
-    "Configuración pendiente"
+    "Configuración pendiente",
+    "Consultar",
+    "Volver a consultar",
+    "Solo lectura",
+    "Filtrar resultados",
+    "Sin resultados",
+    "Tarea pendiente",
+    "Guardar cambios",
+    "Invita a Nibloft a este canal"
   ],
   "fr": [
     "Applications connectées",
@@ -193,7 +297,15 @@
     "Retirer de l’appareil",
     "Vérifie l’appli avant de réessayer",
     "Connecte-toi après l’appel",
-    "Configuration en attente"
+    "Configuration en attente",
+    "Consulter",
+    "Actualiser",
+    "Lecture seule",
+    "Filtrer les résultats",
+    "Aucun résultat",
+    "Tâche à faire",
+    "Enregistrer les modifications",
+    "Invite Nibloft dans ce canal"
   ],
   "pt": [
     "Apps conectados",
@@ -207,7 +319,15 @@
     "Remover do dispositivo",
     "Verifique o app antes de tentar de novo",
     "Conecte após a chamada",
-    "Configuração pendente"
+    "Configuração pendente",
+    "Consultar",
+    "Consultar de novo",
+    "Somente leitura",
+    "Filtrar resultados",
+    "Nenhum resultado",
+    "Tarefa pendente",
+    "Salvar alterações",
+    "Convide o Nibloft para este canal"
   ],
   "de": [
     "Verbundene Apps",
@@ -221,7 +341,15 @@
     "Vom Gerät entfernen",
     "Prüfe die App vor dem nächsten Versuch",
     "Nach dem Anruf verbinden",
-    "Einrichtung ausstehend"
+    "Einrichtung ausstehend",
+    "Ansehen",
+    "Erneut laden",
+    "Nur lesen",
+    "Ergebnisse filtern",
+    "Keine Ergebnisse",
+    "Offene Aufgabe",
+    "Änderungen speichern",
+    "Lade Nibloft in diesen Kanal ein"
   ],
   "it": [
     "App collegate",
@@ -235,7 +363,15 @@
     "Rimuovi dal dispositivo",
     "Controlla l’app prima di riprovare",
     "Collega dopo la chiamata",
-    "Configurazione in sospeso"
+    "Configurazione in sospeso",
+    "Leggi",
+    "Ricarica",
+    "Sola lettura",
+    "Filtra risultati",
+    "Nessun risultato",
+    "Attività aperta",
+    "Salva modifiche",
+    "Invita Nibloft in questo canale"
   ],
   "nl": [
     "Gekoppelde apps",
@@ -249,7 +385,15 @@
     "Van apparaat verwijderen",
     "Controleer de app voordat je het opnieuw probeert",
     "Koppel na het gesprek",
-    "Nog niet ingesteld"
+    "Nog niet ingesteld",
+    "Bekijken",
+    "Opnieuw laden",
+    "Alleen lezen",
+    "Resultaten filteren",
+    "Geen resultaten",
+    "Open taak",
+    "Wijzigingen opslaan",
+    "Nodig Nibloft uit voor dit kanaal"
   ],
   "pl": [
     "Połączone aplikacje",
@@ -263,7 +407,15 @@
     "Usuń z urządzenia",
     "Sprawdź aplikację przed ponowną próbą",
     "Połącz po rozmowie",
-    "Oczekuje na konfigurację"
+    "Oczekuje na konfigurację",
+    "Pokaż",
+    "Odśwież",
+    "Tylko do odczytu",
+    "Filtruj wyniki",
+    "Brak wyników",
+    "Otwarte zadanie",
+    "Zapisz zmiany",
+    "Zaproś Nibloft do tego kanału"
   ],
   "ru": [
     "Подключённые приложения",
@@ -277,7 +429,15 @@
     "Удалить с устройства",
     "Проверь приложение перед повторной попыткой",
     "Подключи после звонка",
-    "Ожидает настройки"
+    "Ожидает настройки",
+    "Показать",
+    "Обновить",
+    "Только чтение",
+    "Фильтр результатов",
+    "Нет результатов",
+    "Открытая задача",
+    "Сохранить изменения",
+    "Пригласи Nibloft в этот канал"
   ],
   "uk": [
     "Підключені застосунки",
@@ -291,7 +451,15 @@
     "Видалити з пристрою",
     "Перевір застосунок перед повторною спробою",
     "Підключи після дзвінка",
-    "Очікує налаштування"
+    "Очікує налаштування",
+    "Показати",
+    "Оновити",
+    "Лише читання",
+    "Фільтр результатів",
+    "Немає результатів",
+    "Відкрите завдання",
+    "Зберегти зміни",
+    "Запроси Nibloft у цей канал"
   ],
   "tr": [
     "Bağlı uygulamalar",
@@ -305,7 +473,15 @@
     "Cihazdan kaldır",
     "Tekrar denemeden önce uygulamayı kontrol et",
     "Aramadan sonra bağla",
-    "Kurulum bekleniyor"
+    "Kurulum bekleniyor",
+    "Görüntüle",
+    "Yenile",
+    "Salt okunur",
+    "Sonuçları filtrele",
+    "Sonuç yok",
+    "Açık görev",
+    "Değişiklikleri kaydet",
+    "Nibloft’u bu kanala davet et"
   ],
   "ar": [
     "التطبيقات المتصلة",
@@ -319,7 +495,15 @@
     "إزالة من الجهاز",
     "تحقق من التطبيق قبل إعادة المحاولة",
     "اربط بعد المكالمة",
-    "بانتظار الإعداد"
+    "بانتظار الإعداد",
+    "عرض",
+    "تحديث",
+    "للقراءة فقط",
+    "تصفية النتائج",
+    "لا توجد نتائج",
+    "مهمة مفتوحة",
+    "حفظ التغييرات",
+    "ادعُ Nibloft إلى هذه القناة"
   ],
   "he": [
     "אפליקציות מחוברות",
@@ -333,7 +517,15 @@
     "הסרה מהמכשיר",
     "יש לבדוק באפליקציה לפני ניסיון נוסף",
     "חיבור לאחר השיחה",
-    "ממתין להגדרה"
+    "ממתין להגדרה",
+    "הצגה",
+    "רענון",
+    "לקריאה בלבד",
+    "סינון תוצאות",
+    "אין תוצאות",
+    "משימה פתוחה",
+    "שמירת שינויים",
+    "יש להזמין את Nibloft לערוץ הזה"
   ],
   "fa": [
     "برنامه‌های متصل",
@@ -347,7 +539,15 @@
     "حذف از دستگاه",
     "پیش از تلاش دوباره برنامه را بررسی کن",
     "پس از تماس وصل شو",
-    "در انتظار راه‌اندازی"
+    "در انتظار راه‌اندازی",
+    "نمایش",
+    "تازه‌سازی",
+    "فقط خواندنی",
+    "فیلتر نتایج",
+    "بدون نتیجه",
+    "کار باز",
+    "ذخیره تغییرات",
+    "Nibloft را به این کانال دعوت کن"
   ],
   "ur": [
     "منسلک ایپس",
@@ -361,7 +561,15 @@
     "ڈیوائس سے ہٹائیں",
     "دوبارہ کوشش سے پہلے ایپ دیکھیں",
     "کال کے بعد جوڑیں",
-    "سیٹ اپ باقی ہے"
+    "سیٹ اپ باقی ہے",
+    "دیکھیں",
+    "دوبارہ دیکھیں",
+    "صرف پڑھیں",
+    "نتائج چھانٹیں",
+    "کوئی نتیجہ نہیں",
+    "نامکمل کام",
+    "تبدیلیاں محفوظ کریں",
+    "اس چینل میں Nibloft کو مدعو کریں"
   ],
   "zh": [
     "已连接的应用",
@@ -375,7 +583,15 @@
     "从设备移除",
     "重试前请先查看应用",
     "通话后连接",
-    "待设置"
+    "待设置",
+    "查看",
+    "重新获取",
+    "只读",
+    "筛选结果",
+    "没有结果",
+    "待办任务",
+    "保存更改",
+    "请邀请 Nibloft 加入此频道"
   ],
   "ja": [
     "連携アプリ",
@@ -389,7 +605,15 @@
     "端末から削除",
     "再試行する前にアプリを確認してください",
     "通話後に連携",
-    "設定待ち"
+    "設定待ち",
+    "表示",
+    "再読み込み",
+    "読み取り専用",
+    "結果を絞り込む",
+    "結果なし",
+    "未完了のタスク",
+    "変更を保存",
+    "このチャンネルに Nibloft を招待してください"
   ],
   "ko": [
     "연결된 앱",
@@ -403,7 +627,15 @@
     "기기에서 삭제",
     "다시 시도하기 전에 앱을 확인하세요",
     "통화 후 연결하세요",
-    "설정 대기 중"
+    "설정 대기 중",
+    "보기",
+    "새로고침",
+    "읽기 전용",
+    "결과 필터링",
+    "결과 없음",
+    "미완료 작업",
+    "변경사항 저장",
+    "이 채널에 Nibloft를 초대하세요"
   ],
   "id": [
     "Aplikasi terhubung",
@@ -417,7 +649,15 @@
     "Hapus dari perangkat",
     "Periksa aplikasi sebelum mencoba lagi",
     "Hubungkan setelah panggilan",
-    "Menunggu pengaturan"
+    "Menunggu pengaturan",
+    "Lihat",
+    "Muat ulang",
+    "Hanya baca",
+    "Saring hasil",
+    "Tidak ada hasil",
+    "Tugas terbuka",
+    "Simpan perubahan",
+    "Undang Nibloft ke kanal ini"
   ],
   "th": [
     "แอปที่เชื่อมต่อ",
@@ -431,7 +671,15 @@
     "นำออกจากอุปกรณ์",
     "ตรวจสอบแอปก่อนลองอีกครั้ง",
     "เชื่อมต่อหลังวางสาย",
-    "รอการตั้งค่า"
+    "รอการตั้งค่า",
+    "ดู",
+    "โหลดใหม่",
+    "อ่านอย่างเดียว",
+    "กรองผลลัพธ์",
+    "ไม่มีผลลัพธ์",
+    "งานที่ยังไม่เสร็จ",
+    "บันทึกการเปลี่ยนแปลง",
+    "เชิญ Nibloft มาที่ช่องนี้"
   ],
   "vi": [
     "Ứng dụng đã kết nối",
@@ -445,7 +693,15 @@
     "Xóa khỏi thiết bị",
     "Kiểm tra ứng dụng trước khi thử lại",
     "Kết nối sau cuộc gọi",
-    "Đang chờ thiết lập"
+    "Đang chờ thiết lập",
+    "Xem",
+    "Tải lại",
+    "Chỉ đọc",
+    "Lọc kết quả",
+    "Không có kết quả",
+    "Việc chưa xong",
+    "Lưu thay đổi",
+    "Mời Nibloft vào kênh này"
   ],
   "fil": [
     "Mga nakakonektang app",
@@ -459,7 +715,15 @@
     "Alisin sa device",
     "Tingnan ang app bago subukan ulit",
     "Ikonekta pagkatapos ng tawag",
-    "Kailangan pang i-set up"
+    "Kailangan pang i-set up",
+    "Tingnan",
+    "I-refresh",
+    "Basahin lang",
+    "Salain ang resulta",
+    "Walang resulta",
+    "Hindi pa tapos",
+    "I-save ang mga pagbabago",
+    "Imbitahan ang Nibloft sa channel na ito"
   ],
   "sw": [
     "Programu zilizounganishwa",
@@ -473,7 +737,15 @@
     "Ondoa kwenye kifaa",
     "Angalia programu kabla ya kujaribu tena",
     "Unganisha baada ya simu",
-    "Inasubiri usanidi"
+    "Inasubiri usanidi",
+    "Soma",
+    "Soma tena",
+    "Kusoma tu",
+    "Chuja matokeo",
+    "Hakuna matokeo",
+    "Kazi iliyobaki",
+    "Hifadhi mabadiliko",
+    "Alika Nibloft kwenye kituo hiki"
   ],
   "ms": [
     "Aplikasi disambungkan",
@@ -487,7 +759,15 @@
     "Alih keluar daripada peranti",
     "Semak aplikasi sebelum mencuba lagi",
     "Sambung selepas panggilan",
-    "Menunggu persediaan"
+    "Menunggu persediaan",
+    "Lihat",
+    "Muat semula",
+    "Baca sahaja",
+    "Tapis hasil",
+    "Tiada hasil",
+    "Tugasan terbuka",
+    "Simpan perubahan",
+    "Jemput Nibloft ke saluran ini"
   ],
   "el": [
     "Συνδεδεμένες εφαρμογές",
@@ -501,6 +781,14 @@
     "Αφαίρεση από τη συσκευή",
     "Έλεγξε την εφαρμογή πριν δοκιμάσεις ξανά",
     "Σύνδεση μετά την κλήση",
-    "Αναμονή ρύθμισης"
+    "Αναμονή ρύθμισης",
+    "Προβολή",
+    "Ανανέωση",
+    "Μόνο ανάγνωση",
+    "Φιλτράρισμα αποτελεσμάτων",
+    "Κανένα αποτέλεσμα",
+    "Ανοιχτή εργασία",
+    "Αποθήκευση αλλαγών",
+    "Προσκάλεσε το Nibloft σε αυτό το κανάλι"
   ]
 }

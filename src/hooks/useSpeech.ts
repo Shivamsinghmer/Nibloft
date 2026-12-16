@@ -109,14 +109,17 @@ export function useSpeech(
       void Speech.stop()
     }
   }, [])
-  function say(text: string, motion?: number) {
+  function say(text: string, motion?: number, onFinish?: () => void) {
     stop()
     const id = generation.current
     const rate = [1.05, 0.93, 0.88][who]
     let cues = wordCues(text, rate)
     let anchor = Date.now()
     const finish = () => {
-      if (id === generation.current) resetFace()
+      if (id === generation.current) {
+        resetFace()
+        onFinish?.()
+      }
     }
     Speech.speak(text, {
       language: locale,

@@ -117,3 +117,96 @@ test('Slack requests incoming webhooks only, rejects foreign destinations and dr
     handle: hook,
   })
 })
+test('two-way Slack seals bot credentials and only updates its own unchanged channel messages', async () => {
+  const scope = 'channels:history,chat:write,incoming-webhook'
+  const ts = '1800000001.000034'
+  let msg = {
+    type: 'message',
+    ts,
+    user: 'UOWN',
+    blocks: [{ type: 'section', text: { type: 'plain_text', text: 'Lab at two' } }],
+  }
+  const writes = []
+  const { call, callback } = setup(
+    async (url, opts) => {
+      if (url.endsWith('/oauth.v2.access'))
+        return Response.json({
+          scope,
+          access_token: 'bot-token',
+          team: { name: 'Test' },
+          bot_user_id: 'UOWN',
+          incoming_webhook: { channel: '#study', channel_id: 'CSTUDY' },
+        })
+      assert.equal(opts.headers.Authorization, 'Bearer bot-token')
+      if (url.includes('conversations.history')) {
+        const query = new URL(url).searchParams
+        assert.equal(query.get('channel'), 'CSTUDY')
+        if (query.has('latest')) {
+          assert.equal(query.get('latest'), ts)
+          assert.equal(query.get('inclusive'), 'true')
+        }
+        return Response.json({
+          ok: true,
+          messages: [
+            msg,
+            { type: 'message', user: 'UPERSON', ts: '1800000000.000013', text: 'Hello' },
+            { type: 'message', ts: '1800000000.000014', text: 'my password is test' },
+          ],
+        })
+      }
+      const body = JSON.parse(opts.body)
+      writes.push({ url, body })
+      return Response.json({ ok: true, ts, channel: 'CSTUDY' })
+    },
+    { ...env, SLACK_TWO_WAY: '1' },
+  )
+  const start = await call({ app: 'slack', op: 'start', twoWay: true, challenge })
+  assert.deepEqual(
+    new Set(new URL(start.url).searchParams.get('scope').split(',')),
+    new Set(scope.split(',')),
+  )
+  const receipt = new URL(callback(start.state, 'slack').location).searchParams.get('receipt')
+  const account = await call({ op: 'claim', app: 'slack', state: start.state, receipt, verifier })
+  assert.equal(account.twoWay, true)
+  assert.doesNotMatch(JSON.stringify(account), /bot-token/)
+  const read = { app: 'slack', op: 'history', label: account.label, handle: account.handle }
+  assert.equal((await call({ ...read, label: 'other' })).status, 502)
+  assert.equal((await call({ ...read, channel: 'COTHER' })).status, 'rejected')
+  const history = await call(read)
+  assert.equal(history.items.length, 2)
+  assert.deepEqual(
+    history.items.map((m) => m.editable),
+    [true, false],
+  )
+  const edit = { ...read, op: 'update', text: 'Lab at four', ts, version: history.items[0].version }
+  assert.equal((await call({ ...edit, text: '@everyone' })).status, 'rejected')
+  assert.equal((await call({ ...edit, version: 'stale' })).status, 'stale')
+  msg.user = 'UPERSON'
+  assert.equal((await call(edit)).status, 'stale')
+  msg.user = 'UOWN'
+  msg.edited = { ts: '1800000009.000012' }
+  assert.equal((await call(edit)).status, 'stale')
+  delete msg.edited
+  assert.equal(writes.length, 0)
+  assert.equal((await call(edit)).status, 'saved')
+  assert.equal(writes[0].url, 'https://slack.com/api/chat.update')
+  assert.equal(writes[0].body.ts, ts)
+  assert.equal(writes[0].body.channel, 'CSTUDY')
+  assert.equal(writes[0].body.blocks[0].text.text, 'Lab at four')
+  assert.equal((await call({ ...read, op: 'post', text: 'Hello' })).status, 'saved')
+  assert.equal(writes[1].url, 'https://slack.com/api/chat.postMessage')
+  assert.equal(writes[1].body.ts, undefined)
+})
+test('Slack rejects grants without bot scopes and direct message destinations', () => {
+  const { grant, scopes } = require('../slack.cjs')
+  const auth = {
+    bot_user_id: 'UBOT',
+    scope: scopes,
+    access_token: 'example',
+    incoming_webhook: { channel_id: 'D123', channel: '@person' },
+  }
+  assert.throws(() => grant(auth))
+  assert.throws(() =>
+    grant({ ...auth, scope: 'incoming-webhook', incoming_webhook: { channel_id: 'C123', channel: '#team' } }),
+  )
+})

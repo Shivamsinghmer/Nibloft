@@ -12,6 +12,7 @@ import { agentReply } from '../services/api'
 import { activityNames, localTime, parseAction } from '../services/actions'
 import { VoiceMeter } from './VoiceMeter'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { apps } from '../services/connected'
 import { Alert, AppState, ImageBackground, Keyboard, View } from 'react-native'
 import { intentOf, conversationMotion, responseFor } from '../model'
 import { useSession } from '../hooks/useSession'
@@ -236,9 +237,11 @@ export function CallRoom() {
     last?.type === 'plan'
       ? (session.tasks.find((item) => item.run === last.id)?.name ?? last.steps[0].title)
       : last?.type === 'tool'
-        ? last.key === 'routine' || last.key === 'disableRoutine'
-          ? session.briefing.labels[0]
-          : t(tools[last.key][0])
+        ? last.external
+          ? apps[last.external.app]
+          : last.key === 'routine' || last.key === 'disableRoutine'
+            ? session.briefing.labels[0]
+            : t(tools[last.key][0])
         : last
           ? t(activityNames[last.type])
           : ''
@@ -463,7 +466,13 @@ export function CallRoom() {
           disabled={!again || preparing}
           onPress={() => (saved ? open('day') : review(last))}
         >
-          <Icon n={status === 'dismissed' ? 'close' : status ? 'check' : 'spark'} size={19} color={purple} />
+          <Icon
+            n={
+              status === 'unknown' ? 'refresh' : status === 'dismissed' ? 'close' : status ? 'check' : 'spark'
+            }
+            size={19}
+            color={purple}
+          />
           <Txt
             style={{ flexShrink: 1, marginHorizontal: 10 }}
             size={14}
@@ -471,7 +480,15 @@ export function CallRoom() {
             font="Bold"
             color={purple}
           >
-            {(status ? t(status === 'saved' ? 'Done' : 'Cancel') + ' · ' : '') + lastTitle}
+            {(status
+              ? t(
+                  status === 'unknown'
+                    ? 'Check the app before retrying'
+                    : status === 'saved'
+                      ? 'Done'
+                      : 'Cancel',
+                ) + ' · '
+              : '') + lastTitle}
           </Txt>
           {again && <Icon n="next" size={17} color={purple} />}
         </Tap>

@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
-import { accountFor, connect, forgetAccount, sendApproved } from '../services/accounts'
+import { ConnectedResults, details } from './ConnectedResults'
+import { chooseEntry, eventWindow, validDay, type Entry } from '../services/lookups'
+import { accountFor, connect, forgetAccount, executeApproved } from '../services/accounts'
 import { apps, blank, matches, payload, type Account, type AppKey, type Draft } from '../services/connected'
 import { localTime } from '../services/actions'
 import type { Tool } from '../services/chatTools'
@@ -11,29 +13,36 @@ const keys = Object.keys(apps) as AppKey[]
 const icons = { calendar: 'plan', tasks: 'list', slack: 'chat' }
 const tones = { calendar: 2, tasks: 1, slack: 0 }
 function describe(d: Draft, t: (key: string) => string) {
+  if (d.item) return t('Save changes')
+  if (d.lookup) return t('Read')
   return d.app === 'slack' ? t('Send') : d.app === 'tasks' ? t('Add a task') : t('Add event')
 }
-function display(d: Draft) {
-  const body = payload(d, Date.now())
-  if (!body || !('start' in body) || !body.start) return d.day
-  return (
-    d.day +
-    ' · ' +
-    d.clock +
-    ' → ' +
-    localTime(new Date(body.end.dateTime))
-      .replace(d.day + 'T', '')
-      .replace('T', ' ') +
-    ' · ' +
-    Intl.DateTimeFormat().resolvedOptions().timeZone
-  )
+function display(d: Draft, t: (s: string) => string) {
+  if (d.app === 'tasks')
+    return [d.day || '—', d.item ? t(d.completed ? 'Done' : 'Open task') : ''].filter(Boolean).join(' · ')
+  if (d.app !== 'calendar') return ''
+  const start = new Date(d.day + 'T' + d.clock)
+  const end = localTime(new Date(+start + d.minutes * 60000))
+    .replace(d.day + 'T', '')
+    .replace('T', ' ')
+  return d.day + ' · ' + d.clock + ' → ' + end + ' · ' + Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+function scope(d: Draft, t: (s: string) => string) {
+  if (d.app === 'calendar') {
+    if (d.lookup?.day) return t('Date') + ' · ' + d.lookup.day + ' · ≤15'
+    const [start, end] = eventWindow('', d.lookup?.anchor ?? Date.now())
+    return [localTime(start).replace('T', ' '), localTime(end).replace('T', ' ')].join(' → ') + ' · ≤15'
+  }
+  return d.app === 'tasks' ? t('My tasks') + ' · ≤50' : t('Message') + ' · ≤15'
 }
 
 export function ConnectedApps({ tool }: { tool?: Tool }) {
-  const { t, open, resolveTool, live, inCall } = useSession()
+  const { t, open, resolveTool, live, inCall, stop } = useSession()
   const [draft, set] = useState<Draft | undefined>(tool?.external)
   const [accounts, list] = useState<Partial<Record<AppKey, Account | null>>>({})
   const [busy, wait] = useState(true)
+  const [items, show] = useState<Entry[]>()
+  const [origin, remember] = useState<Draft>()
   const [issue, report] = useState('')
   const job = useRef(false)
   const life = useRef(new AbortController())
@@ -48,8 +57,25 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       })
       .catch(() => report(t('Couldn’t connect. Try again.')))
       .finally(() => wait(false))
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      stop()
+    }
   }, [])
+  useEffect(() => {
+    if (!draft?.item) return
+    const expires = setTimeout(
+      () => {
+        if (!job.current) {
+          set(origin)
+          show(undefined)
+          report(t('Read again'))
+        }
+      },
+      Math.max(0, draft.item.expires - Date.now()),
+    )
+    return () => clearTimeout(expires)
+  }, [draft?.item, origin])
   function finish(status: 'dismissed' | 'saved' | 'unknown') {
     if (tool?.external) resolveTool(tool, status)
     if (!life.current.signal.aborted) open('')
@@ -64,9 +90,11 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     } catch (error) {
       report(
         t(
-          error instanceof Error && error.message === 'unconfigured'
-            ? 'Setup pending'
-            : 'Couldn’t connect. Try again.',
+          error instanceof Error && error.message === 'membership'
+            ? 'Invite Nibloft to this channel'
+            : error instanceof Error && error.message === 'unconfigured'
+              ? 'Setup pending'
+              : 'Couldn’t connect. Try again.',
         ),
       )
     } finally {
@@ -74,8 +102,9 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       wait(false)
     }
   }
-  function manage(key: AppKey) {
-    if (accounts[key]) {
+  function manage(key: AppKey, upgrade = false) {
+    stop()
+    if (accounts[key] && !upgrade) {
       Alert.alert(apps[key], accounts[key]!.label, [
         { text: t('Cancel'), style: 'cancel' },
         {
@@ -84,6 +113,9 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           onPress: () =>
             void run(async () => {
               await forgetAccount(key)
+              show(undefined)
+              remember(undefined)
+              set(blank(key))
               list((old) => ({ ...old, [key]: null }))
             }),
         },
@@ -93,13 +125,47 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     if (!live) return open('live')
     void run(async () => {
       const next = await connect(key, life.current.signal)
-      if (next) list((old) => ({ ...old, [key]: next }))
+      if (next) {
+        show(undefined)
+        list((old) => ({ ...old, [key]: next }))
+        if (upgrade && !next.twoWay) report(t('Setup pending'))
+      }
     })
   }
+  function approveRead(d: Draft, a: Account) {
+    if (job.current || !d.lookup || !matches(d, a) || (d.lookup.day && !validDay(d.lookup.day))) return
+    stop()
+    const expires = Date.now() + 120000
+    const confirmed = { ...d, lookup: { ...d.lookup, anchor: Date.now() } }
+    Alert.alert(t('Read') + ' · ' + apps[d.app], [a.label, scope(confirmed, t)].join('\n\n'), [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Read'),
+        onPress: () =>
+          void run(async () => {
+            if (Date.now() > expires) throw Error()
+            const result = await executeApproved(confirmed, a.id, life.current.signal)
+            if (!Array.isArray(result)) throw Error()
+            if (!life.current.signal.aborted) {
+              remember(d)
+              show(result)
+            }
+          }),
+      },
+    ])
+  }
   function approve(d: Draft, a: Account) {
+    stop()
     if (job.current || !matches(d, a) || !payload(d, Date.now())) return
     const snapshot = { ...d, text: d.text.trim() }
-    const summary = [a.label, display(snapshot), snapshot.text].filter(Boolean).join('\n\n')
+    const summary = [
+      a.label,
+      snapshot.item ? [details(snapshot.item, t), snapshot.item.text, '↓'].join('\n') : '',
+      display(snapshot, t),
+      snapshot.text,
+    ]
+      .filter(Boolean)
+      .join('\n\n')
     const confirmed = JSON.stringify(payload(snapshot, Date.now()))
     const expires = Date.now() + 120000
     Alert.alert(describe(snapshot, t) + ' · ' + apps[d.app], summary, [
@@ -110,7 +176,18 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           void run(async () => {
             if (Date.now() > expires || confirmed !== JSON.stringify(payload(snapshot, Date.now())))
               throw Error()
-            const result = await sendApproved(snapshot, a.id, life.current.signal)
+            const result = await executeApproved(snapshot, a.id, life.current.signal)
+            if (Array.isArray(result)) throw Error()
+            if (result === 'stale') {
+              report(t('Read again'))
+              set(origin || { ...blank(d.app), lookup: {} })
+              show(undefined)
+              return
+            }
+            if (result === 'membership') {
+              report(t('Invite Nibloft to this channel'))
+              return
+            }
             if (result === 'rejected') {
               report(t('Could not save changes.'))
               return
@@ -148,6 +225,18 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       </>
     )
   const valid = !!payload(draft, Date.now())
+  const browsing = !!draft.lookup
+  const upgrade = app === 'slack' && account && !account.twoWay
+  const select = (item: Entry) => {
+    if (!account || job.current) return
+    try {
+      set(chooseEntry(draft, item, account.id, Date.now()))
+      report('')
+    } catch {
+      show(undefined)
+      report(t('Read again'))
+    }
+  }
   const target = !!account && matches(draft, account)
   const field = (key: 'text' | 'day' | 'clock' | 'minutes', label: string, hint: string, max: number) => (
     <View style={{ flexGrow: 1, flexShrink: 1, gap: 5 }}>
@@ -196,59 +285,179 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           </Txt>
         </View>
       </View>
-      {field(
-        'text',
-        app === 'slack' ? t('Your message') : t('Title'),
-        describe(draft, t),
-        app === 'slack' ? 700 : 200,
+      {!draft.item && (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[true, false].map((read) => (
+            <Tap
+              key={String(read)}
+              selected={read === browsing}
+              disabled={busy}
+              onPress={() => {
+                if (read === browsing) return
+                stop()
+                report('')
+                show(undefined)
+                remember(undefined)
+                const fresh = { ...blank(app), channel: draft.channel }
+                set(read ? { ...fresh, lookup: {} } : fresh)
+              }}
+              style={{
+                flex: 1,
+                borderRadius: 15,
+                backgroundColor: read === browsing ? purple : '#EFE9FC',
+                padding: 12,
+              }}
+            >
+              <Txt font="Bold" color={read === browsing ? 'white' : purple}>
+                {read ? t('Read') : describe(blank(app), t)}
+              </Txt>
+            </Tap>
+          ))}
+        </View>
       )}
-      {app !== 'slack' && (
+      {browsing ? (
         <>
-          {field('day', t('Date') + (app === 'tasks' ? ' · ' + t('Optional') : ''), 'YYYY-MM-DD', 10)}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {[0, 1, 2].map((n) => {
-              const date = new Date()
-              date.setDate(date.getDate() + n)
-              const day = localTime(date).slice(0, 10)
-              return (
+          {app === 'calendar' && !items && (
+            <View style={{ gap: 6 }}>
+              <Txt font="Bold" size={14}>
+                {t('Date')} · {t('Optional')}
+              </Txt>
+              <TextInput
+                accessibilityLabel={t('Date')}
+                value={draft.lookup?.day || ''}
+                editable={!busy}
+                maxLength={10}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={sub}
+                style={[s.input, { flex: 0, borderRadius: 14, backgroundColor: 'white' }]}
+                onChangeText={(day) => set({ ...draft, lookup: { ...draft.lookup, day } })}
+              />
+            </View>
+          )}
+          <Txt color={sub} size={14}>
+            {scope(draft, t)}
+          </Txt>
+          {account && !upgrade && (
+            <Action
+              id="read-connected"
+              disabled={!live || !target || busy || (!!draft.lookup?.day && !validDay(draft.lookup.day))}
+              soft={!!items}
+              text={items ? t('Read again') : t('Read') + ' · ' + apps[app]}
+              icon={items ? 'refresh' : 'list'}
+              onPress={() => approveRead(draft, account)}
+            />
+          )}
+          {upgrade &&
+            (inCall ? (
+              <Txt>{t('Connect after the call')}</Txt>
+            ) : (
+              <Action
+                disabled={busy}
+                text={t('Connect') + ' · Slack'}
+                icon="refresh"
+                onPress={() => manage('slack', true)}
+              />
+            ))}
+          {items && <ConnectedResults items={items} busy={busy} choose={select} />}
+        </>
+      ) : (
+        <>
+          {draft.item && (
+            <>
+              <Action
+                disabled={busy}
+                text={t('Back')}
+                icon="back"
+                soft
+                onPress={() => {
+                  report('')
+                  set(origin)
+                }}
+              />
+              <Txt color={sub} font="Bold" size={14}>
+                {details(draft.item, t)}
+              </Txt>
+              <Txt>{draft.item.text}</Txt>
+              {app === 'tasks' && (
                 <Tap
-                  key={day}
+                  checked={!!draft.completed}
                   disabled={busy}
-                  onPress={() => set({ ...draft, day })}
-                  style={{
-                    flex: 1,
-                    borderRadius: 14,
-                    paddingVertical: 10,
-                    backgroundColor: day === draft.day ? purple : '#EDE8FA',
-                  }}
+                  style={[s.card, { padding: 14 }]}
+                  onPress={() => set({ ...draft, completed: !draft.completed })}
                 >
-                  <Txt center font="Bold" size={14} color={day === draft.day ? 'white' : purple}>
-                    {n === 0 ? t('Today') : day.slice(5)}
+                  <Icon n={draft.completed ? 'check' : 'clock'} color={purple} />
+                  <Txt font="Bold" style={{ marginStart: 8 }}>
+                    {t(draft.completed ? 'Done' : 'Open task')}
                   </Txt>
                 </Tap>
-              )
-            })}
-          </View>
-        </>
-      )}
-      {app === 'calendar' && (
-        <>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {field('clock', t('Choose a time'), 'HH:MM', 5)}
-            {field('minutes', t('Minutes'), '30', 3)}
-          </View>
-          <Txt size={14} color={sub}>
-            {valid ? display(draft) : 'YYYY-MM-DD · 24h · 1–720'}
-          </Txt>
+              )}
+            </>
+          )}
+          {field(
+            'text',
+            app === 'slack' ? t('Your message') : t('Title'),
+            describe(draft, t),
+            app === 'slack' ? 700 : 200,
+          )}
+          {app !== 'slack' && (
+            <>
+              {field('day', t('Date') + (app === 'tasks' ? ' · ' + t('Optional') : ''), 'YYYY-MM-DD', 10)}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {[0, 1, 2].map((n) => {
+                  const date = new Date()
+                  date.setDate(date.getDate() + n)
+                  const day = localTime(date).slice(0, 10)
+                  return (
+                    <Tap
+                      key={day}
+                      disabled={busy}
+                      onPress={() => set({ ...draft, day })}
+                      style={{
+                        flex: 1,
+                        borderRadius: 14,
+                        paddingVertical: 10,
+                        backgroundColor: day === draft.day ? purple : '#EDE8FA',
+                      }}
+                    >
+                      <Txt center font="Bold" size={14} color={day === draft.day ? 'white' : purple}>
+                        {n === 0 ? t('Today') : day.slice(5)}
+                      </Txt>
+                    </Tap>
+                  )
+                })}
+              </View>
+            </>
+          )}
+          {app === 'calendar' && (
+            <>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {field('clock', t('Choose a time'), 'HH:MM', 5)}
+                {field('minutes', t('Minutes'), '30', 3)}
+              </View>
+              <Txt size={14} color={sub}>
+                {valid ? display(draft, t) : 'YYYY-MM-DD · 24h · 1–720'}
+              </Txt>
+            </>
+          )}
         </>
       )}
       {notice}
+      {draft.item && draft.item.expires <= Date.now() && (
+        <Action
+          text={t('Read again')}
+          icon="refresh"
+          onPress={() => {
+            show(undefined)
+            set(origin)
+          }}
+        />
+      )}
       {draft.channel && !target && (
         <Txt color="#9F3155" font="Bold">
           Slack · {draft.channel} ≠ {account?.channel || '—'}
         </Txt>
       )}
-      {account && (
+      {account && !browsing && (
         <Action
           disabled={busy || !valid || !target || !live}
           id="review-connected"

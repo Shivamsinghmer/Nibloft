@@ -1,0 +1,117 @@
+import React, { useState } from 'react'
+import { TextInput, View } from 'react-native'
+import { Icon, Round, Tap, Txt, purple, sub, styles as s } from '../ui'
+import { useSession } from '../hooks/useSession'
+import type { Entry } from '../services/lookups'
+
+export function details(row: Entry, t: (key: string) => string) {
+  const status = row.app === 'tasks' ? (row.completed ? t('Done') : t('Open task')) : ''
+  return [status, row.day, row.clock, row.minutes ? row.minutes + ' ' + t('Minutes') : '']
+    .filter(Boolean)
+    .join(' · ')
+}
+
+export function ConnectedResults({
+  items,
+  busy,
+  choose,
+}: {
+  items: Entry[]
+  busy: boolean
+  choose: (item: Entry) => void
+}) {
+  const { t, say, stop } = useSession()
+  const [query, search] = useState('')
+  const [playing, setPlaying] = useState('')
+  const filtered = items.filter((row) => row.text.toLowerCase().includes(query.toLowerCase().trim()))
+  return (
+    <>
+      <View style={[s.card, { backgroundColor: 'white', paddingHorizontal: 14 }]}>
+        <Icon n="search" color={purple} size={18} />
+        <TextInput
+          autoCorrect={false}
+          placeholderTextColor={sub}
+          accessibilityLabel={t('Filter results')}
+          style={s.input}
+          value={query}
+          placeholder={t('Filter results')}
+          onChangeText={search}
+        />
+        <Txt color={purple} font="Bold">
+          {filtered.length} / {items.length}
+        </Txt>
+      </View>
+      {!filtered.length && (
+        <Txt center color={sub}>
+          {t('No results')}
+        </Txt>
+      )}
+      {filtered.map((row) => {
+        const subtitle = details(row, t)
+        const text = row.text || '—'
+        const active = playing === row.id
+        return (
+          <View
+            key={row.id}
+            style={{
+              gap: 7,
+              padding: 14,
+              backgroundColor: 'white',
+              borderWidth: 1,
+              borderColor: '#E3DDF1',
+              borderRadius: 18,
+            }}
+          >
+            <View style={s.between}>
+              <Txt size={13} font="Bold" color={purple} style={{ flex: 1 }}>
+                {subtitle}
+              </Txt>
+              <Round
+                label={t(active ? 'Stop' : 'Read aloud')}
+                size={36}
+                icon={active ? 'stop' : 'hear'}
+                disabled={busy}
+                onPress={() => {
+                  if (active) {
+                    stop()
+                    setPlaying('')
+                    return
+                  }
+                  setPlaying(row.id)
+                  say([subtitle, text].join('. '), 5, () => setPlaying(''))
+                }}
+              />
+            </View>
+            <Txt size={16}>{text}</Txt>
+            {row.editable ? (
+              <Tap
+                disabled={busy}
+                onPress={() => {
+                  stop()
+                  setPlaying('')
+                  choose(row)
+                }}
+                style={{
+                  alignSelf: 'flex-start',
+                  backgroundColor: '#F2EDFF',
+                  borderRadius: 14,
+                  paddingHorizontal: 13,
+                  paddingVertical: 9,
+                }}
+              >
+                <Txt color={purple} font="Bold" size={14}>
+                  {t('Edit')}
+                </Txt>
+                <Icon n="next" color={purple} size={16} />
+              </Tap>
+            ) : (
+              <Txt size={13} color={sub}>
+                {t('Read only')}
+              </Txt>
+            )}
+          </View>
+        )
+      })}
+    </>
+  )
+}

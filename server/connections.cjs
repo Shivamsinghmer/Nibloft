@@ -1,4 +1,4 @@
-// The broker can authorize a phone, but has no endpoint to execute an action.
+const slackApi = require('./slack.cjs')
 // Neither provider tokens nor pending authorizations are indexed by the shared preview code.
 const { randomBytes, createHash, createCipheriv, createDecipheriv, hkdfSync } = require('node:crypto')
 const nonce = () => randomBytes(32).toString('hex')
@@ -20,7 +20,7 @@ function configuration(env, app) {
   const path = '/connect/callback/' + (slack ? 'slack' : 'google')
   return { id, secret, slack, path, redirect: origin + path }
 }
-// Seal Google refresh tokens to their scope + displayed account. Even a phone
+// Seal Google refresh tokens and Slack bot grants to their scope + displayed account. Even a phone
 // with the preview code cannot query another phone's account or change its label.
 function seal(config, app, label, token, opening = false) {
   const key = hkdfSync('sha256', config.secret, config.id, 'nibloft.connected.v1', 32)
@@ -74,11 +74,12 @@ function connections(request, env = process.env, clock = Date.now) {
     if (op === 'start' && valid(challenge)) {
       if (pending.size >= 128) return end(429, {})
       const state = nonce()
+      const twoWay = slack && input.twoWay === true && env.SLACK_TWO_WAY === '1'
       const params = new URLSearchParams({
         client_id: id,
         redirect_uri: redirect,
         state,
-        scope: slack ? scopes.slack : scopes[app] + ' email',
+        scope: twoWay ? slackApi.scopes : slack ? scopes.slack : scopes[app] + ' email',
       })
       if (!slack) {
         params.set('response_type', 'code')
@@ -87,7 +88,7 @@ function connections(request, env = process.env, clock = Date.now) {
         params.set('code_challenge_method', 'S256')
         params.set('code_challenge', Buffer.from(challenge, 'hex').toString('base64url'))
       }
-      pending.set(state, { challenge, app, path, expires: clock() + 300000 })
+      pending.set(state, { challenge, app, twoWay, path, expires: clock() + 300000 })
       return end(200, {
         state,
         url:
@@ -108,6 +109,17 @@ function connections(request, env = process.env, clock = Date.now) {
       return body
     }
     try {
+      if (
+        slack &&
+        env.SLACK_TWO_WAY === '1' &&
+        ['history', 'post', 'update'].includes(op) &&
+        typeof handle === 'string' &&
+        handle.length < 3000 &&
+        typeof label === 'string'
+      ) {
+        const grant = JSON.parse(seal(cfg, 'slack', label, handle, true))
+        return end(200, await slackApi.slackAction(input, grant, request, signal))
+      }
       if (
         op === 'refresh' &&
         !slack &&
@@ -142,11 +154,19 @@ function connections(request, env = process.env, clock = Date.now) {
           !hook?.channel ||
           !hook.channel_id ||
           !data.team?.name ||
-          !/^https:\/\/hooks\.slack\.com\/services\/[\w-]+\/[\w-]+\/[\w-]+$/.test(hook.url)
+          (!item.twoWay && !/^https:\/\/hooks\.slack\.com\/services\/[\w-]+\/[\w-]+\/[\w-]+$/.test(hook.url))
         )
           throw Error()
+        const label = data.team.name + ' · ' + hook.channel + ' (' + hook.channel_id + ')'
+        if (item.twoWay)
+          return end(200, {
+            label,
+            channel: hook.channel,
+            twoWay: true,
+            handle: seal(cfg, 'slack', label, slackApi.grant(data)),
+          })
         return end(200, {
-          label: data.team.name + ' · ' + hook.channel + ' (' + hook.channel_id + ')',
+          label,
           channel: hook.channel,
           handle: hook.url,
         })

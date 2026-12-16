@@ -4,6 +4,18 @@ import {
   underageDisclosure,
   urgent,
 } from '../../supabase/functions/_shared/guardrails.ts'
+import {
+  dayFor,
+  parseClock,
+  validDay,
+  lookupFor,
+  entries,
+  googleBase,
+  validId,
+  listURL,
+  type Lookup,
+  type Entry,
+} from './lookups.ts'
 import type { Tool } from './chatTools'
 import { localTime } from './actions.ts'
 
@@ -15,23 +27,14 @@ export type Draft = {
   day: string
   clock: string
   minutes: number
+  lookup?: Lookup
+  item?: Entry
+  completed?: boolean
   channel?: string
 }
-export type Account = { label: string; handle: string; id: string; channel?: string }
+export type Account = { label: string; handle: string; id: string; channel?: string; twoWay?: boolean }
 export const blank = (app: AppKey): Draft => ({ app, text: '', day: '', clock: '', minutes: 30 })
 
-function dayFor(now: number, day: string) {
-  if (!day) return ''
-  if (day.includes('-')) return day
-  const d = new Date(now)
-  const weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(
-    day.toLowerCase(),
-  )
-  d.setDate(
-    d.getDate() + (weekday >= 0 ? (weekday - d.getDay() + 7) % 7 || 7 : /^tomorrow$/i.test(day) ? 1 : 0),
-  )
-  return localTime(d).slice(0, 10)
-}
 function safe(text: string) {
   return (
     !containsSecret(text) &&
@@ -47,6 +50,13 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
   const q = raw.trim().replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
   const result: Tool = { type: 'tool', key: 'connected' }
   if (/^(?:show|open|manage|connect) (?:my )?(?:connected )?apps[.!?]?$/i.test(q)) return result
+  const lookup = lookupFor(
+    q
+      .replace(/^what’s /i, "what's ")
+      .replace(/^(?=(?:slack messages|google calendar events|google tasks list)\b)/i, 'show '),
+    now,
+  )
+  if (lookup) return { ...result, external: lookup }
   const setup = /^(?:connect|open|link) (?:my )?(google calendar|google tasks?|slack)[.!?]?$/i.exec(q)
   const start =
     /^(?:(?:create|schedule|add|make|send|post|write|share|draft|put)(?: (?:a|an|the|my))?(?: (?:message|event|task))?(?: (?:on|in|to|for)(?: my)?)?\s+)?(google calendar|google tasks?|slack)\b(.*)$/is.exec(
@@ -98,10 +108,9 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
     body = body.replace(
       /\b(?:at )?(\d{1,2})(?::(\d\d)\s*(am|pm)?|\s*(am|pm))\b/i,
       (full, h: string, m: string, period: string, suffix: string) => {
-        const p = period || suffix
-        if ((p && (+h < 1 || +h > 12)) || +h > 23 || +m > 59) return full
-        const hour = p ? (+h % 12) + (/^pm$/i.test(p) ? 12 : 0) : +h
-        draft.clock = String(hour).padStart(2, '0') + ':' + (m || '00')
+        const clock = parseClock(h, m, period || suffix)
+        if (!clock) return full
+        draft.clock = clock
         return ' '
       },
     )
@@ -111,9 +120,22 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
 }
 
 export function payload(d: Draft, now: number) {
+  const item = d.item
+  if (
+    d.lookup ||
+    (item &&
+      (!item.editable ||
+        item.app !== d.app ||
+        item.expires <= now ||
+        !item.version ||
+        !item.accountId ||
+        (d.app !== 'slack' && !validId(item.id))))
+  )
+    return
   const text = d.text.trim()
   if (!text || !safe(text) || text.length > (d.app === 'slack' ? 700 : 200)) return
   if (d.app === 'slack') {
+    if (item && text === item.text) return
     if (/(?:@(?:channel|here|everyone)\b|<[@!#])/i.test(text)) return
     return {
       blocks: [{ type: 'section', text: { type: 'plain_text', text, emoji: false } }],
@@ -121,12 +143,20 @@ export function payload(d: Draft, now: number) {
       unfurl_media: false,
     }
   }
-  if (
-    d.day &&
-    (!/^\d{4}-\d\d-\d\d$/.test(d.day) || localTime(new Date(d.day + 'T12:00')).slice(0, 10) !== d.day)
-  )
-    return
-  if (d.app === 'tasks') return { title: text, ...(d.day ? { due: d.day + 'T00:00:00.000Z' } : {}) }
+  if (d.day && !validDay(d.day)) return
+  if (d.app === 'tasks') {
+    if (!item) return { title: text, ...(d.day ? { due: d.day + 'T00:00:00.000Z' } : {}) }
+    const patch = {
+      ...(text !== item.text ? { title: text } : {}),
+      ...(d.day !== item.day ? { due: d.day ? d.day + 'T00:00:00.000Z' : null } : {}),
+      ...(d.completed !== item.completed && typeof d.completed === 'boolean'
+        ? d.completed
+          ? { status: 'completed' }
+          : { status: 'needsAction', completed: null }
+        : {}),
+    }
+    return Object.keys(patch).length ? patch : undefined
+  }
   if (
     d.app !== 'calendar' ||
     !d.day ||
@@ -139,6 +169,19 @@ export function payload(d: Draft, now: number) {
   const local = d.day + 'T' + d.clock
   const start = new Date(local)
   if (!Number.isFinite(+start) || +start <= now || localTime(start) !== local) return
+  if (item) {
+    const changedTime = d.day !== item.day || d.clock !== item.clock || d.minutes !== item.minutes
+    if (!changedTime && text === item.text) return
+    return {
+      ...(text !== item.text ? { summary: text } : {}),
+      ...(changedTime
+        ? {
+            start: { dateTime: start.toISOString() },
+            end: { dateTime: new Date(+start + d.minutes * 60000).toISOString() },
+          }
+        : {}),
+    }
+  }
   return {
     summary: text,
     visibility: 'private',
@@ -149,44 +192,120 @@ export function payload(d: Draft, now: number) {
 export function matches(d: Draft, account: Account) {
   return !d.channel || d.channel.toLowerCase() === account.channel?.toLowerCase()
 }
+type Bridge = (input: object, signal: AbortSignal) => Promise<{ items?: unknown; status?: string }>
+type AccountReader = () => Promise<Account | null>
+type Refresh = (account: Account) => Promise<string>
+async function current(d: Draft, id: string, read: AccountReader, signal: AbortSignal) {
+  const account = await read()
+  if (!account || account.id !== id || !matches(d, account) || signal.aborted) throw Error('review')
+  return account
+}
+function slackInput(account: Account) {
+  if (!account.twoWay) throw Error('reconnect')
+  return { app: 'slack', label: account.label, handle: account.handle }
+}
+export async function readApproved(
+  d: Draft,
+  id: string,
+  read: AccountReader,
+  refresh: Refresh,
+  signal: AbortSignal,
+  bridge: Bridge,
+  request = fetch,
+) {
+  if (!d.lookup || d.item) throw Error('review')
+  const account = await current(d, id, read, signal)
+  let items: unknown
+  if (d.app === 'slack') {
+    const result = await bridge({ ...slackInput(account), op: 'history' }, signal)
+    if (result.status === 'membership') throw Error('membership')
+    items = result.items
+  } else {
+    const url = listURL(d.app, d.lookup, Date.now())
+    const access = await refresh(account)
+    if (signal.aborted) throw Error('cancelled')
+    const response = await request(url, {
+      signal,
+      redirect: 'error',
+      headers: { Authorization: 'Bearer ' + access },
+    })
+    if (!response.ok) throw Error('connection')
+    const data = await response.json()
+    items = data.items ?? []
+  }
+  await current(d, id, read, signal)
+  return entries(d.app, items, id, Date.now())
+}
+
 // A lost response may mean a successful write. Never automatically retry.
 export async function submit(
   d: Draft,
   expectedId: string,
-  read: () => Promise<Account | null>,
-  refresh: (a: Account) => Promise<string>,
+  read: AccountReader,
+  refresh: Refresh,
   signal: AbortSignal,
   request = fetch,
+  bridge?: Bridge,
 ) {
-  const account = await read()
+  const account = await current(d, expectedId, read, signal)
   const body = payload(d, Date.now())
-  if (!body || !account || account.id !== expectedId || !matches(d, account) || signal.aborted)
-    throw Error('review')
+  if (!body || (d.item && d.item.accountId !== expectedId)) throw Error('review')
+  const item = d.item
   let url: string
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (d.app === 'slack') {
-    if (!/^https:\/\/hooks\.slack\.com\/services\/[\w-]+\/[\w-]+\/[\w-]+$/.test(account.handle))
+    if (account.twoWay) {
+      if (!bridge) throw Error('connection')
+      const command = {
+        ...slackInput(account),
+        op: item ? 'update' : 'post',
+        text: d.text.trim(),
+        ...(item ? { ts: item.id, version: item.version } : {}),
+      }
+      try {
+        const { status } = await bridge(command, signal)
+        if (status === 'stale' || status === 'membership' || status === 'rejected' || status === 'saved')
+          return status
+        return 'unknown'
+      } catch {
+        return 'unknown'
+      }
+    }
+    if (item || !/^https:\/\/hooks\.slack\.com\/services\/[\w-]+\/[\w-]+\/[\w-]+$/.test(account.handle))
       throw Error('destination')
     url = account.handle
   } else {
-    url =
-      d.app === 'tasks'
-        ? 'https://tasks.googleapis.com/tasks/v1/lists/@default/tasks'
-        : 'https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=none'
+    url = googleBase[d.app] + (item ? '/' + encodeURIComponent(item.id) : '')
     headers.Authorization = 'Bearer ' + (await refresh(account))
+    if (item) {
+      if (d.app === 'tasks') {
+        const check = await request(url + '?fields=etag', {
+          signal,
+          redirect: 'error',
+          headers: { Authorization: headers.Authorization },
+        })
+        if (!check.ok || (await check.json()).etag !== item.version) return 'stale'
+      }
+      headers['If-Match'] = item.version.startsWith('"') ? item.version : JSON.stringify(item.version)
+    }
+    if (d.app === 'calendar') url += '?sendUpdates=none'
   }
-  if (signal.aborted || !payload(d, Date.now())) throw Error('expired')
+  await current(d, expectedId, read, signal)
+  if (signal.aborted || JSON.stringify(body) !== JSON.stringify(payload(d, Date.now())))
+    throw Error('expired')
   try {
     const response = await request(url, {
-      method: 'POST',
+      method: item ? 'PATCH' : 'POST',
       headers,
       signal,
       redirect: 'error',
       body: JSON.stringify(body),
     })
+    if (item && [404, 409, 410, 412].includes(response.status)) return 'stale'
     if (!response.ok) return response.status >= 500 ? 'unknown' : 'rejected'
     if (d.app === 'slack') return (await response.text()).trim() === 'ok' ? 'saved' : 'unknown'
-    return (await response.json()).id ? 'saved' : 'unknown'
+    const result = await response.json()
+    return result.id && (!item || item.id === result.id) ? 'saved' : 'unknown'
   } catch {
     return 'unknown'
   }
