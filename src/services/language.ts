@@ -1,6 +1,7 @@
 import { languages } from '../data/catalog'
 import connected from '../data/connected-copy.json'
 import googleCopy from '../data/google-copy.json'
+import alertCopy from '../data/alert-copy.json'
 import flowCopy from '../data/workflow-copy.json'
 import writes from '../data/write-copy.json'
 import labels from '../data/labels.json'
@@ -27,6 +28,7 @@ export function getLanguage(lang: number, who: number) {
     appLabels?.[connected.en.indexOf(key)] ||
     googleCopy[lang - 1]?.[googleCopy[0].indexOf(key)] ||
     writes[lang - 1]?.[writes[0].indexOf(key)] ||
+    alertCopy[lang - 1]?.[alertCopy[0].indexOf(key)] ||
     (key === flowCopy[0] && flowCopy[lang - 1]) ||
     key
   const match = (phrases as Record<string, Record<string, string[]>>)[languageKey]

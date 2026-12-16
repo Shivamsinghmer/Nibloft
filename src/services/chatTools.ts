@@ -5,6 +5,7 @@ import type { Task } from '../model'
 export const tools = {
   tools: ['Explore', 'plus'],
   connected: ['Connected apps', 'cloud'],
+  alerts: ['Important messages', 'bell'],
   brief: ['Plan my day', 'sunrise'],
   day: ['My tasks', 'list'],
   compose: ['Set a reminder', 'bell'],
@@ -33,6 +34,7 @@ export type Tool = {
   type: 'tool'
   key: ToolKey
   schedule?: import('./routineSpec').ScheduleRequest
+  alertRequest?: import('./importantMessages').AlertRequest
   minute?: number
   afternoon?: boolean
   enabled?: boolean
@@ -47,7 +49,7 @@ export const groups: ToolKey[][] = [
   ['connected', 'buddy', 'language', 'stage', 'live', 'settings', 'clear'],
 ]
 export function permitted(key: ToolKey, level: number) {
-  if (key === 'connected') return [5, 6, 7].includes(level)
+  if (key === 'connected' || key === 'alerts') return [5, 6, 7].includes(level)
   return (
     level >= 5 || !['remember', 'auto', 'memory', 'live', 'compose', 'complete', 'reschedule'].includes(key)
   )

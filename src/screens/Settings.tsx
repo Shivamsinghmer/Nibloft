@@ -1,3 +1,4 @@
+import { MessageAlerts } from '../components/MessageAlerts'
 import { ConnectedApps } from '../components/ConnectedApps'
 import { ReviewCallNote } from '../components/CallNotes'
 import { CallSetup } from '../components/VoiceCall'
@@ -62,6 +63,10 @@ export function Settings() {
       return <ChatTools />
     case 'review':
       return level >= 5 && request?.type === 'plan' ? <Review plan={request} /> : null
+    case 'alerts':
+      return level >= 5 && !restricted ? (
+        <MessageAlerts tool={request?.type === 'tool' && request.key === 'alerts' ? request : undefined} />
+      ) : null
     case 'connected':
       return level >= 5 && !restricted ? (
         <ConnectedApps tool={request?.type === 'tool' ? request : undefined} />
@@ -165,6 +170,15 @@ export function Settings() {
         <>
           {level >= 5 && <MemoryStorage />}
           <BriefRow settings />
+          {level >= 5 && !restricted && (
+            <Row
+              title={t('Important messages')}
+              subtext="Gmail · Slack"
+              icon="bell"
+              tone={1}
+              onPress={() => open('alerts')}
+            />
+          )}
           {level >= 5 && !restricted && (
             <Row
               title={t('Connected apps')}

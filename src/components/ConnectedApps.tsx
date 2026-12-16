@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, Linking, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
+import { removeMonitor, withAlertApproval } from '../services/messageMonitor'
 import { clearDigest, markReview } from '../services/dailyChecks'
 import { formats, formatKeys } from '../services/workspace'
 import { GoogleEditor } from './GoogleEditor'
@@ -117,7 +118,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     return () => clearTimeout(timer)
   }, [items])
   useEffect(() => {
-    if (!flow?.expires) return
+    const expiresAt = flow?.expires ?? draft?.alert?.expires
+    if (!expiresAt) return
     const timeout = setTimeout(
       () => {
         stop()
@@ -126,10 +128,10 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           Alert.alert(t('Read again'))
         }
       },
-      Math.max(0, flow.expires - Date.now()),
+      Math.max(0, expiresAt - Date.now()),
     )
     return () => clearTimeout(timeout)
-  }, [flow?.expires])
+  }, [flow?.expires, draft?.alert?.expires])
   function finish(status: 'dismissed' | 'saved' | 'unknown') {
     if (life.current.signal.aborted) return
     life.current.abort()
@@ -217,6 +219,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             void run(async () => {
               await forgetAccount(key)
               await clearDigest(key)
+              if (key === 'gmail' || key === 'slack') await removeMonitor(key)
               show(undefined)
               remember(undefined)
               set(blank(key))
@@ -231,6 +234,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       const next = await connect(key, life.current.signal, upgrade)
       if (next) {
         await clearDigest(key)
+        if (key === 'gmail' || key === 'slack') await removeMonitor(key)
         show(undefined)
         list((old) => ({ ...old, [key]: next }))
         if (upgrade && !next.twoWay) report(t('Setup pending'))
@@ -279,6 +283,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       snapshot.app === 'slack' && snapshot.workflow?.link
         ? t('Sharing this link keeps existing file permissions.')
         : undefined,
+      snapshot.alert?.summary,
       snapshot.from ? apps[snapshot.from] + ' → ' + apps[snapshot.app] : '',
       snapshot.item ? [details(snapshot.item, t), snapshot.item.text, '↓'].join('\n') : '',
       display(snapshot, t),
@@ -296,7 +301,17 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           void run(async () => {
             if (Date.now() > expires || confirmed !== JSON.stringify(payload(snapshot, Date.now())))
               throw Error()
-            const result = await executeApproved(snapshot, a.id, life.current.signal)
+            const submit = async () => {
+              if (
+                life.current.signal.aborted ||
+                AppState.currentState !== 'active' ||
+                Date.now() >= expires ||
+                confirmed !== JSON.stringify(payload(snapshot, Date.now()))
+              )
+                return 'stale' as const
+              return executeApproved(snapshot, a.id, life.current.signal)
+            }
+            const result = snapshot.alert ? await withAlertApproval(snapshot, submit) : await submit()
             if (Array.isArray(result)) throw Error()
             if (result === 'stale') {
               report(t('Read again'))
@@ -353,6 +368,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             }}
           />
         ))}
+        <Row
+          title={t('Important messages')}
+          subtext="Gmail · Slack"
+          icon="bell"
+          tone={1}
+          onPress={() => open('alerts')}
+        />
         <BriefRow settings />
         {notice}
       </>
@@ -662,6 +684,14 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         <Txt color={sub} size={14}>
           {t('Only files authorized for Nibloft')}
         </Txt>
+      )}
+      {!!draft.alert && (
+        <View style={{ backgroundColor: '#F0ECFF', borderRadius: 18, padding: 14, gap: 6 }}>
+          <Txt color={purple} font="Bold">
+            {t('Important messages')}
+          </Txt>
+          <Txt>{draft.alert.summary}</Txt>
+        </View>
       )}
       {draft.from && !flow && (
         <Txt font="Bold" size={14} color={purple}>

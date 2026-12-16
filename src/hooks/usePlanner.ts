@@ -15,7 +15,7 @@ export function usePlanner(
   allowSave: RefObject<boolean>,
   { t, name }: Language,
   sheet: (panel: string) => void,
-  showPlanner: (brief: boolean) => void,
+  showPlanner: (brief: boolean, alerts?: boolean) => void,
 ) {
   const [newTask, taskText] = useState('')
   const [selected, select] = useState('')
@@ -80,8 +80,8 @@ export function usePlanner(
     if (!reminders) return
     let alive = true,
       remove: (() => void) | undefined
-    onReminder((brief) => {
-      if (alive) showPlanner(brief)
+    onReminder((brief, alerts) => {
+      if (alive) showPlanner(brief, alerts)
     })
       .then((off) => {
         if (alive) remove = off

@@ -88,6 +88,18 @@ Each shortcut supports all four operations. To draft content with a mascot, ente
 - The app rechecks file version and ownership before editing. [Docs](https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/batchUpdate) and [Slides](https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations/batchUpdate) also require the reviewed revision. A concurrent Sheets edit can still arrive between the check and the write.
 - Docs and Slides creation saves the title before filling the new file. If a network request fails, check Drive for a blank or completed file before trying again. A failed request never triggers an automatic retry.
 
+## Important message alerts
+
+Try “Whenever I receive an important email or Slack message, suggest a task or calendar event” in chat or a call. You can also open **Settings → Important messages**. Connect Gmail or a Slack public channel with read access, choose your sources and the suggestions you want, then review the accounts and save. Allow notifications when prompted. This opt-in applies to this phone and works independently of daily briefings.
+
+- **Gmail** checks up to ten matching inbox messages per check. The query looks for important or starred mail and subjects containing “urgent”, “deadline” or “action required”. It requests headers and a short preview, skipping sent mail and drafts.
+- **Slack** checks the most recent 15 messages in your connected public channel for cues such as “urgent”, “deadline” or “please confirm”. It skips the bot’s own editable messages. It has no access to private channels or direct messages through this feature.
+- **Timing** starts at opt-in. The app checks about every five minutes while active and requests a 15-minute minimum interval for [Android background work](https://docs.expo.dev/versions/v54.0.0/sdk/background-task/). Battery restrictions, force-stop, connectivity and device lock can delay checks. These are periodic reads. Important messages can be missed, especially in busy channels. Use the refresh button to check now.
+
+The phone selects up to two relevant sentences from the available text without sending them to a model. Notifications show a mascot and a count. Tap one or say “Review my important messages” to read or hear the summaries. Pick **Add a task** or **Add event**, edit the details, then approve the exact write in the popup. Clear English day and time references can prefill event details in local time. Check the date, time and duration. Nothing is created from a notification tap or background check.
+
+The review list holds up to six suggestions per source in secure device storage. Suggestions expire after 24 hours and are removed on the next check. Dismiss a suggestion to skip it. After an uncertain save, check the destination before retrying. Turn off a source and save to remove its suggestions and stop its checks. Reconnecting an account requires opting in again.
+
 ## Scheduled plans and workflows
 
 Say or type **“Every morning at 8, check my emails, Calendar and Slack and plan my day.”** This opens the existing **Morning briefing** settings. Review the time, selected accounts and **Plan my day** switch, then save and allow notifications. English requests can preselect already connected accounts. In Settings you can turn on the same options by hand. Use a live adult profile. An existing briefing stays unchanged until you save.

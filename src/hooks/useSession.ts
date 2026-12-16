@@ -2,6 +2,7 @@ import { callNotebook, openingFor, type CallNote } from '../services/callNotes'
 import { bookKey } from '../services/recall'
 import { permitted } from '../services/chatTools'
 import type { Action } from '../services/actions'
+import { checkMessages, removeMonitor } from '../services/messageMonitor'
 import { dailyChecks, configureChecks } from '../services/dailyChecks'
 import { AppState } from 'react-native'
 import { useBriefing } from './useBriefing'
@@ -99,6 +100,7 @@ export function useSessionState() {
     restrict(true)
     if (prefs.routine?.sources)
       update({ routine: { ...prefs.routine, sources: undefined, automation: undefined } })
+    void removeMonitor().catch(() => {})
     void disableLive()
     setCalling(false)
     sheet('')
@@ -123,7 +125,12 @@ export function useSessionState() {
     tasks,
     setTasks,
   )
-  function showDay(brief: boolean) {
+  const showAlerts = useRef(() => {})
+  showAlerts.current = () => {
+    if (level >= 5 && !restricted) open('alerts')
+  }
+  function showDay(brief: boolean, alerts?: boolean) {
+    if (alerts) return showAlerts.current()
     go('day')
     if (brief) sheet('brief')
   }
@@ -132,6 +139,24 @@ export function useSessionState() {
   function update(delta: Partial<Preferences>) {
     save((v) => ({ ...v, ...delta }))
   }
+  useEffect(() => {
+    if (!loaded) return
+    if (!prefs.ready || level < 5 || restricted) {
+      void removeMonitor().catch(() => {})
+      return
+    }
+    if (!chat.live) return
+    const check = () => {
+      if (AppState.currentState === 'active') void checkMessages().catch(() => {})
+    }
+    check()
+    const timer = setInterval(check, 300000)
+    const sub = AppState.addEventListener('change', check)
+    return () => {
+      clearInterval(timer)
+      sub.remove()
+    }
+  }, [loaded, level, restricted, prefs.ready, chat.live])
   const granted = prefs.routine?.sources
   const minuteTick = Math.floor(briefing.now / 900000)
   useEffect(() => {
@@ -178,7 +203,7 @@ export function useSessionState() {
     if (added && action && screen === 'chat' && !panel && !planner.busy) review(action)
   }, [messages])
   function open(id: string, action?: Action) {
-    if (restricted && ['memory', 'live', 'callStart', 'callNote', 'connected'].includes(id)) {
+    if (restricted && ['memory', 'live', 'callStart', 'callNote', 'connected', 'alerts'].includes(id)) {
       restrictSession()
       return
     }
@@ -211,6 +236,7 @@ export function useSessionState() {
       setCalling(false)
       clearChat()
     }
+    if (delta.level !== undefined) void removeMonitor().catch(() => {})
     if (delta.level !== undefined && prefs.routine?.sources)
       delta = { ...delta, routine: { ...prefs.routine, sources: undefined, automation: undefined } }
     update(delta)
@@ -330,6 +356,7 @@ export function useSessionState() {
     disableLive: async () => {
       if (prefs.routine?.sources)
         update({ routine: { ...prefs.routine, sources: undefined, automation: undefined } })
+      await removeMonitor().catch(() => {})
       await disableLive()
     },
     clearChat: resetConversation,

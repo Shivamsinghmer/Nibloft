@@ -27,7 +27,7 @@ export async function cancel(id?: string) {
   const n = await import('expo-notifications')
   await n.cancelScheduledNotificationAsync(id)
 }
-export async function onReminder(open: (brief: boolean) => void) {
+export async function onReminder(open: (brief: boolean, alerts?: boolean) => void) {
   const n = await import('expo-notifications')
   n.setNotificationHandler({
     handleNotification: async () => ({
@@ -39,8 +39,8 @@ export async function onReminder(open: (brief: boolean) => void) {
   })
   const handle = (response: nativeResponse | null) => {
     const data = response?.notification.request.content.data
-    if (data?.task || data?.brief) {
-      open(!!data.brief)
+    if (data?.task || data?.brief || data?.messageReview === true) {
+      open(!!data.brief, data.messageReview === true)
       void n.clearLastNotificationResponseAsync()
     }
   }

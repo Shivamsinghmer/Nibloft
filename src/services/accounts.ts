@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import { openAuthSessionAsync } from 'expo-web-browser'
+import { importantMail, type Channel } from './importantMessages'
 import { verifyFlow } from './workflows'
 import type { Entry } from './lookups'
 import { prepareGoogle, writeGoogle, type GoogleWork } from './googleWrites'
@@ -86,6 +87,33 @@ export async function scheduledRead(app: AppKey, id: string, day: string, code: 
     },
   )
   return { rows, partial }
+}
+// The watch worker only has a fixed Gmail read and the already scoped Slack history path.
+export async function checkImportant(
+  source: Channel,
+  id: string,
+  since: number,
+  code: string,
+  signal: AbortSignal,
+) {
+  const a = await accountFor(source)
+  if (!a || a.id !== id || !code || signal.aborted) throw Error('stale')
+  if (source === 'slack') {
+    const { rows, partial } = await scheduledRead('slack', id, '', code, signal)
+    return {
+      rows: rows
+        .filter((row) => !row.editable && Number(row.id) * 1000 > since)
+        .map((row) => ({ id: row.id, at: Math.floor(Number(row.id) * 1000), text: row.text })),
+      limited: partial || rows.length >= 15,
+    }
+  }
+  const { access } = await broker(
+    { op: 'refresh', app: 'gmail', label: a.label, handle: a.handle, twoWay: a.twoWay },
+    signal,
+    code,
+  )
+  if (typeof access !== 'string' || (await accountFor(source))?.id !== id) throw Error('stale')
+  return importantMail(since, access, signal)
 }
 export async function prepareSelected(work: GoogleWork, row: Entry, signal: AbortSignal) {
   const account = await accountFor(row.app)
