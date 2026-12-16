@@ -37,7 +37,7 @@ export function useBriefing(
     function refresh() {
       setNow(Date.now())
       if (routine)
-        void permission(false)
+        void permission(false, !!routine.automation)
           .then((ok) => block(!ok))
           .catch(() => block(true))
     }
@@ -69,7 +69,7 @@ export function useBriefing(
     if (saving) return false
     setSaving(true)
     try {
-      if (setting && !(await permission(true))) {
+      if (setting && !(await permission(true, !!setting.automation))) {
         block(true)
         Alert.alert(t('Notifications'), t('Allow notifications in your device settings to get reminders.'), [
           { text: t('Cancel') },

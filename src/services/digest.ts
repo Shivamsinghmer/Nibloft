@@ -11,7 +11,12 @@ import {
 } from '../../supabase/functions/_shared/guardrails.ts'
 
 export const sources: AppKey[] = ['calendar', 'tasks', 'slack', 'gmail', 'drive']
-export type Highlight = { text: string; day: string; clock?: string }
+export type Highlight = {
+  ref?: Pick<Entry, 'id' | 'version' | 'format' | 'canReadNative' | 'canEditText'>
+  text: string
+  day: string
+  clock?: string
+}
 export type Digest = {
   app: AppKey
   accountId: string
@@ -57,7 +62,13 @@ export function permittedText(text: string) {
     !/[\u0000-\u0008\u000b-\u001f\u202a-\u202e\u2066-\u2069]/u.test(text)
   )
 }
-export function summarize(app: AppKey, accountId: string, items: Entry[], now: number): Digest {
+export function summarize(
+  app: AppKey,
+  accountId: string,
+  items: Entry[],
+  now: number,
+  prepare = false,
+): Digest {
   const day = dateKey(now)
   const data: Digest = { app, accountId, day, at: now, count: 0, rows: [] }
   const valid = items.filter((v) => v.app === app && v.accountId === accountId)
@@ -87,7 +98,19 @@ export function summarize(app: AppKey, accountId: string, items: Entry[], now: n
     .filter((v) => permittedText(v.text))
     .slice(0, 3)
     .map((v) => ({
-      text: v.text.length > 96 ? v.text.slice(0, 95) + '…' : v.text,
+      ...(prepare && v.text.length <= 240
+        ? {
+            ref: {
+              id: v.id,
+              version: v.version,
+              format: v.format,
+              canReadNative: v.canReadNative,
+              canEditText: v.canEditText,
+            },
+          }
+        : {}),
+      text:
+        prepare && v.text.length <= 240 ? v.text : v.text.length > 96 ? v.text.slice(0, 95) + '…' : v.text,
       day: v.day,
       clock: v.clock,
     }))

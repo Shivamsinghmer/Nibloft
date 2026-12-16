@@ -234,7 +234,7 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
     }
     return { ok: true, json: async () => ({ items: [], nextPageToken: 'more' }) }
   })
-  const { configureChecks, dailyChecks } = await import('../src/services/dailyChecks.ts')
+  const { configureChecks, dailyChecks, markReview } = await import('../src/services/dailyChecks.ts')
   await configureChecks(routine.sources)
   assert.ok(registered)
   setPair([])
@@ -262,6 +262,26 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
   assert.doesNotMatch(JSON.stringify(notices), /Class notes|Lecture/)
   assert.equal(report.slack.rows[0].text, 'Review notes')
   assert.ok(!JSON.stringify(notices).includes('Review notes'))
+  account = {
+    ...adult,
+    routine: { ...routine, automation: { plan: true, route: ['gmail', 'slides', 'slack'] } },
+  }
+  await configureChecks(routine.sources)
+  calls.length = 0
+  await Promise.all([run(), run()])
+  const pending = await dailyChecks('cached')
+  assert.equal(pending.prepared.waiting, 'gmail')
+  assert.ok(pending.prepared.blocks.some((b) => b.app === 'slack'))
+  assert.equal(pending.gmail.rows[0].ref.id, 'abc')
+  assert.equal(calls.length, 10)
+  assert.ok(calls.every((op) => ['history', 'refresh', 'GET'].includes(op)))
+  assert.doesNotMatch(JSON.stringify(notices), /abc|Lecture|Review notes|Class notes/)
+  const key = 'nibloft.connected.daily.v1.pending'
+  assert.equal(JSON.parse(values.get(key)).waiting, 'gmail')
+  await markReview(pending.prepared.occurrence, 'saved')
+  await run()
+  assert.equal((await dailyChecks('cached')).prepared.waiting, undefined)
+  assert.equal((await dailyChecks('cached')).prepared.outcome, 'saved')
   values.delete('nibloft.connected.v1.slack')
   assert.equal((await dailyChecks('scheduled')).slack, undefined)
   account = { ...adult, routine: undefined }

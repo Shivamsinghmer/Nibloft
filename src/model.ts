@@ -1,3 +1,4 @@
+import { decodeAutomation } from './services/routineSpec.ts'
 import { urgent } from '../supabase/functions/_shared/guardrails.ts'
 import type { Action } from './services/actions'
 export type Preferences = {
@@ -255,7 +256,11 @@ export function decodeProfile(raw: string | null) {
         .filter((k) => typeof r.sources[k] === 'string' && /^[a-f0-9]{64}$/.test(r.sources[k]))
         .map((k) => [k, r.sources[k]]),
     )
-    if (Object.keys(sources).length) preferences.routine.sources = sources
+    if (Object.keys(sources).length) {
+      preferences.routine.sources = sources
+      const automation = decodeAutomation(r.automation, sources)
+      if (automation) preferences.routine.automation = automation
+    }
   }
   const savedTasks: Task[] = []
   if (Array.isArray(tasks))

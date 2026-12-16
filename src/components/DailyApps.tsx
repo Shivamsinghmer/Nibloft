@@ -4,8 +4,10 @@ import consent from '../data/daily-copy.json'
 import { useSession } from '../hooks/useSession'
 import { accountFor } from '../services/accounts'
 import { apps, blank, type AppKey } from '../services/connected'
-import { sources, freeSlot, transfer, dateKey, type Highlight, type Report } from '../services/digest'
+import { sources, freeSlot, transfer, dateKey, type Highlight } from '../services/digest'
 import { dailyChecks } from '../services/dailyChecks'
+import { ScheduledReview } from './ScheduledReview'
+import type { DailyReport } from '../services/scheduledPlans'
 import type { Sources } from '../services/day'
 import { Action, Icon, Tap, Txt, Round, inks, tints, purple, sub, styles as s } from '../ui'
 
@@ -40,11 +42,19 @@ function sourceNames(ids: Sources, accounts: Available) {
     .map((k) => apps[k] + ' · ' + accounts[k]!.label)
     .join('\n')
 }
-export function useDailySelection() {
+export function useDailySelection(proposed?: AppKey[]) {
   const { prefs, t, live, level, restricted, open, lang, briefing: b } = useSession()
   const eligible = level >= 5 && !restricted
   const { accounts, loading } = useAccounts(eligible)
   const [chosen, change] = useState<Sources>(prefs.routine?.sources || {})
+  useEffect(() => {
+    if (!proposed || loading || !live || !eligible) return
+    change((old) => {
+      const next = { ...old }
+      for (const app of proposed) if (accounts[app]) next[app] = accounts[app]?.id
+      return next
+    })
+  }, [loading, proposed, live, eligible])
   const ids: Sources = {}
   for (const app of sources) if (chosen[app] && accounts[app]?.id === chosen[app]) ids[app] = chosen[app]
   const content = eligible ? (
@@ -124,7 +134,7 @@ export function useDailySelection() {
       ],
     )
   }
-  return { ids, content, confirm, loading }
+  return { ids, content, confirm, loading, eligible }
 }
 
 export function DailyApps() {
@@ -145,7 +155,7 @@ export function DailyApps() {
   const eligible = live && level >= 5 && !restricted
   const ids = prefs.routine?.sources
   const { accounts, loading } = useAccounts(eligible)
-  const [report, set] = useState<Report>({})
+  const [report, set] = useState<DailyReport>({})
   const [busy, wait] = useState(false)
   const [error, fail] = useState(false)
   const [speaking, play] = useState(false)
@@ -264,6 +274,15 @@ export function DailyApps() {
         )}
       </View>
       {error && <Txt color="#9F3155">{t('Couldn’t connect. Try again.')}</Txt>}
+      {prefs.routine?.automation && !loading && (
+        <ScheduledReview
+          report={report}
+          routine={prefs.routine}
+          accounts={accounts}
+          refresh={refresh}
+          busy={busy}
+        />
+      )}
       {visible.map((key) => {
         const data = valid(key),
           tone = sources.indexOf(key) % 3

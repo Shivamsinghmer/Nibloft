@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, Linking, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
-import { clearDigest } from '../services/dailyChecks'
+import { clearDigest, markReview } from '../services/dailyChecks'
 import { formats, formatKeys } from '../services/workspace'
 import { GoogleEditor } from './GoogleEditor'
 import { afterSave, selectSource } from '../services/workflows'
@@ -67,7 +67,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   const [draft, set] = useState<Draft | undefined>(tool?.external)
   const [accounts, list] = useState<Partial<Record<AppKey, Account | null>>>({})
   const [busy, wait] = useState(true)
-  const [items, show] = useState<Entry[]>()
+  const [items, show] = useState<Entry[] | undefined>(tool?.external?.selections)
   const [origin, remember] = useState<Draft>()
   const [issue, report] = useState('')
   const job = useRef(false)
@@ -146,6 +146,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   }
   function complete(status: 'saved' | 'unknown', snapshot: Draft, id: string, fileId?: string) {
     if (life.current.signal.aborted) return
+    if (snapshot.workflow?.occurrence) {
+      // Don't offer the same morning run again if a later step is cancelled.
+      const finished = status === 'saved' && snapshot.workflow.index + 1 === snapshot.workflow.steps.length
+      void markReview(snapshot.workflow.occurrence, finished ? 'saved' : 'unknown').catch(() =>
+        report(t('Check the app before retrying')),
+      )
+    }
     if (status === 'saved' && snapshot.workflow) {
       try {
         const next = afterSave(snapshot, id, Date.now(), fileId)

@@ -17,6 +17,7 @@ import {
   type Entry,
 } from './lookups.ts'
 import { googleRead, googleSearch, searchApp, sourceLookup } from './googleReads.ts'
+import { routineProposal } from './scheduledPlans.ts'
 import { workflowProposal, type Workflow } from './workflows.ts'
 import { formats, workspaceIntent } from './workspace.ts'
 import { googleIntent, type GoogleWork } from './googleWrites.ts'
@@ -34,6 +35,7 @@ export const apps = {
 export type AppKey = keyof typeof apps
 export type Draft = {
   workflow?: Workflow
+  selections?: Entry[]
   google?: GoogleWork
   app: AppKey
   sourceId?: string
@@ -81,6 +83,8 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
   if (![5, 6, 7].includes(level) || raw.length > 700 || !safe(raw)) return
   const q = raw.trim().replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
   const result: Tool = { type: 'tool', key: 'connected' }
+  const scheduled = routineProposal(q, now)
+  if (scheduled) return scheduled
   const workflow = workflowProposal(q, now)
   if (workflow) return { ...result, external: workflow }
   if (/^(?:show|open|manage|connect) (?:my )?(?:connected )?apps[.!?]?$/i.test(q)) return result

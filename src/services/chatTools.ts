@@ -32,6 +32,7 @@ export type ToolKey = keyof typeof tools
 export type Tool = {
   type: 'tool'
   key: ToolKey
+  schedule?: import('./routineSpec').ScheduleRequest
   minute?: number
   afternoon?: boolean
   enabled?: boolean

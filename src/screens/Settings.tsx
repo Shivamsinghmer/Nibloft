@@ -100,6 +100,7 @@ export function Settings() {
     case 'routine':
       return request?.type === 'tool' ? (
         <RoutineSettings
+          schedule={request.schedule}
           initialMinute={request.minute}
           checkIn={request.afternoon}
           onApplied={() => resolveTool(request, 'saved')}

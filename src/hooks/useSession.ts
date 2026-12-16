@@ -97,7 +97,8 @@ export function useSessionState() {
   function restrictSession() {
     resetConversation()
     restrict(true)
-    if (prefs.routine?.sources) update({ routine: { ...prefs.routine, sources: undefined } })
+    if (prefs.routine?.sources)
+      update({ routine: { ...prefs.routine, sources: undefined, automation: undefined } })
     void disableLive()
     setCalling(false)
     sheet('')
@@ -211,7 +212,7 @@ export function useSessionState() {
       clearChat()
     }
     if (delta.level !== undefined && prefs.routine?.sources)
-      delta = { ...delta, routine: { ...prefs.routine, sources: undefined } }
+      delta = { ...delta, routine: { ...prefs.routine, sources: undefined, automation: undefined } }
     update(delta)
     open('')
   }
@@ -327,7 +328,8 @@ export function useSessionState() {
     ...playback,
     ...chat,
     disableLive: async () => {
-      if (prefs.routine?.sources) update({ routine: { ...prefs.routine, sources: undefined } })
+      if (prefs.routine?.sources)
+        update({ routine: { ...prefs.routine, sources: undefined, automation: undefined } })
       await disableLive()
     },
     clearChat: resetConversation,

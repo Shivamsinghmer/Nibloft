@@ -15,6 +15,7 @@ export type Step = {
   clock?: string
 }
 export type Workflow = {
+  occurrence?: string
   steps: Step[]
   index: number
   bindings: Partial<Record<AppKey, string>>
@@ -76,7 +77,7 @@ function sourceDraft(q: string, now: number): Draft | undefined {
   }
   return googleSearch('find ' + term)
 }
-export function workflowProposal(q: string, now: number): Draft | undefined {
+export function workflowProposal(q: string, now: number, recurring = false): Draft | undefined {
   if (
     !/^(?:read|find|search|open|check|show|get|take|use|turn|convert|summari[sz]e|make|create|prepare|build|draft|write)\b/i.test(
       q,
@@ -117,7 +118,13 @@ export function workflowProposal(q: string, now: number): Draft | undefined {
     steps.push(step)
   }
   // Keep existing two-app quick transfers for simple metadata requests.
-  if (steps.length === 2 && !steps.some((s) => s.format) && !['drive', 'gmail'].includes(steps[1].app)) return
+  if (
+    !recurring &&
+    steps.length === 2 &&
+    !steps.some((s) => s.format) &&
+    !['drive', 'gmail'].includes(steps[1].app)
+  )
+    return
   return { ...start, workflow: { steps, index: 0, bindings: {} } }
 }
 

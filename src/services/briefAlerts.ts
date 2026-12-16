@@ -24,6 +24,9 @@ export function briefPayload(
     minute: routine.minute,
     afternoon: routine.afternoon,
     connected: !!routine.sources,
+    automate: !!(routine.sources && routine.automation),
+    review: t(routine.automation?.route ? 'Review before sending' : 'Plan my day'),
+    suggested: copy[lang - 1][3],
     apps: t('Connected apps'),
     ...counts(tasks),
     tasks: t('My tasks'),
@@ -34,7 +37,7 @@ export function briefPayload(
   }
 }
 type Payload = ReturnType<typeof briefPayload>
-export async function permission(ask: boolean) {
+export async function permission(ask: boolean, review = false) {
   const n = await import('expo-notifications')
   if (Platform.OS === 'android' && ask)
     await n.setNotificationChannelAsync('nibloft-briefs', {
@@ -47,6 +50,12 @@ export async function permission(ask: boolean) {
   if (Platform.OS === 'android') {
     const channel = await n.getNotificationChannelAsync('nibloft-briefs')
     if (channel?.importance === n.AndroidImportance.NONE) return false
+    if (
+      review &&
+      (await n.getNotificationChannelAsync('nibloft-scheduled-review'))?.importance ===
+        n.AndroidImportance.NONE
+    )
+      return false
   }
   return true
 }
@@ -62,7 +71,11 @@ async function install(payload?: Payload, test = false) {
   const { minute, heading, check, name, prompt, afternoon } = payload
   const content = (label: string) => ({
     title: name + ' · ' + label,
-    body: payload.connected ? payload.apps + ' · ' + prompt : prompt,
+    body: payload.automate
+      ? payload.plan + ' · ' + payload.review
+      : payload.connected
+        ? payload.apps + ' · ' + prompt
+        : prompt,
     data: { brief: true },
     sound: 'default',
   })

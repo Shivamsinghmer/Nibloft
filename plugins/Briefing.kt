@@ -29,6 +29,7 @@ private object Briefs {
     const val SNOOZE = "nibloft.SNOOZE"
     const val TEST = "nibloft.TEST"
     const val CHANNEL = "nibloft-briefs"
+    const val REVIEW = "nibloft-scheduled-review"
     const val NOTICE = 739
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
@@ -76,6 +77,12 @@ private object Briefs {
         if (Build.VERSION.SDK_INT >= 26) {
             manager(c).createNotificationChannel(
                 NotificationChannel(CHANNEL, data.getString("heading"), NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        if (Build.VERSION.SDK_INT >= 26 && data.optBoolean("automate")) {
+            manager(c).createNotificationChannel(
+                NotificationChannel(REVIEW, data.getString("heading") + " · " + data.getString("review"),
+                    NotificationManager.IMPORTANCE_HIGH).apply { lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE }
             )
         }
         val previous = store.getString("config", null)
@@ -131,19 +138,34 @@ private object Briefs {
             val age = System.currentTimeMillis() - recent.optLong("at")
             val counts = if (age in 0L..3600000L) listOf("Google Calendar", "Google Tasks", "Slack", "Gmail", "Google Drive")
                 .filter { recent.has(it) }.joinToString("  ·  ") { it + " " + recent.getInt(it) } else ""
-            counts.ifEmpty { data.getString("apps") + " · " + data.getString("prompt") }
+            if (data.optBoolean("automate")) {
+                val pending = if (age in 0L..3600000L) recent.optInt("pending") else 0
+                val intro = if (pending > 0) data.getString("suggested") + " · " + pending
+                    else data.getString("heading")
+                intro + "\n" + counts.ifEmpty { data.getString("apps") } + " · " + data.getString("review")
+            } else counts.ifEmpty { data.getString("apps") + " · " + data.getString("prompt") }
         } else if (count > 0) data.getString("tasks") + " · " + count + ". " + data.getString("prompt")
           else data.getString("empty")
         val open = PendingIntent.getActivity(c, NOTICE,
             Intent(c, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
                 .setData(Uri.parse("nibloft://brief")).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), FLAGS)
-        val notification = NotificationCompat.Builder(c, CHANNEL)
+        val review = connected && data.optBoolean("automate")
+        var channel = CHANNEL
+        if (review && Build.VERSION.SDK_INT >= 26) {
+            val ordinary = manager(c).getNotificationChannel(CHANNEL)?.importance ?: return
+            val approvals = manager(c).getNotificationChannel(REVIEW)?.importance ?: return
+            if (ordinary == NotificationManager.IMPORTANCE_NONE || approvals == NotificationManager.IMPORTANCE_NONE) return
+            // Never override a quiet briefing channel with a more intrusive review.
+            if (ordinary >= NotificationManager.IMPORTANCE_DEFAULT || approvals < ordinary) channel = REVIEW
+        }
+        val notification = NotificationCompat.Builder(c, channel)
+            .setPriority(if (review) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setSmallIcon(R.drawable.ic_brief).setColor(0xff6742d4.toInt())
             .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open).setAutoCancel(true)
-            .addAction(0, data.getString("plan"), open)
+            .addAction(0, data.getString(if (data.optBoolean("automate")) "review" else "plan"), open)
             .addAction(0, data.getString("later"), intent(c, SNOOZE))
             .build()
         if (manager(c).areNotificationsEnabled()) manager(c).notify(NOTICE, notification)

@@ -1,3 +1,5 @@
+import { decodeAutomation, service, type ScheduleRequest } from '../services/routineSpec'
+import { routeName } from './ScheduledReview'
 import { DailyApps, useDailySelection } from './DailyApps'
 import { sameSources } from '../services/digest'
 import type { Sources } from '../services/day'
@@ -27,10 +29,12 @@ export function BriefRow({ settings = false }: { settings?: boolean }) {
 }
 
 export function RoutineSettings({
+  schedule,
   initialMinute,
   checkIn,
   onApplied,
 }: {
+  schedule?: ScheduleRequest
   initialMinute?: number
   checkIn?: boolean
   onApplied?: () => void
@@ -39,13 +43,30 @@ export function RoutineSettings({
   const [, daily, check, , , test] = b.labels
   const [minute, choose] = useState(initialMinute ?? b.start)
   const [afternoon, setAfternoon] = useState(checkIn ?? !!prefs.routine?.afternoon)
-  const selection = useDailySelection()
+  const selection = useDailySelection(schedule?.apps)
+  const previous = prefs.routine?.automation
+  const [prepare, setPlan] = useState(!!(schedule?.automation.plan || previous?.plan))
+  const template = schedule?.automation.route ? schedule.automation : previous
+  const [repeat, setRepeat] = useState(!!template?.route)
+  const automation = decodeAutomation(
+    { plan: prepare, route: repeat ? template?.route : undefined, channel: template?.channel },
+    selection.ids,
+  )
+  const needSource =
+    selection.eligible &&
+    ((repeat && template?.route && !selection.ids[service(template.route[0])]) ||
+      (prepare && !Object.keys(selection.ids).length))
   const changed =
+    JSON.stringify(previous) !== JSON.stringify(automation) ||
     !sameSources(selection.ids, prefs.routine?.sources) ||
     minute !== prefs.routine?.minute ||
     afternoon !== prefs.routine?.afternoon
   async function save(enabled: boolean, sources?: Sources) {
-    if (await b.configure(enabled ? { minute, afternoon, sources } : undefined)) {
+    if (
+      await b.configure(
+        enabled ? { minute, afternoon, sources, automation: sources ? automation : undefined } : undefined,
+      )
+    ) {
       if (onApplied) {
         onApplied()
         open('')
@@ -103,6 +124,46 @@ export function RoutineSettings({
           trackColor={{ true: purple }}
         />
       </View>
+      {selection.eligible && (
+        <View style={{ backgroundColor: '#F2EFFF', borderRadius: 20, padding: 15, gap: 12 }}>
+          <View style={s.between}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Txt font="Bold" color={purple}>
+                {t('Plan my day')}
+              </Txt>
+              <Txt size={13} color={sub}>
+                {t('Connected apps')} → {b.labels[3]} · {t('Your reminders')}
+              </Txt>
+            </View>
+            <Switch
+              accessibilityLabel={t('Plan my day')}
+              disabled={b.saving}
+              value={prepare}
+              onValueChange={setPlan}
+              trackColor={{ true: purple }}
+            />
+          </View>
+          {template?.route && (
+            <View style={s.between}>
+              <Txt color={purple} font="Bold" style={{ flex: 1 }}>
+                {routeName(template)}
+              </Txt>
+              <Switch
+                accessibilityLabel={routeName(template)}
+                disabled={b.saving}
+                value={repeat}
+                onValueChange={setRepeat}
+                trackColor={{ true: purple }}
+              />
+            </View>
+          )}
+          {needSource && (
+            <Txt color="#9F3155" size={14}>
+              {t('Connect')} · {t('Connected apps')}
+            </Txt>
+          )}
+        </View>
+      )}
       {selection.content}
       {b.blocked && (
         <Txt color="#A22D51" size={14}>
@@ -121,12 +182,14 @@ export function RoutineSettings({
                 ? 'सुबह का सार चालू करें'
                 : t('Notifications') + ' · ' + t('On')
         }
-        disabled={b.saving || selection.loading || (!changed && !b.blocked)}
+        disabled={!!needSource || b.saving || selection.loading || (!changed && !b.blocked)}
         icon={prefs.routine && !changed && !b.blocked ? 'check' : 'bell'}
         onPress={() =>
           selection.confirm(
             [
               daily,
+              automation?.plan ? t('Plan my day') : '',
+              automation?.route ? routeName(automation) : '',
               time(atMinute(b.now, minute), locale),
               afternoon ? check + ' · ' + time(atMinute(b.now, 900), locale) : '',
             ]
