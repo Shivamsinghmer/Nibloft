@@ -147,7 +147,7 @@ export function listURL(app: 'calendar' | 'tasks', lookup: Lookup, now: number) 
     encodeURIComponent(start.toISOString()) +
     '&timeMax=' +
     encodeURIComponent(end.toISOString()) +
-    '&fields=items(id,etag,status,summary,start,end,recurringEventId,eventType,organizer(self),attendees(self),attendeesOmitted,locked)'
+    '&fields=nextPageToken,items(id,etag,status,summary,start,end,recurringEventId,eventType,organizer(self),attendees(self),attendeesOmitted,locked)'
   )
 }
 export function validId(id: string) {

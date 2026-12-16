@@ -10,12 +10,7 @@ import {
   type Pairing,
 } from '../services/livePreference'
 
-const production = api === 'https://nibloft-api-production.up.railway.app'
-const key = production
-  ? 'nibloft.preview.v1'
-  : hosted
-    ? 'nibloft.preview.custom.v1'
-    : 'nibloft.preview.local.v1'
+import { pairingKey as key } from '../services/pairingKey'
 type Status = 'checking' | 'off' | 'online' | 'retry'
 type Connection = { provider: Provider; status: Status }
 

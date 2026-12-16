@@ -16,6 +16,7 @@ import {
   type Lookup,
   type Entry,
 } from './lookups.ts'
+import { transferIntent } from './digest.ts'
 import type { Tool } from './chatTools'
 import { localTime } from './actions.ts'
 
@@ -23,6 +24,9 @@ export const apps = { calendar: 'Google Calendar', tasks: 'Google Tasks', slack:
 export type AppKey = keyof typeof apps
 export type Draft = {
   app: AppKey
+  sourceId?: string
+  from?: AppKey
+  transferTo?: AppKey
   text: string
   day: string
   clock: string
@@ -50,6 +54,31 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
   const q = raw.trim().replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
   const result: Tool = { type: 'tool', key: 'connected' }
   if (/^(?:show|open|manage|connect) (?:my )?(?:connected )?apps[.!?]?$/i.test(q)) return result
+  if (
+    /^(?:give|show|read|check|prepare|make|summarize|brief)\b.*\b(?:daily briefings?|morning briefings?|calendar.*tasks.*slack|connected apps briefing)\b/i.test(
+      q,
+    )
+  )
+    return { type: 'tool', key: 'brief' }
+  if (
+    /^(?:enable|schedule|set up|turn on|configure)\b.*\b(?:daily checks|daily briefings?|connected app briefings?|app checks)\b/i.test(
+      q,
+    )
+  )
+    return { type: 'tool', key: 'routine' }
+  const flow = transferIntent(q)
+  if (flow) {
+    const channel = q.match(/(?:^|\s)(#[\w-]+)/)?.[1]
+    return {
+      ...result,
+      external: {
+        ...blank(flow.source),
+        lookup: {},
+        transferTo: flow.target,
+        ...(channel ? { channel } : {}),
+      },
+    }
+  }
   const lookup = lookupFor(
     q
       .replace(/^what’s /i, "what's ")
@@ -212,6 +241,7 @@ export async function readApproved(
   signal: AbortSignal,
   bridge: Bridge,
   request = fetch,
+  onPartial?: () => void,
 ) {
   if (!d.lookup || d.item) throw Error('review')
   const account = await current(d, id, read, signal)
@@ -231,10 +261,13 @@ export async function readApproved(
     })
     if (!response.ok) throw Error('connection')
     const data = await response.json()
+    if (data.nextPageToken) onPartial?.()
     items = data.items ?? []
   }
   await current(d, id, read, signal)
-  return entries(d.app, items, id, Date.now())
+  const results = entries(d.app, items, id, Date.now())
+  if (Array.isArray(items) && results.length !== items.length) onPartial?.()
+  return results
 }
 
 // A lost response may mean a successful write. Never automatically retry.

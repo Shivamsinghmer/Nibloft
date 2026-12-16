@@ -1,3 +1,6 @@
+import { DailyApps, useDailySelection } from './DailyApps'
+import { sameSources } from '../services/digest'
+import type { Sources } from '../services/day'
 import React, { useState } from 'react'
 import { View, Switch } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -36,9 +39,13 @@ export function RoutineSettings({
   const [, daily, check, , , test] = b.labels
   const [minute, choose] = useState(initialMinute ?? b.start)
   const [afternoon, setAfternoon] = useState(checkIn ?? !!prefs.routine?.afternoon)
-  const changed = minute !== prefs.routine?.minute || afternoon !== prefs.routine?.afternoon
-  async function save(enabled: boolean) {
-    if (await b.configure(enabled ? { minute, afternoon } : undefined)) {
+  const selection = useDailySelection()
+  const changed =
+    !sameSources(selection.ids, prefs.routine?.sources) ||
+    minute !== prefs.routine?.minute ||
+    afternoon !== prefs.routine?.afternoon
+  async function save(enabled: boolean, sources?: Sources) {
+    if (await b.configure(enabled ? { minute, afternoon, sources } : undefined)) {
       if (onApplied) {
         onApplied()
         open('')
@@ -96,6 +103,7 @@ export function RoutineSettings({
           trackColor={{ true: purple }}
         />
       </View>
+      {selection.content}
       {b.blocked && (
         <Txt color="#A22D51" size={14}>
           {t('Allow notifications in your device settings to get reminders.')}
@@ -113,9 +121,20 @@ export function RoutineSettings({
                 ? 'सुबह का सार चालू करें'
                 : t('Notifications') + ' · ' + t('On')
         }
-        disabled={b.saving || (!changed && !b.blocked)}
+        disabled={b.saving || selection.loading || (!changed && !b.blocked)}
         icon={prefs.routine && !changed && !b.blocked ? 'check' : 'bell'}
-        onPress={() => void save(true)}
+        onPress={() =>
+          selection.confirm(
+            [
+              daily,
+              time(atMinute(b.now, minute), locale),
+              afternoon ? check + ' · ' + time(atMinute(b.now, 900), locale) : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            (sources) => void save(true, sources),
+          )
+        }
       />
       {prefs.routine && (
         <>
@@ -240,6 +259,7 @@ export function Briefing() {
         </Txt>
         <Icon n="sliders" color={purple} size={18} />
       </Tap>
+      <DailyApps />
       {goal && (
         <Row
           title={t('A quick check-in')}

@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, AppState, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
+import { clearDigest } from '../services/dailyChecks'
+import { BriefRow } from './Briefing'
+import { transfer } from '../services/digest'
 import { ConnectedResults, details } from './ConnectedResults'
 import { chooseEntry, eventWindow, validDay, type Entry } from '../services/lookups'
 import { accountFor, connect, forgetAccount, executeApproved } from '../services/accounts'
@@ -113,6 +116,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           onPress: () =>
             void run(async () => {
               await forgetAccount(key)
+              await clearDigest(key)
               show(undefined)
               remember(undefined)
               set(blank(key))
@@ -126,6 +130,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     void run(async () => {
       const next = await connect(key, life.current.signal)
       if (next) {
+        await clearDigest(key)
         show(undefined)
         list((old) => ({ ...old, [key]: next }))
         if (upgrade && !next.twoWay) report(t('Setup pending'))
@@ -133,10 +138,20 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     })
   }
   function approveRead(d: Draft, a: Account) {
-    if (job.current || !d.lookup || !matches(d, a) || (d.lookup.day && !validDay(d.lookup.day))) return
+    if (
+      job.current ||
+      !d.lookup ||
+      (d.transferTo !== 'slack' && !matches(d, a)) ||
+      (d.lookup.day && !validDay(d.lookup.day))
+    )
+      return
     stop()
     const expires = Date.now() + 120000
-    const confirmed = { ...d, lookup: { ...d.lookup, anchor: Date.now() } }
+    const confirmed = {
+      ...d,
+      channel: d.transferTo === 'slack' ? undefined : d.channel,
+      lookup: { ...d.lookup, anchor: Date.now() },
+    }
     Alert.alert(t('Read') + ' · ' + apps[d.app], [a.label, scope(confirmed, t)].join('\n\n'), [
       { text: t('Cancel'), style: 'cancel' },
       {
@@ -160,6 +175,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     const snapshot = { ...d, text: d.text.trim() }
     const summary = [
       a.label,
+      snapshot.from ? apps[snapshot.from] + ' → ' + apps[snapshot.app] : '',
       snapshot.item ? [details(snapshot.item, t), snapshot.item.text, '↓'].join('\n') : '',
       display(snapshot, t),
       snapshot.text,
@@ -221,6 +237,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             }}
           />
         ))}
+        <BriefRow settings />
         {notice}
       </>
     )
@@ -237,7 +254,24 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       report(t('Read again'))
     }
   }
-  const target = !!account && matches(draft, account)
+  const target = !!account && (draft.transferTo === 'slack' || matches(draft, account))
+  const copyTo = (item: Entry, to: AppKey) => {
+    if (!account || job.current || account.id !== item.accountId || item.expires <= Date.now()) {
+      report(t('Read again'))
+      show(undefined)
+      return
+    }
+    stop()
+    try {
+      const made = transfer(app, item, to, Date.now())
+      set({ ...made, sourceId: account.id, channel: to === 'slack' ? draft.channel : undefined })
+      show(undefined)
+      remember(undefined)
+      report('')
+    } catch {
+      report(t('Could not save changes.'))
+    }
+  }
   const field = (key: 'text' | 'day' | 'clock' | 'minutes', label: string, hint: string, max: number) => (
     <View style={{ flexGrow: 1, flexShrink: 1, gap: 5 }}>
       <Txt size={13} color={sub} font="Bold">
@@ -285,7 +319,17 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           </Txt>
         </View>
       </View>
-      {!draft.item && (
+      {draft.from && (
+        <Txt font="Bold" size={14} color={purple}>
+          {apps[draft.from]} → {apps[draft.app]} · {t('Review before sending')}
+        </Txt>
+      )}
+      {draft.transferTo && (
+        <Txt font="Bold" size={14} color={purple}>
+          {apps[app]} → {apps[draft.transferTo]}
+        </Txt>
+      )}
+      {!draft.item && !draft.from && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[true, false].map((read) => (
             <Tap
@@ -358,7 +402,15 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
                 onPress={() => manage('slack', true)}
               />
             ))}
-          {items && <ConnectedResults items={items} busy={busy} choose={select} />}
+          {items && (
+            <ConnectedResults
+              items={items}
+              busy={busy}
+              choose={select}
+              copyTo={copyTo}
+              destination={draft.transferTo}
+            />
+          )}
         </>
       ) : (
         <>

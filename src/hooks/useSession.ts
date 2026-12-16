@@ -2,6 +2,8 @@ import { callNotebook, openingFor, type CallNote } from '../services/callNotes'
 import { bookKey } from '../services/recall'
 import { permitted } from '../services/chatTools'
 import type { Action } from '../services/actions'
+import { dailyChecks, configureChecks } from '../services/dailyChecks'
+import { AppState } from 'react-native'
 import { useBriefing } from './useBriefing'
 import { useRecall } from './useRecall'
 import { useAgentWork } from './useAgentWork'
@@ -95,6 +97,7 @@ export function useSessionState() {
   function restrictSession() {
     resetConversation()
     restrict(true)
+    if (prefs.routine?.sources) update({ routine: { ...prefs.routine, sources: undefined } })
     void disableLive()
     setCalling(false)
     sheet('')
@@ -128,6 +131,21 @@ export function useSessionState() {
   function update(delta: Partial<Preferences>) {
     save((v) => ({ ...v, ...delta }))
   }
+  const granted = prefs.routine?.sources
+  const minuteTick = Math.floor(briefing.now / 900000)
+  useEffect(() => {
+    if (!granted || !loaded || restricted || !chat.live || level < 5) return
+    const check = () => {
+      if (AppState.currentState === 'active') void dailyChecks('scheduled', granted).catch(() => {})
+    }
+    check()
+    const subscription = AppState.addEventListener('change', check)
+    return () => subscription.remove()
+  }, [granted, loaded, restricted, chat.live, level, minuteTick])
+  useEffect(() => {
+    if (!loaded || (granted && !restricted && level >= 5)) return
+    void configureChecks().catch(() => {})
+  }, [loaded, granted, restricted, level])
   const [request, setRequest] = useState<Action>()
   function review(action: Action) {
     if (action.type === 'plan' && (action.status || level < 5)) return
@@ -192,6 +210,8 @@ export function useSessionState() {
       setCalling(false)
       clearChat()
     }
+    if (delta.level !== undefined && prefs.routine?.sources)
+      delta = { ...delta, routine: { ...prefs.routine, sources: undefined } }
     update(delta)
     open('')
   }
@@ -306,6 +326,10 @@ export function useSessionState() {
     ...language,
     ...playback,
     ...chat,
+    disableLive: async () => {
+      if (prefs.routine?.sources) update({ routine: { ...prefs.routine, sources: undefined } })
+      await disableLive()
+    },
     clearChat: resetConversation,
     beginCall,
     restrictSession,

@@ -10,6 +10,19 @@ Use an eligible adult profile with live replies enabled. Go to **Settings → Co
 | Add buy graph paper to Google Tasks tomorrow                                 | One task on the displayed account’s default list, with an optional date.                           |
 | Post to Slack #lab: I’ll bring the slides                                    | One plain-text post to the channel selected at sign-in. A different named channel blocks approval. |
 
+## Daily briefings and cross-app actions
+
+1. Open **Settings → Morning briefing**. Choose a morning time and optionally a 3 pm check-in. Under **Connected apps**, switch on each account you want included. Each switch starts off. Review the accounts and times in the popup and save. Allow notifications for the daily alert.
+2. Tap the notification, open **Plan my day**, or ask a mascot “Check my calendar, tasks and Slack”. See the last check time, counts and up to three short highlights per source. Tap the speaker for phone speech. The refresh button asks permission to read again. Open a service for the longer list.
+3. Tap a suggestion or a row to start a new draft. A task can become a 30-minute private calendar block, a Slack message can become a task, and a calendar title can become a Slack update. Review the copied text, date, time and destination. Change or cancel the draft freely. Each write needs its own confirmation tap. The original stays in place.
+4. For one-off transfers, ask in chat or a live call, “Turn a Slack message into a Google Task” or “Schedule a Google Task on my calendar”. Approve the source read and choose the exact item. This works independently of scheduled checks. English commands and the localized buttons reach the same review screens.
+
+Checks cover today's primary calendar (up to 15 items), open tasks among the first 50 on the default list, and the last 24 hours among the latest 15 messages in the selected public Slack channel. Counts can include items with hidden text. Scheduled reads have no write path. Suggested times use the current day's primary calendar and local reminders, with a five-minute buffer. A partial result, all-day event or calendar snapshot over an hour old leaves the time blank. Check for recent changes before approving.
+
+The phone can start checking 15 minutes before each scheduled alert. A failed early check can retry at the alert. [Android schedules background work opportunistically](https://docs.expo.dev/versions/v54.0.0/sdk/background-task/). Battery restrictions or force-stopping the app can delay a check until the app opens. Alerts can show recent counts or a general prompt. Titles and message text stay out of notifications. The phone builds the summaries locally, with no model call. Highlights and busy times are held in secure device storage and discarded on the next check after the local day changes.
+
+To revoke a scheduled read, switch it off and save, or turn off briefings. Removing a connection clears its highlights. Reconnecting requires opting in again. Scheduled checks are device-specific and require an eligible profile and an active pairing.
+
 ## Reading and editing
 
 Try “What’s on my calendar tomorrow?”, “Complete lab report in Google Tasks” or “Edit my Slack post to Lab starts at four”. Name the service in an English command, or use **Connected apps → Read** in your language. Confirm the account and range in the read popup. The list stays in the protected sheet. Filter results or tap the speaker to hear a row using the phone’s speech engine. Pick **Edit** on the exact item, review any suggested changes and approve the before-and-after preview separately.

@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { Icon, Round, Tap, Txt, purple, sub, styles as s } from '../ui'
 import { useSession } from '../hooks/useSession'
+import { apps, type AppKey } from '../services/connected'
+import { permittedText, sources } from '../services/digest'
 import type { Entry } from '../services/lookups'
 
 export function details(row: Entry, t: (key: string) => string) {
@@ -15,10 +17,14 @@ export function ConnectedResults({
   items,
   busy,
   choose,
+  copyTo,
+  destination,
 }: {
   items: Entry[]
   busy: boolean
   choose: (item: Entry) => void
+  copyTo: (item: Entry, app: AppKey) => void
+  destination?: AppKey
 }) {
   const { t, say, stop } = useSession()
   const [query, search] = useState('')
@@ -83,6 +89,25 @@ export function ConnectedResults({
               />
             </View>
             <Txt size={16}>{text}</Txt>
+            {permittedText(row.text) && (
+              <View style={s.chips}>
+                {sources
+                  .filter((k) => k !== row.app && (!destination || k === destination))
+                  .map((k) => (
+                    <Tap
+                      key={k}
+                      disabled={busy}
+                      onPress={() => copyTo(row, k)}
+                      style={[s.chip, { backgroundColor: '#EAE5FF' }]}
+                    >
+                      <Icon n="arrow" size={15} color={purple} />
+                      <Txt font="Bold" color={purple} size={13}>
+                        {apps[k]}
+                      </Txt>
+                    </Tap>
+                  ))}
+              </View>
+            )}
             {row.editable ? (
               <Tap
                 disabled={busy}

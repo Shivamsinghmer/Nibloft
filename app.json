@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.18.0",
+    "version": "1.19.0",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "app.nibloft.companion",
-      "versionCode": 21,
+      "versionCode": 22,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -61,7 +61,8 @@
       ],
       "./plugins/withBriefing.cjs",
       "./plugins/withDeviceSpeech.cjs",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-background-task"
     ]
   }
 }

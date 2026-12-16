@@ -1,6 +1,7 @@
 import type { Task } from '../model'
 
-export type Routine = { minute: number; afternoon: boolean }
+export type Sources = Partial<Record<import('./connected').AppKey, string>>
+export type Routine = { minute: number; afternoon: boolean; sources?: Sources }
 export type Slot = { task: Task; time: number; suggested: boolean }
 export function atMinute(date: number, minute: number) {
   const d = new Date(date)

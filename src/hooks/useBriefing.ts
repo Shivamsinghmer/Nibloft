@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, AppState, Linking } from 'react-native'
 import { briefPayload, permission, syncAlerts } from '../services/briefAlerts'
+import { configureChecks } from '../services/dailyChecks'
 import { dayPlan, message, type Routine } from '../services/day'
 import type { Language } from '../services/language'
 import type { Preferences, Task } from '../model'
@@ -79,7 +80,15 @@ export function useBriefing(
       await syncAlerts(setting ? payload(setting) : undefined, test)
       block(false)
       setPreview(test ? Date.now() + 60000 : 0)
-      if (!test) update({ routine: setting })
+      if (!test) {
+        try {
+          if (setting?.sources || routine?.sources) await configureChecks(setting?.sources)
+        } catch {
+          await syncAlerts(routine ? payload(routine) : undefined)
+          throw Error('schedule')
+        }
+        update({ routine: setting })
+      }
       return true
     } catch {
       Alert.alert(t('Could not save changes.'))

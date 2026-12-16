@@ -21,7 +21,10 @@ export function briefPayload(
     name,
     heading,
     check,
-    ...routine,
+    minute: routine.minute,
+    afternoon: routine.afternoon,
+    connected: !!routine.sources,
+    apps: t('Connected apps'),
     ...counts(tasks),
     tasks: t('My tasks'),
     prompt,
@@ -59,7 +62,7 @@ async function install(payload?: Payload, test = false) {
   const { minute, heading, check, name, prompt, afternoon } = payload
   const content = (label: string) => ({
     title: name + ' · ' + label,
-    body: prompt,
+    body: payload.connected ? payload.apps + ' · ' + prompt : prompt,
     data: { brief: true },
     sound: 'default',
   })
@@ -70,7 +73,7 @@ async function install(payload?: Payload, test = false) {
     channelId: 'nibloft-briefs',
   })
   await n.scheduleNotificationAsync({ identifier: ids[0], content: content(heading), trigger: daily(minute) })
-  if (afternoon && (payload.open || payload.due.length))
+  if (afternoon && (payload.open || payload.due.length || payload.connected))
     await n.scheduleNotificationAsync({ identifier: ids[1], content: content(check), trigger: daily(900) })
   else await n.cancelScheduledNotificationAsync(ids[1])
   if (test)

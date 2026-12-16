@@ -89,6 +89,13 @@ private object Briefs {
         }
     }
 
+    // Only anonymous counts reach the notification. Item titles stay in secure storage.
+    @Synchronized fun totals(c: Context, raw: String?) {
+        val editor = storage(c).edit()
+        if (raw == null) editor.remove("totals") else editor.putString("totals", raw)
+        editor.apply()
+    }
+
     @Synchronized fun receive(c: Context, action: String) {
         val store = storage(c)
         val data = JSONObject(store.getString("config", null) ?: return)
@@ -116,10 +123,17 @@ private object Briefs {
         val due = data.getJSONArray("due")
         var count = data.getInt("open")
         for (i in 0 until due.length()) if (due.getLong(i) < end) count++
-        if (action == AFTERNOON && count == 0) return
+        val connected = data.optBoolean("connected")
+        if (action == AFTERNOON && count == 0 && !connected) return
         val title = data.getString("name") + " · " + data.getString(if (action == AFTERNOON) "check" else "heading")
-        val text = if (count > 0) data.getString("tasks") + " · " + count + ". " + data.getString("prompt")
-                   else data.getString("empty")
+        val text = if (connected) {
+            val recent = JSONObject(store.getString("totals", null) ?: "{}")
+            val age = System.currentTimeMillis() - recent.optLong("at")
+            val counts = if (age in 0L..3600000L) listOf("Google Calendar", "Google Tasks", "Slack")
+                .filter { recent.has(it) }.joinToString("  ·  ") { it + " " + recent.getInt(it) } else ""
+            counts.ifEmpty { data.getString("apps") + " · " + data.getString("prompt") }
+        } else if (count > 0) data.getString("tasks") + " · " + count + ". " + data.getString("prompt")
+          else data.getString("empty")
         val open = PendingIntent.getActivity(c, NOTICE,
             Intent(c, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
                 .setData(Uri.parse("nibloft://brief")).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), FLAGS)
@@ -145,6 +159,7 @@ class BriefReceiver : BroadcastReceiver() {
 
 class BriefModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     override fun getName() = "NibloftBriefing"
+    @ReactMethod fun totals(raw: String?) { Briefs.totals(context, raw) }
     @ReactMethod fun sync(raw: String?, test: Boolean, promise: Promise) {
         try {
             Briefs.sync(context, raw, test)

@@ -249,6 +249,14 @@ export function decodeProfile(raw: string | null) {
   const r = prefs.routine
   if (Number.isInteger(r?.minute) && r.minute >= 240 && r.minute < 720 && typeof r.afternoon === 'boolean')
     preferences.routine = { minute: r.minute, afternoon: r.afternoon }
+  if (preferences.routine && ready && level >= 5 && r.sources) {
+    const sources = Object.fromEntries(
+      ['calendar', 'tasks', 'slack']
+        .filter((k) => typeof r.sources[k] === 'string' && /^[a-f0-9]{64}$/.test(r.sources[k]))
+        .map((k) => [k, r.sources[k]]),
+    )
+    if (Object.keys(sources).length) preferences.routine.sources = sources
+  }
   const savedTasks: Task[] = []
   if (Array.isArray(tasks))
     for (const task of tasks) {

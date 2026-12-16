@@ -7,14 +7,14 @@ const key = (app: AppKey) => 'nibloft.connected.v1.' + app
 const random = () => Crypto.randomUUID().replace(/-/g, '') + Crypto.randomUUID().replace(/-/g, '')
 const callback = 'nibloft://connect'
 
-async function broker(input: object, signal: AbortSignal) {
+async function broker(input: object, signal: AbortSignal, code?: string) {
   const job = new AbortController()
   const stop = () => job.abort()
   if (signal.aborted) throw Error('cancelled')
   signal.addEventListener('abort', stop)
   const timer = setTimeout(stop, 18000)
   try {
-    return await connectionRequest(input, job.signal)
+    return await connectionRequest(input, job.signal, code)
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', stop)
@@ -51,6 +51,29 @@ export async function connect(app: AppKey, signal: AbortSignal) {
   })
   return account
 }
+// This path deliberately has no write operation and cannot accept a draft.
+export async function scheduledRead(app: AppKey, id: string, day: string, code: string, signal: AbortSignal) {
+  if (!code) throw Error('access')
+  const bridge = (input: object, abort: AbortSignal) => broker(input, abort, code)
+  let partial = false
+  const rows = await readApproved(
+    { app, text: '', clock: '', day: '', minutes: 30, lookup: app === 'calendar' ? { day } : {} },
+    id,
+    () => accountFor(app),
+    async ({ label, handle }) => {
+      const res = await bridge({ op: 'refresh', app, label, handle }, signal)
+      if (!res.access) throw Error('connection')
+      return res.access as string
+    },
+    signal,
+    bridge,
+    fetch,
+    () => {
+      partial = true
+    },
+  )
+  return { rows, partial }
+}
 // Only the final approval handler can call this. Never enqueue an offline write.
 export async function executeApproved(draft: Draft, id: string, signal: AbortSignal) {
   const controller = new AbortController()
@@ -59,7 +82,11 @@ export async function executeApproved(draft: Draft, id: string, signal: AbortSig
   signal.addEventListener('abort', stop)
   const timer = setTimeout(stop, 26000)
   try {
-    const read = () => accountFor(draft.app)
+    const read = async () => {
+      if (draft.from && (!draft.sourceId || (await accountFor(draft.from))?.id !== draft.sourceId))
+        throw Error('stale')
+      return accountFor(draft.app)
+    }
     const refresh = async ({ handle, label }: Account) => {
       const result = await broker({ op: 'refresh', app: draft.app, handle, label }, controller.signal)
       if (!result.access) throw Error('connection')

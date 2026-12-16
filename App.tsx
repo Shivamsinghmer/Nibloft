@@ -73,7 +73,9 @@ function Mobile() {
     Bold: require('@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf'),
   })
   const session = useSessionState()
-  const Panel = ['memory', 'live', 'callNote', 'callStart', 'connected'].includes(session.panel)
+  const Panel = ['memory', 'live', 'callNote', 'callStart', 'connected', 'brief', 'routine'].includes(
+    session.panel,
+  )
     ? ProtectedSheet
     : Sheet
   const { prefs, loaded, screen, panel, reduce, typing, open, go, t, rtl } = session
