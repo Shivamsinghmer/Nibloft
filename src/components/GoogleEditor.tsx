@@ -1,3 +1,5 @@
+import { useCallQuestion } from '../hooks/useCallQuestion'
+import { spokenAddress } from '../services/callQuestions'
 import React, { useEffect, useRef, useState } from 'react'
 import { Alert } from '../services/dialogs'
 import { TextInput, View } from 'react-native'
@@ -146,6 +148,30 @@ export function GoogleEditor({
       trail,
     )
   }
+  const answered = useRef(false)
+  const missing =
+    !allowed || reading
+      ? undefined
+      : (share || (isMail && !reply && w.send)) && !w.to.trim()
+        ? 'recipient'
+        : !w.title.trim() && !w.source
+          ? 'title'
+          : isMail && !w.body.trim()
+            ? 'body'
+            : undefined
+  useCallQuestion(missing, (text) => {
+    if (!missing || signal.aborted || !allowed) return false
+    const value = missing === 'recipient' ? spokenAddress(text) : text
+    if (!value || (missing === 'title' && value.length > 200)) return false
+    answered.current = true
+    set({ ...w, [missing === 'recipient' ? 'to' : missing]: value })
+    return true
+  })
+  useEffect(() => {
+    if (!answered.current) return
+    answered.current = false
+    if (!missing && allowed && account && validWork(w, draft.app, account.id, Date.now())) preview(!!w.send)
+  }, [w])
   const offered = useRef(false)
   useEffect(() => {
     if (offered.current || !draft.workflow?.guided || !allowed || !account || reading || signal.aborted)

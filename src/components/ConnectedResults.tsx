@@ -1,3 +1,5 @@
+import { useCallQuestion } from '../hooks/useCallQuestion'
+import { choiceIndex } from '../services/callQuestions'
 import { AppMark } from './AppMarks'
 import React, { useState } from 'react'
 import { TextInput, View } from 'react-native'
@@ -44,11 +46,25 @@ export function ConnectedResults({
   destination?: AppKey
   proceed?: (row: Entry) => void
 }) {
-  const { t, say, stop } = useSession()
+  const { t, say, stop, inCall } = useSession()
   const [query, search] = useState('')
   const [playing, setPlaying] = useState('')
   const filtered = items.filter((row) =>
     [row.text, row.sender].join(' ').toLowerCase().includes(query.toLowerCase().trim()),
+  )
+  useCallQuestion(
+    !busy && proceed && filtered.length && !playing ? 'choice' : undefined,
+    (text) => {
+      const row = filtered[choiceIndex(text, filtered.length)]
+      if (!row || row.expires <= Date.now() || !proceed) return false
+      if (row.app === 'gmail' && !row.body) openResult(row)
+      else {
+        if (row.app === 'drive' && (!twoWay || (!row.canReadNative && !row.canEditText))) return false
+        proceed(row)
+      }
+      return true
+    },
+    query,
   )
   return (
     <>
@@ -72,7 +88,7 @@ export function ConnectedResults({
           {t('No results')}
         </Txt>
       )}
-      {filtered.map((row) => {
+      {filtered.map((row, index) => {
         const subtitle = details(row, t)
         const text = row.text || '—'
         const active = playing === row.id
@@ -91,6 +107,7 @@ export function ConnectedResults({
             <View style={s.between}>
               <AppMark name={row.format || row.app} size={17} />
               <Txt size={13} font="Bold" color={purple} style={{ flex: 1 }}>
+                {inCall && proceed ? index + 1 + ' · ' : ''}
                 {subtitle}
               </Txt>
               <Round

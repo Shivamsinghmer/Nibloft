@@ -1,3 +1,5 @@
+import { useCallQuestion } from '../hooks/useCallQuestion'
+import { reminderAnswer } from '../services/callQuestions'
 import React, { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -274,8 +276,22 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
 }
 
 export function ComposeReminder() {
-  const { t, open, propose, waiting, busy } = useSession()
-  const [title, write] = useState('')
+  const { t, open, propose, waiting, busy, request, inCall, offerCallAction } = useSession()
+  const [title, write] = useState(
+    inCall && request?.type === 'tool' && request.key === 'compose' ? request.note || '' : '',
+  )
+  useCallQuestion(busy || waiting ? undefined : title.trim() ? 'when' : 'reminder', (text) => {
+    if (!title.trim()) {
+      if (text.length > 110) return false
+      write(text)
+      return true
+    }
+    const plan = reminderAnswer(title, text, Date.now())
+    if (!plan) return false
+    open('')
+    offerCallAction(plan)
+    return true
+  })
   const [minutes, pick] = useState(10)
   return (
     <>

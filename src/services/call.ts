@@ -22,6 +22,8 @@ export function startCall(
   onTurn: (text: string) => boolean,
   reviewing: () => boolean,
   memory?: {
+    // Only one answer to a visible clarification, never an approval.
+    answering?: () => boolean
     context: () => string[]
     pending: (value: boolean) => void
     failed: () => void
@@ -43,17 +45,24 @@ export function startCall(
   // The live agent's greeting is not reliable conversation history. For
   // resumed calls, supply the approved note explicitly on each text turn,
   // keeping Sarvam's audio capture, interruption events and native playback.
-  async function respond(text: string, excerpts: string[]) {
+  async function respond(text: string, excerpts: string[], line?: { signal: AbortSignal; review: boolean }) {
     const turn = new AbortController()
     response = turn
     memory?.pending(true)
     const timer = setTimeout(() => turn.abort(), 24000)
-    const valid = () => response === turn && !signal.aborted && !reviewing() && !!memory?.context().length
+    const valid = () =>
+      response === turn &&
+      !signal.aborted &&
+      (line
+        ? !line.signal.aborted && reviewing() === line.review
+        : !reviewing() && !!memory?.context().length)
     try {
-      const reply = await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts)
+      const reply = line ? text : await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts)
       if (!valid()) return
       if (unsafeReply(reply)) throw Error('guardrail')
-      const { pcm, rate } = await synthesize(identity, reply, 'Sarvam', turn.signal)
+      const speechIdentity =
+        line && identity.language === 'auto' ? { ...identity, language: 'en-IN' } : identity
+      const { pcm, rate } = await synthesize(speechIdentity, reply, 'Sarvam', turn.signal)
       if (!valid()) return
       if (rate !== 24000 || pcm.byteLength % 2 || pcm.byteLength < 6 || pcm.byteLength > 7990000)
         throw Error('audio')
@@ -74,7 +83,16 @@ export function startCall(
         if (!valid()) return
         await output.playAudioChunk(fromByteArray(bytes.subarray(i, i + size * 2)))
       }
+      // Android pauses playback when the queue reaches its last buffer.
+      // Give finite lines a silent tail so the last syllable drains from
+      // AudioTrack. 24 speech chunks + 6 buffers fit the 32-chunk queue.
+      const silence = fromByteArray(new Uint8Array(6400))
+      for (let i = 0; i < 6; i++) {
+        if (!valid()) return
+        await output.playAudioChunk(silence)
+      }
       if (!valid()) return
+      if (line) return Math.ceil(samples.length / 16)
       history = [...history, text, reply].slice(-10)
       memory?.onReply(reply)
     } catch {
@@ -98,8 +116,7 @@ export function startCall(
   const track = () => animateVoice(identity.who, (now) => timeline.read(now))
   let releaseFace = track()
   let wasReviewing = false
-  async function samplePlayback() {
-    if (polling || signal.aborted) return
+  function syncReview() {
     const paused = reviewing()
     if (paused !== wasReviewing) {
       wasReviewing = paused
@@ -112,6 +129,10 @@ export function startCall(
         releaseFace = track()
       }
     }
+  }
+  async function samplePlayback() {
+    if (polling || signal.aborted) return
+    syncReview()
     polling = true
     const current = timeline
     try {
@@ -144,6 +165,42 @@ export function startCall(
     voice = characterVoice(identity.who, 16000)
     output.interrupt().catch(() => finish(true))
     state('listening')
+  }
+  // Use the live PCM queue and the same face/voice effects as the call.
+  // Lines are fixed UI prompts or verified outcomes, never provider content.
+  async function speak(text: string, abort: AbortSignal, review = false) {
+    if (!ready || signal.aborted || abort.aborted || !text || reviewing() !== review) return
+    syncReview()
+    cancelResponse()
+    suppressReply = true
+    interrupt()
+    const owner = timeline
+    const stop = () => {
+      if (signal.aborted || owner !== timeline) return
+      cancelResponse()
+      interrupt()
+    }
+    abort.addEventListener('abort', stop, { once: true })
+    try {
+      const duration = await respond(text, [], { signal: abort, review })
+      if (!duration || owner !== timeline || signal.aborted || abort.aborted) return
+      // Let the native buffer drain before accepting a clarification answer.
+      if (review)
+        await new Promise<void>((resolve) => {
+          const done = () => {
+            clearTimeout(timer)
+            abort.removeEventListener('abort', done)
+            signal.removeEventListener('abort', done)
+            resolve()
+          }
+          const timer = setTimeout(done, duration + 120)
+          abort.addEventListener('abort', done, { once: true })
+          signal.addEventListener('abort', done, { once: true })
+        })
+      return owner === timeline && !signal.aborted && !abort.aborted && reviewing() === review
+    } finally {
+      abort.removeEventListener('abort', stop)
+    }
   }
   let ready = false
   let opened = false
@@ -210,7 +267,10 @@ export function startCall(
       subscription = new NativeEventEmitter(input).addListener('onAudioData', ({ audioData }) => {
         if (signal.aborted) return
         // Preserve the call clock with zero PCM while a private sheet is open.
-        const audio = reviewing() ? fromByteArray(new Uint8Array(toByteArray(audioData).length)) : audioData
+        const audio =
+          reviewing() && !memory?.answering?.()
+            ? fromByteArray(new Uint8Array(toByteArray(audioData).length))
+            : audioData
         send('media.audio_chunk', { audio_base64: audio, format: 'audio/wav', sample_rate: 16000 })
       })
       input.startRecordingWithAEC().catch(() => finish(true))
@@ -247,6 +307,11 @@ export function startCall(
               memory?.onReply(msg.content)
             }
             const text = nextTranscript(msg, Date.now())
+            if (text && reviewing() && memory?.answering?.()) {
+              suppressReply = true
+              onTurn(text)
+              break
+            }
             if (text && !reviewing()) {
               // A handled tool replaces the remote conversational response for this turn.
               cancelResponse()
@@ -266,7 +331,7 @@ export function startCall(
               suppressReply = false
               onTurn('')
             }
-            if (msg.type === 'server.event.user_interrupt') interrupt()
+            if (msg.type === 'server.event.user_interrupt' && !reviewing()) interrupt()
             break
           case 'server.action.interaction_end':
             finish()
@@ -286,5 +351,5 @@ export function startCall(
     }
   }
   void connect().catch(() => finish(true))
-  return () => finish()
+  return Object.assign(() => finish(), { speak })
 }

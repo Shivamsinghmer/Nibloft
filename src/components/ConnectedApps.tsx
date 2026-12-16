@@ -1,3 +1,5 @@
+import { useCallQuestion } from '../hooks/useCallQuestion'
+import { spokenDay, spokenTime } from '../services/callQuestions'
 import { receiptFor } from '../services/actionReply'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -152,10 +154,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   const job = useRef(false)
   const life = useRef(new AbortController())
   const chatResult =
-    !!(tool?.external || tool?.goal) &&
-    !inCall &&
-    screen === 'chat' &&
-    messages.some((m) => m.action === tool)
+    !!(tool?.external || tool?.goal) && screen === 'chat' && messages.some((m) => m.action === tool)
   const flow = draft?.workflow
   const app = draft?.app
   const account = app ? accounts[app] : null
@@ -265,7 +264,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       return next
     }
   }
-  function preparePlan() {
+  function preparePlan(requestText?: string) {
+    const request = requestText || [goal.trim(), detail?.trim()].filter(Boolean).join(' ')
     if (!eligibleGoal(request) || busy || !live) return
     stop()
     const fallback =
@@ -662,6 +662,66 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             : [t('Read'), t('Edit')].join(' / ')
     return grouped && labels.length === 1 ? access : access + ' · ' + a.label
   }
+  const missing =
+    busy || !live || restricted
+      ? undefined
+      : planning
+        ? detail !== undefined
+          ? 'goal'
+          : undefined
+        : !draft || !account
+          ? undefined
+          : draft.lookup
+            ? flow && items?.length === 0 && searchApp(draft.app)
+              ? 'search'
+              : undefined
+            : draft.google
+              ? undefined
+              : !draft.text.trim()
+                ? draft.app === 'slack'
+                  ? 'body'
+                  : 'title'
+                : draft.app === 'calendar'
+                  ? !draft.day
+                    ? 'day'
+                    : !draft.clock
+                      ? 'time'
+                      : undefined
+                  : undefined
+  useCallQuestion(
+    missing,
+    (text) => {
+      if (!missing || job.current || life.current.signal.aborted) return false
+      if (missing === 'goal') {
+        const full = goal.trim() + ' ' + text
+        if (!eligibleGoal(full)) return false
+        clarify(text)
+        preparePlan(full)
+        return true
+      }
+      if (!draft || !account) return false
+      if (missing === 'search') {
+        if (!validSearch(text)) return false
+        const next = { ...draft, lookup: { ...draft.lookup, query: text } }
+        show(undefined)
+        set(next)
+        approveRead(next, account)
+        return true
+      }
+      const value =
+        missing === 'day' ? spokenDay(text, Date.now()) : missing === 'time' ? spokenTime(text) : text
+      if (!value || value.length > (draft.app === 'slack' ? 700 : 200)) return false
+      const field = missing === 'time' ? 'clock' : missing === 'day' ? 'day' : 'text'
+      const next = { ...draft, [field]: value }
+      set(next)
+      if (matches(next, account) && payload(next, Date.now()) && (next.app !== 'slack' || account.twoWay)) {
+        if (flow) suggested.current.add('step-' + flow.index)
+        approve(next, account)
+      }
+      return true
+    },
+    flow?.index,
+  )
   const notice = busy ? (
     trail.at(-1)?.state === 'working' ? null : (
       <ActivityIndicator color={purple} />
@@ -733,7 +793,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           id="agent-plan"
           text={t('Plan with my apps')}
           disabled={busy || !live || (detail !== undefined && !detail.trim()) || !eligibleGoal(request)}
-          onPress={preparePlan}
+          onPress={() => preparePlan()}
           icon="spark"
         />
         {tool?.external && (

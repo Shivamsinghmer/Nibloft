@@ -1,3 +1,5 @@
+import { useCallFeedback } from '../hooks/useCallFeedback'
+import { questionText } from '../services/callQuestions'
 import { AppMarks, marksIn } from './AppMarks'
 import { Thinking } from './WorkActivity'
 import {
@@ -15,7 +17,7 @@ import { activityNames, localTime, parseAction } from '../services/actions'
 import { VoiceMeter } from './VoiceMeter'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { proposalName } from '../services/connected'
-import { Alert } from '../services/dialogs'
+import { Alert, currentDialog } from '../services/dialogs'
 import { AppState, ImageBackground, Keyboard, View } from 'react-native'
 import { intentOf, conversationMotion, responseFor } from '../model'
 import { useSession } from '../hooks/useSession'
@@ -26,7 +28,7 @@ import { Action, Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui
 const labels = {
   en: [
     'Call',
-    'Your microphone streams to our AI voice provider, which may keep audio and transcripts. Nibloft may also send planning and reminder requests to the provider for review. Starting fresh shares no saved notes. Calls end after 3 minutes.',
+    'Your microphone streams to our AI voice provider, which may keep audio and transcripts. Nibloft may also send planning and reminder requests to the provider for review. Starting fresh shares no saved notes. During a spoken question, the mic listens for one answer for up to 20 seconds. It pauses for approvals. Calls end after 3 minutes.',
     'Connecting…',
     'Listening',
     'Speaking',
@@ -34,7 +36,7 @@ const labels = {
   ],
   hi: [
     'कॉल',
-    'आपकी आवाज़ सीधे हमारी AI वॉइस सेवा को भेजी जाएगी। यह सेवा ऑडियो और बातचीत का टेक्स्ट रख सकती है। योजना और रिमाइंडर के अनुरोध भी इस सेवा को भेजे जा सकते हैं। नई कॉल में सहेजे गए नोट नहीं भेजे जाएंगे। कॉल 3 मिनट में बंद हो जाएगी।',
+    'आपकी आवाज़ सीधे हमारी AI वॉइस सेवा को भेजी जाएगी। यह सेवा ऑडियो और बातचीत का टेक्स्ट रख सकती है। योजना और रिमाइंडर के अनुरोध भी इस सेवा को भेजे जा सकते हैं। नई कॉल में सहेजे गए नोट नहीं भेजे जाएंगे। सवाल के बाद माइक एक जवाब के लिए 20 सेकंड तक चालू रहेगा। मंज़ूरी देते समय माइक बंद रहेगा। कॉल 3 मिनट में बंद हो जाएगी।',
     'जुड़ रहे हैं…',
     'सुन रहा है',
     'बोल रहा है',
@@ -42,7 +44,7 @@ const labels = {
   ],
   mix: [
     'Call',
-    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Plan aur reminder requests bhi share ho sakti hain. Nayi call mein saved notes share nahi honge. Call 3 minute mein band ho jayegi.',
+    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Plan aur reminder requests bhi share ho sakti hain. Nayi call mein saved notes share nahi honge. Sawaal ke baad mic ek jawab ke liye 20 seconds tak on rahega. Approval ke waqt mic band rahega. Call 3 minute mein band ho jayegi.',
     'Connect ho raha hai…',
     'Sun raha hai',
     'Bol raha hai',
@@ -170,7 +172,10 @@ export function CallSetup() {
 }
 
 export function CallPrivacy() {
-  const { language, setCalling, name } = useSession()
+  const { language, lang, setCalling, name, question, answering, asking, setQuestion, typing } = useSession()
+  const active = !!question && answering === question && !typing && !currentDialog()
+  const prompting = !!question && asking === question
+  const state = active ? copy(language[0])[3] : prompting ? copy(language[0])[4] : undefined
   const paused =
     language[0] === 'hi-IN' ? 'माइक बंद है' : language[0] === 'hinglish' ? 'Mic band hai' : 'Mic paused'
   return (
@@ -185,10 +190,21 @@ export function CallPrivacy() {
         marginBottom: 10,
       }}
     >
-      <Icon n="mute" size={18} color={purple} />
-      <Txt font="Bold" size={13} color={purple} style={{ flex: 1 }}>
-        {name} · {paused}
-      </Txt>
+      <Icon n={active ? 'mic' : prompting ? 'hear' : 'mute'} size={18} color={active ? '#087255' : purple} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Txt accessibilityLiveRegion="polite" font="Bold" color={active ? '#087255' : purple} size={13}>
+          {name} · {state || paused}
+        </Txt>
+        {!!question && <Txt size={14}>{questionText(question.kind, lang)}</Txt>}
+      </View>
+      {!!question && !typing && (
+        <Round
+          icon={active || prompting ? 'mute' : 'mic'}
+          label={active || prompting ? paused : copy(language[0])[3]}
+          size={36}
+          onPress={() => setQuestion({ ...question, manualPause: active || prompting })}
+        />
+      )}
       <Tap onPress={() => setCalling(false)} style={{ padding: 5 }}>
         <Txt font="Bold" size={13} color="#A12547">
           {copy(language[0])[5]}
@@ -234,6 +250,7 @@ export function CallRoom() {
   })
   const last = messages.at(-1)?.action !== initialAction.current ? messages.at(-1)?.action : undefined
   const status = last && 'status' in last ? last.status : undefined
+  const feedback = useCallFeedback(last, phase !== 'connecting')
   const saved = last?.type === 'plan' && status === 'saved'
   const again = last && (!status || saved)
   const lastTitle =
@@ -313,7 +330,8 @@ export function CallRoom() {
         const current = latest.current
         const intent = intentOf(text, match)
         express(text ? conversationMotion(intent, false, text) : 2)
-        if (!text || current.panel || current.busy || job.current || !current.inCall) return false
+        if (!text || current.busy || job.current || !current.inCall) return false
+        if (current.panel && !feedback.canAnswer()) return true
         if (
           intent === 'danger' ||
           underageDisclosure(text) ||
@@ -325,6 +343,10 @@ export function CallRoom() {
           if (underageDisclosure(text)) current.restrictSession()
           if (intent === 'danger') Alert.alert(t('Your companion'), t(responseFor('danger', who, 0, false)))
           else if (!underageDisclosure(text)) Alert.alert(t('Voice'), callWords(current.lang).invalid)
+          return true
+        }
+        if (current.panel) {
+          feedback.answer(text)
           return true
         }
         const action = voiceProposal(
@@ -349,9 +371,10 @@ export function CallRoom() {
         else offer(action)
         return true
       },
-      () => pause.current || !!job.current,
+      () => pause.current || !!job.current || !!currentDialog(),
       {
         context,
+        answering: feedback.canAnswer,
         pending: (value) => {
           if (alive) {
             thinking(value)
@@ -372,6 +395,7 @@ export function CallRoom() {
         },
       },
     )
+    feedback.transport.current = end
     const watcher = AppState.addEventListener('change', (value) => {
       if (value === 'background') {
         if (!latest.current.recall.book.calls) latest.current.notebook.current?.discard()
@@ -380,6 +404,7 @@ export function CallRoom() {
     })
     return () => {
       alive = false
+      feedback.transport.current = null
       watcher.remove()
       clearInterval(timer)
       job.current?.abort()
@@ -467,6 +492,11 @@ export function CallRoom() {
                 : phase === 'speaking'
                   ? speaking
                   : listening}
+        </Txt>
+      )}
+      {!!feedback.result && (
+        <Txt center size={15} font="Bold" color={purple} numberOfLines={3}>
+          {feedback.result}
         </Txt>
       )}
       {last && (

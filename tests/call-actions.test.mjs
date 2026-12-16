@@ -1,3 +1,12 @@
+import {
+  cleanAnswer,
+  choiceIndex,
+  spokenAddress,
+  spokenDay,
+  spokenTime,
+  reminderAnswer,
+  questionText,
+} from '../src/services/callQuestions.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -284,13 +293,23 @@ test('a single voice session stays connected for review, mutes private audio and
       headers: { 'Content-Type': 'audio/pcm', 'x-audio-rate': '24000' },
     })
   })
+  let listeningForAnswer = false
+  const answers = []
   const resumed = startCall(
     { who: 1, level: 5, language: 'en-IN' },
     () => {},
     () => {},
-    () => false,
+    (text) => {
+      if (listeningForAnswer) {
+        answers.push(text)
+        listeningForAnswer = false
+        return true
+      }
+      return false
+    },
     () => reviewing,
     {
+      answering: () => listeningForAnswer,
       context: () => ['My dog is Mango'],
       pending: () => {},
       failed: () => assert.fail('speech'),
@@ -315,5 +334,69 @@ test('a single voice session stays connected for review, mutes private audio and
   await tick()
   assert.equal(played.length, playedCount)
   assert.deepEqual(requests[1].history, ['What was his name?', 'Mango plays ball.'])
+  // The call can speak in its existing audio queue while approvals are muted.
+  const abort = new AbortController()
+  reviewing = true
+  assert.equal(await resumed.speak('Wrong phase', abort.signal), undefined)
+  assert.equal(await resumed.speak('Which one?', abort.signal, true), true)
+  assert.ok(played.length > playedCount)
+  assert.ok(played.length - playedCount <= 32)
+  assert.ok(played.slice(-6).every((chunk) => Buffer.from(chunk, 'base64').equals(Buffer.alloc(6400))))
+  const count = played.length
+  play()
+  assert.equal(played.length, count)
+  capture({ audioData })
+  assert.deepEqual(Buffer.from(sent.at(-1).audio_base64, 'base64'), Buffer.alloc(1600))
+  say('approve')
+  assert.equal(answers.length, 0)
+  listeningForAnswer = true
+  capture({ audioData })
+  assert.equal(sent.at(-1).audio_base64, audioData)
+  ws.event('server.event.transcription', { role: 'user', content: 'the second', partial: true })
+  say('number two', 'bot')
+  say('the second one')
+  say('send it')
+  assert.deepEqual(answers, ['the second one'])
+  capture({ audioData })
+  assert.deepEqual(Buffer.from(sent.at(-1).audio_base64, 'base64'), Buffer.alloc(1600))
+  reviewing = false
+  assert.equal(await resumed.speak('I added your plan.', abort.signal), true)
+  assert.equal(requests.length, 2)
+  assert.deepEqual(replies, ['Mango plays ball.'])
+  const finalCount = played.length
+  abort.abort()
+  assert.equal(await resumed.speak('No more', abort.signal), undefined)
   resumed()
+  await resumed.speak('After hang up', new AbortController().signal)
+  assert.equal(played.length, finalCount)
+})
+test('a missing reminder time leads to a question then a reviewable plan', () => {
+  const tool = propose('Hey Zippy, remind me to stretch.')
+  assert.equal(tool.key, 'compose')
+  assert.equal(tool.note, 'stretch')
+  assert.equal(propose('Set a reminder').key, 'compose')
+  for (const value of ['in ten minutes', '10 minutes', 'दस मिनट बाद', '10 minutes baad']) {
+    const plan = reminderAnswer(tool.note, value, now)
+    assert.equal(plan.steps[0].title, 'stretch')
+    assert.equal(plan.steps[0].due, now + 600000)
+  }
+  for (const value of ['approve', 'yes', 'six', 'tomorrow', '10 minutes and post to Slack'])
+    assert.equal(reminderAnswer(tool.note, value, now), undefined)
+  assert.equal(reminderAnswer('stretch', 'at six P.M.', now).steps[0].due, +new Date(2026, 11, 15, 18))
+  assert.equal(reminderAnswer('stretch', 'tomorrow at 3pm', now).steps[0].due, +new Date(2026, 11, 16, 15))
+})
+test('only clear voice answers populate date, recipient and visible result fields', () => {
+  for (const text of ['the second one', 'number two', '2', 'दूसरा', '२', 'option 2'])
+    assert.equal(choiceIndex(text, 2), 1)
+  for (const text of ['2 or 1', 'third', '0', 'approve', 'send the second one'])
+    assert.equal(choiceIndex(text, 2), -1)
+  assert.equal(spokenTime('शाम छह बजे'), '18:00')
+  assert.equal(spokenTime('6pm'), '18:00')
+  assert.equal(spokenTime('6'), '')
+  assert.equal(spokenDay('कल', now), '2026-12-16')
+  assert.equal(spokenDay('next week', now), '')
+  assert.equal(spokenAddress('student at school dot org.'), 'student@school.org')
+  assert.equal(spokenAddress('one@example.org or two@example.org'), '')
+  for (const s of ['yes', 'approve', 'send it', 'go ahead', 'ठीक है']) assert.equal(cleanAnswer(s), '')
+  assert.notEqual(questionText('when', 1, true), questionText('when', 1))
 })

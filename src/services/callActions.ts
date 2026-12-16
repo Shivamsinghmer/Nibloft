@@ -110,7 +110,7 @@ function spokenRequest(raw: string) {
     return normalized
   return normalized.replace(/(?:,? please)?[.!?।,]*$/i, '').trim()
 }
-function times(text: string) {
+export function times(text: string) {
   return text
     .replace(/\b([ap])\.?\s*m\.?(?=\s|$)/gi, '$1m')
     .replace(
@@ -202,6 +202,14 @@ export function voiceProposal(raw: string, ctx: CallContext, now: number): CallP
       (_, n: string, u: string, title: string) =>
         'remind me to ' + title + ' in ' + n + (/ghante/i.test(u) ? ' hours' : ' minutes'),
     )
+  const incomplete = /^(?:remind me to|set (?:a )?reminder (?:to|for)) (.{1,110})$/i.exec(request)
+  if (
+    incomplete &&
+    !/\b(?:at|in|after|on|tomorrow|today|next|every|daily|morning|tonight|evening|noon|midnight|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\d/i.test(
+      incomplete[1],
+    )
+  )
+    return { type: 'tool', key: 'compose', note: incomplete[1] }
   const local = localAction(request, now) ?? chatTool(request, ctx.level, ctx.tasks, ctx.t, ctx.briefing)
   if (local) return local
   // Limit planning to explicit requests. Never forward unrelated turns, call

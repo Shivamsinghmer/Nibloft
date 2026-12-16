@@ -1,3 +1,4 @@
+import type { CallQuestion } from '../services/callQuestions'
 import { callNotebook, openingFor, type CallNote } from '../services/callNotes'
 import { bookKey } from '../services/recall'
 import { permitted } from '../services/chatTools'
@@ -28,6 +29,9 @@ export function useSessionState() {
     [panel, sheet] = useState(''),
     [reduce, motion] = useState(false)
 
+  const [question, setQuestion] = useState<CallQuestion>()
+  const [answering, setAnswering] = useState<CallQuestion>()
+  const [asking, setAsking] = useState<CallQuestion>()
   const [calling, setCalling] = useState(false)
   const [typing, type] = useState(false)
   const [playing, setPlaying] = useState<number | null>(null)
@@ -362,6 +366,12 @@ export function useSessionState() {
     },
     clearChat: resetConversation,
     beginCall,
+    question,
+    setQuestion,
+    answering,
+    setAnswering,
+    asking,
+    setAsking,
     restrictSession,
     notebook,
     resumeAt,
