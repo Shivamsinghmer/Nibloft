@@ -1,3 +1,4 @@
+import { AppMark, AppMarks, marksIn } from './AppMarks'
 import React, { useEffect, useRef, useState } from 'react'
 import { Alert } from '../services/dialogs'
 import { AppState, View } from 'react-native'
@@ -119,6 +120,7 @@ export function ScheduledReview({ routine, report, accounts, busy, refresh }: Pr
           {!hasPlan &&
             blocks.map(({ app, due }, i) => (
               <View key={app} style={{ backgroundColor: 'white', borderRadius: 15, padding: 12, gap: 5 }}>
+                <AppMark name={app} size={16} />
                 <Txt font="Bold" color={purple} size={14}>
                   {due ? clock(due) + ' · 30′' : t('No reminder')} · {steps[i].title}
                 </Txt>
@@ -145,6 +147,7 @@ export function ScheduledReview({ routine, report, accounts, busy, refresh }: Pr
       )}
       {routine.automation.route && (
         <>
+          <AppMarks names={marksIn(routeName(routine.automation))} />
           <Txt font="Bold">{routeName(routine.automation)}</Txt>
           {prepared?.outcome ? (
             <Txt color={purple}>

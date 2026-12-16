@@ -16,6 +16,7 @@ export type Step = {
   clock?: string
 }
 export type Workflow = {
+  guided?: boolean
   goal?: string
   occurrence?: string
   steps: Step[]

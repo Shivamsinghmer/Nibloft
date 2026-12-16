@@ -1,3 +1,4 @@
+import { Thinking } from '../components/WorkActivity'
 import { RecentCall } from '../components/CallNotes'
 import { Bookmark, RecallChip, FollowUp } from '../components/Recollections'
 import { AgentCard } from '../components/AgentCard'
@@ -5,14 +6,7 @@ import { VoiceMeter } from '../components/VoiceMeter'
 import { VoiceInput } from '../components/VoiceInput'
 import { VoiceCall } from '../components/VoiceCall'
 import React, { useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  ImageBackground,
-  useWindowDimensions,
-  ScrollView,
-  TextInput,
-  View,
-} from 'react-native'
+import { ImageBackground, useWindowDimensions, ScrollView, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type Message } from '../model'
 import {
@@ -201,10 +195,7 @@ export function Chat() {
         {!waiting && !listening && <FollowUp />}
         {waiting && (
           <View style={[s.between, { backgroundColor: '#EDE7FF', borderRadius: 20, padding: 12 }]}>
-            <ActivityIndicator color={purple} />
-            <Txt size={14} style={{ flex: 1 }} color={purple} font="Bold">
-              {t(planning ? 'Plan my day' : 'Let’s think it through together.')}
-            </Txt>
+            <Thinking label={t(planning ? 'Plan my day' : 'Let’s think it through together.')} />
             <Round label={t('Stop')} onPress={stopRun} active icon="stop" size={36} />
           </View>
         )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Alert } from '../services/dialogs'
 import { TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
@@ -12,7 +12,10 @@ import { WorkspacePreview } from './WorkspacePreview'
 import { Action, Txt, styles as s, sub, purple } from '../ui'
 
 type Props = {
+  starting: (label: string) => void
+  trail: import('../services/chatTools').ActivityStep[]
   draft: Draft
+  dismiss: () => void
   work: GoogleWork
   account?: Account | null
   busy: boolean
@@ -23,7 +26,20 @@ type Props = {
   back: () => void
 }
 
-export function GoogleEditor({ draft, work, account, busy, run, signal, finish, back, next }: Props) {
+export function GoogleEditor({
+  draft,
+  dismiss,
+  starting,
+  trail,
+  work,
+  account,
+  busy,
+  run,
+  signal,
+  finish,
+  back,
+  next,
+}: Props) {
   const { t, stop, live, level, restricted, who, provider, language } = useSession()
   const [w, set] = useState(work)
   const [notes, instruct] = useState(work.prompt || '')
@@ -79,27 +95,62 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
     ]
       .filter(Boolean)
       .join('\n\n')
-    Alert.alert(label(send) + ' · ' + (w.format ? formats[w.format].name : apps[draft.app]), message, [
-      { text: t('Cancel'), style: 'cancel' },
-      {
-        text: label(send),
-        onPress: () =>
-          void run(async () => {
-            if (signal.aborted || Date.now() > deadline || !validWork(snapshot, draft.app, a.id, Date.now()))
-              throw Error('stale')
-            let fileId: string | undefined
-            const result = await executeApproved({ ...draft, google: snapshot }, a.id, signal, (id) => {
-              fileId = id
-            })
-            if (signal.aborted) return
-            if (result === 'stale') throw Error('stale')
-            if (result !== 'unknown' && result !== 'saved') throw Error('rejected')
-            await finish(result, snapshot, fileId)
-            Alert.alert(label(send), t(result === 'saved' ? 'Done' : 'Check the app before retrying'))
-          }),
-      },
-    ])
+    Alert.alert(
+      label(send) + ' · ' + (w.format ? formats[w.format].name : apps[draft.app]),
+      message,
+      [
+        { text: t('Cancel'), style: 'cancel', onPress: draft.workflow?.guided ? dismiss : undefined },
+        ...(draft.workflow?.guided ? [{ text: t('Edit') }] : []),
+        {
+          text: label(send),
+          onPress: () =>
+            void run(async () => {
+              if (
+                signal.aborted ||
+                Date.now() > deadline ||
+                !validWork(snapshot, draft.app, a.id, Date.now())
+              )
+                throw Error('stale')
+              starting(
+                isMail
+                  ? send
+                    ? 'Send'
+                    : 'Save draft'
+                  : share
+                    ? 'Share file'
+                    : w.kind === 'edit'
+                      ? 'Save changes'
+                      : 'Create file',
+              )
+              let fileId: string | undefined
+              const result = await executeApproved({ ...draft, google: snapshot }, a.id, signal, (id) => {
+                fileId = id
+              })
+              if (signal.aborted) return
+              if (result === 'stale') throw Error('stale')
+              if (result !== 'unknown' && result !== 'saved') throw Error('rejected')
+              await finish(result, snapshot, fileId)
+              if (
+                result === 'saved' &&
+                draft.workflow?.guided &&
+                draft.workflow.index + 1 < draft.workflow.steps.length
+              )
+                return
+              Alert.alert(label(send), t(result === 'saved' ? 'Done' : 'Check the app before retrying'))
+            }),
+        },
+      ],
+      undefined,
+      trail,
+    )
   }
+  const offered = useRef(false)
+  useEffect(() => {
+    if (offered.current || !draft.workflow?.guided || !allowed || !account || reading || signal.aborted)
+      return
+    offered.current = true
+    if (validWork(w, draft.app, account.id, Date.now())) preview(!!w.send)
+  }, [allowed, account?.id])
   function assist() {
     if (!notes.trim() || !permittedText(notes) || busy || !live || restricted || level < 5) return
     stop()
@@ -200,7 +251,12 @@ export function GoogleEditor({ draft, work, account, busy, run, signal, finish, 
           )}
         </Txt>
         {!!w.source?.sender && <Txt size={14}>{w.source.sender}</Txt>}
-        {(isMail || share) && field('to', t('Recipient'), reply)}
+        {(isMail || share) &&
+          field(
+            'to',
+            draft.workflow?.guided && !reply && !w.to ? t('Who should receive this?') : t('Recipient'),
+            reply,
+          )}
         {field('title', isMail ? t('Subject') : t('Title'), reply || !!w.source)}
         {share && (
           <Txt font="Bold" color={purple}>

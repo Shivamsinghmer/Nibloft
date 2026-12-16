@@ -1,3 +1,5 @@
+import { AppMarks, marksIn } from './AppMarks'
+import { WorkActivity } from './WorkActivity'
 import React, { useEffect, useRef } from 'react'
 import {
   Animated,
@@ -30,6 +32,7 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
   const cancel = buttons.find((b) => b.style === 'cancel')
   const body = success && message === t('Done') ? title : message
   const heading = success ? t('Done') : title
+  const brands = marksIn(title)
   const compact = height < 575 || fontScale > 1.28
   const size = compact ? 62 : 108
   const actor = [0, 1, 2].includes(who) ? who : 0
@@ -85,7 +88,11 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
           muted ? s.quiet : destructive ? s.destructive : s.confirm,
         ]}
       >
-        {!muted && <Icon n={destructive ? 'delete' : 'check'} color="white" size={19} weight={2.3} />}
+        {marksIn(text).length ? (
+          <AppMarks names={marksIn(text)} />
+        ) : (
+          !muted && <Icon n={destructive ? 'delete' : 'check'} color="white" size={19} weight={2.3} />
+        )}
         <Txt
           font="Bold"
           center
@@ -164,6 +171,11 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
             style={{ flexShrink: 1 }}
             contentContainerStyle={s.text}
           >
+            {!!brands.length && (
+              <View style={{ alignSelf: 'center' }}>
+                <AppMarks names={brands} size={23} />
+              </View>
+            )}
             <Txt
               accessibilityRole="header"
               accessibilityLiveRegion="polite"
@@ -173,10 +185,15 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
             >
               {heading}
             </Txt>
+            {!!dialog.activity?.length && <WorkActivity compact events={dialog.activity} />}
             {dialog.details?.map((row, i) => (
               <View key={i} style={s.detail}>
                 <View style={[s.token, { backgroundColor: row.active ? '#EAE3FF' : '#ECEAF1' }]}>
-                  <Icon n={row.icon} color={row.active ? purple : '#716980'} size={20} />
+                  {marksIn(row.label).length ? (
+                    <AppMarks names={marksIn(row.label)} />
+                  ) : (
+                    <Icon n={row.icon} color={row.active ? purple : '#716980'} size={20} />
+                  )}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt font="Bold" size={15}>

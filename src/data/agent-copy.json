@@ -3,216 +3,360 @@
     "Plan with my apps",
     "Check the result",
     "Try a more specific request",
-    "Use this text for AI drafting?"
+    "Use this text for AI drafting?",
+    "Read the email only if exactly one matches.",
+    "Activity",
+    "Which one should I use?",
+    "Who should receive this?"
   ],
   [
     "मेरे ऐप्स से योजना बनाएँ",
     "नतीजा जाँचें",
     "ज़्यादा स्पष्ट अनुरोध करें",
-    "इस टेक्स्ट से AI ड्राफ़्ट बनाए?"
+    "इस टेक्स्ट से AI ड्राफ़्ट बनाए?",
+    "सिर्फ़ एक ईमेल मिलने पर ही उसे पढ़ें।",
+    "गतिविधि",
+    "किसका इस्तेमाल करूँ?",
+    "इसे किसे भेजूँ?"
   ],
   [
     "Mere apps se plan banao",
     "Result check karo",
     "Thoda aur detail dein",
-    "Is text se AI draft banaye?"
+    "Is text se AI draft banaye?",
+    "Sirf ek email match ho toh use padhein.",
+    "Activity",
+    "Kaunsa use karun?",
+    "Ise kisko bhejun?"
   ],
   [
     "আমার অ্যাপ দিয়ে পরিকল্পনা",
     "ফলাফল যাচাই করুন",
     "আরও নির্দিষ্ট করে বলুন",
-    "এই লেখা দিয়ে AI খসড়া তৈরি করবে?"
+    "এই লেখা দিয়ে AI খসড়া তৈরি করবে?",
+    "শুধু একটি ইমেল মিললেই সেটি পড়ুন।",
+    "কার্যকলাপ",
+    "কোনটি ব্যবহার করব?",
+    "কাকে পাঠাব?"
   ],
   [
     "મારી ઍપ સાથે યોજના બનાવો",
     "પરિણામ તપાસો",
     "વધુ સ્પષ્ટ રીતે કહો",
-    "આ લખાણથી AI ડ્રાફ્ટ બનાવે?"
+    "આ લખાણથી AI ડ્રાફ્ટ બનાવે?",
+    "ફક્ત એક જ ઈમેલ મળે તો જ વાંચો.",
+    "પ્રવૃત્તિ",
+    "કયું વાપરું?",
+    "કોને મોકલું?"
   ],
   [
     "ನನ್ನ ಆ್ಯಪ್‌ಗಳೊಂದಿಗೆ ಯೋಜಿಸಿ",
     "ಫಲಿತಾಂಶ ಪರಿಶೀಲಿಸಿ",
     "ಹೆಚ್ಚು ನಿರ್ದಿಷ್ಟವಾಗಿ ಕೇಳಿ",
-    "ಈ ಪಠ್ಯದಿಂದ AI ಕರಡು ರಚಿಸಲೇ?"
+    "ಈ ಪಠ್ಯದಿಂದ AI ಕರಡು ರಚಿಸಲೇ?",
+    "ಒಂದೇ ಇಮೇಲ್ ಹೊಂದಿಕೆಯಾದರೆ ಮಾತ್ರ ಓದಿ.",
+    "ಚಟುವಟಿಕೆ",
+    "ಯಾವುದನ್ನು ಬಳಸಲಿ?",
+    "ಯಾರಿಗೆ ಕಳುಹಿಸಲಿ?"
   ],
   [
     "എന്റെ ആപ്പുകൾ ഉപയോഗിച്ച് ആസൂത്രണം ചെയ്യുക",
     "ഫലം പരിശോധിക്കുക",
     "കൂടുതൽ വ്യക്തമായി പറയൂ",
-    "ഈ വാചകം ഉപയോഗിച്ച് AI കരട് തയ്യാറാക്കട്ടെ?"
+    "ഈ വാചകം ഉപയോഗിച്ച് AI കരട് തയ്യാറാക്കട്ടെ?",
+    "ഒരൊറ്റ ഇമെയിൽ മാത്രം പൊരുത്തപ്പെട്ടാൽ വായിക്കുക.",
+    "പ്രവർത്തനം",
+    "ഏത് ഉപയോഗിക്കണം?",
+    "ആർക്ക് അയയ്ക്കണം?"
   ],
   [
     "माझ्या ॲप्ससह नियोजन करा",
     "निकाल तपासा",
     "अधिक स्पष्टपणे सांगा",
-    "या मजकुरावरून AI मसुदा तयार करू?"
+    "या मजकुरावरून AI मसुदा तयार करू?",
+    "एकच ईमेल जुळल्यास तो वाचा.",
+    "हालचाली",
+    "कोणते वापरू?",
+    "कोणाला पाठवू?"
   ],
   [
     "ମୋ ଆପ୍‌ ସହିତ ଯୋଜନା କରନ୍ତୁ",
     "ଫଳାଫଳ ଯାଞ୍ଚ କରନ୍ତୁ",
     "ଅଧିକ ସ୍ପଷ୍ଟ ଭାବରେ କୁହନ୍ତୁ",
-    "ଏହି ଲେଖାରୁ AI ଡ୍ରାଫ୍ଟ କରିବ?"
+    "ଏହି ଲେଖାରୁ AI ଡ୍ରାଫ୍ଟ କରିବ?",
+    "କେବଳ ଗୋଟିଏ ଇମେଲ୍ ମେଳ ହେଲେ ତାହା ପଢ଼ନ୍ତୁ।",
+    "କାର୍ଯ୍ୟକଳାପ",
+    "କେଉଁଟି ବ୍ୟବହାର କରିବି?",
+    "କାହାକୁ ପଠାଇବି?"
   ],
   [
     "ਮੇਰੀਆਂ ਐਪਾਂ ਨਾਲ ਯੋਜਨਾ ਬਣਾਓ",
     "ਨਤੀਜਾ ਜਾਂਚੋ",
     "ਹੋਰ ਸਪੱਸ਼ਟ ਕਰਕੇ ਦੱਸੋ",
-    "ਇਸ ਲਿਖਤ ਤੋਂ AI ਖਰੜਾ ਬਣਾਵੇ?"
+    "ਇਸ ਲਿਖਤ ਤੋਂ AI ਖਰੜਾ ਬਣਾਵੇ?",
+    "ਸਿਰਫ਼ ਇੱਕ ਈਮੇਲ ਮੇਲ ਖਾਣ ’ਤੇ ਹੀ ਪੜ੍ਹੋ।",
+    "ਸਰਗਰਮੀ",
+    "ਕਿਹੜਾ ਵਰਤਾਂ?",
+    "ਕਿਸ ਨੂੰ ਭੇਜਾਂ?"
   ],
   [
     "எனது செயலிகளுடன் திட்டமிடு",
     "முடிவைச் சரிபார்",
     "மேலும் தெளிவாகக் கேளுங்கள்",
-    "இந்த உரையை AI வரைவு எழுதப் பயன்படுத்தலாமா?"
+    "இந்த உரையை AI வரைவு எழுதப் பயன்படுத்தலாமா?",
+    "ஒரே ஒரு மின்னஞ்சல் பொருந்தினால் மட்டும் படிக்கவும்.",
+    "செயல்பாடு",
+    "எதைப் பயன்படுத்தலாம்?",
+    "யாருக்கு அனுப்ப வேண்டும்?"
   ],
   [
     "నా యాప్‌లతో ప్లాన్ చేయి",
     "ఫలితాన్ని తనిఖీ చేయి",
     "ఇంకాస్త వివరంగా అడగండి",
-    "ఈ వచనంతో AI ముసాయిదా తయారు చేయాలా?"
+    "ఈ వచనంతో AI ముసాయిదా తయారు చేయాలా?",
+    "ఒకే ఇమెయిల్ సరిపోలితే మాత్రమే చదవండి.",
+    "కార్యకలాపం",
+    "దేనిని ఉపయోగించాలి?",
+    "ఎవరికి పంపాలి?"
   ],
   [
     "Planificar con mis apps",
     "Verificar el resultado",
     "Prueba con una petición más concreta",
-    "¿Usar este texto para redactar con IA?"
+    "¿Usar este texto para redactar con IA?",
+    "Leer el correo solo si hay una única coincidencia.",
+    "Actividad",
+    "¿Cuál uso?",
+    "¿A quién se lo envío?"
   ],
   [
     "Planifier avec mes applis",
     "Vérifier le résultat",
     "Précisez votre demande",
-    "Utiliser ce texte pour rédiger avec l’IA ?"
+    "Utiliser ce texte pour rédiger avec l’IA ?",
+    "Lire le message uniquement s’il y a un seul résultat.",
+    "Activité",
+    "Lequel utiliser ?",
+    "À qui l’envoyer ?"
   ],
   [
     "Planejar com meus apps",
     "Verificar o resultado",
     "Faça um pedido mais específico",
-    "Usar este texto para redigir com IA?"
+    "Usar este texto para redigir com IA?",
+    "Ler o e-mail apenas se houver um único resultado.",
+    "Atividade",
+    "Qual devo usar?",
+    "Para quem devo enviar?"
   ],
   [
     "Mit meinen Apps planen",
     "Ergebnis prüfen",
     "Bitte genauer formulieren",
-    "Diesen Text für den KI-Entwurf verwenden?"
+    "Diesen Text für den KI-Entwurf verwenden?",
+    "E-Mail nur bei genau einem Treffer lesen.",
+    "Aktivität",
+    "Welchen Eintrag soll ich verwenden?",
+    "An wen soll ich das senden?"
   ],
   [
     "Pianifica con le mie app",
     "Verifica il risultato",
     "Fai una richiesta più precisa",
-    "Usare questo testo per la bozza con IA?"
+    "Usare questo testo per la bozza con IA?",
+    "Leggi l’email solo se c’è un unico risultato.",
+    "Attività",
+    "Quale uso?",
+    "A chi lo invio?"
   ],
   [
     "Plannen met mijn apps",
     "Resultaat controleren",
     "Maak je verzoek specifieker",
-    "Deze tekst gebruiken voor een AI-concept?"
+    "Deze tekst gebruiken voor een AI-concept?",
+    "Lees de e-mail alleen bij precies één resultaat.",
+    "Activiteit",
+    "Welke zal ik gebruiken?",
+    "Naar wie zal ik dit sturen?"
   ],
   [
     "Planuj z moimi aplikacjami",
     "Sprawdź wynik",
     "Sprecyzuj prośbę",
-    "Użyć tego tekstu do szkicu z AI?"
+    "Użyć tego tekstu do szkicu z AI?",
+    "Odczytaj e-mail tylko przy jednym wyniku.",
+    "Aktywność",
+    "Którego wpisu użyć?",
+    "Do kogo to wysłać?"
   ],
   [
     "План с моими приложениями",
     "Проверить результат",
     "Уточните запрос",
-    "Использовать этот текст для черновика с ИИ?"
+    "Использовать этот текст для черновика с ИИ?",
+    "Прочитать письмо только при одном совпадении.",
+    "Действия",
+    "Что выбрать?",
+    "Кому отправить?"
   ],
   [
     "План із моїми застосунками",
     "Перевірити результат",
     "Уточніть запит",
-    "Використати цей текст для чернетки з ШІ?"
+    "Використати цей текст для чернетки з ШІ?",
+    "Прочитати лист лише за одного збігу.",
+    "Дії",
+    "Що вибрати?",
+    "Кому надіслати?"
   ],
   [
     "Uygulamalarımla planla",
     "Sonucu doğrula",
     "Daha net bir istekte bulun",
-    "Bu metin yapay zekâ taslağında kullanılsın mı?"
+    "Bu metin yapay zekâ taslağında kullanılsın mı?",
+    "Yalnızca bir eşleşme varsa e-postayı oku.",
+    "Etkinlik",
+    "Hangisini kullanayım?",
+    "Kime göndereyim?"
   ],
   [
     "خطط باستخدام تطبيقاتي",
     "تحقق من النتيجة",
     "حدّد طلبك أكثر",
-    "هل تريد استخدام هذا النص لإنشاء مسودة بالذكاء الاصطناعي؟"
+    "هل تريد استخدام هذا النص لإنشاء مسودة بالذكاء الاصطناعي؟",
+    "اقرأ البريد فقط إذا تطابقت رسالة واحدة بالضبط.",
+    "النشاط",
+    "أيّها أستخدم؟",
+    "إلى من أرسل هذا؟"
   ],
   [
     "תכנון עם האפליקציות שלי",
     "בדיקת התוצאה",
     "נא לפרט את הבקשה",
-    "להשתמש בטקסט לטיוטה עם בינה מלאכותית?"
+    "להשתמש בטקסט לטיוטה עם בינה מלאכותית?",
+    "לקרוא את ההודעה רק אם יש התאמה אחת.",
+    "פעילות",
+    "במה להשתמש?",
+    "למי לשלוח את זה?"
   ],
   [
     "برنامه‌ریزی با برنامه‌های من",
     "بررسی نتیجه",
     "درخواست را دقیق‌تر بیان کنید",
-    "از این متن برای پیش‌نویس هوش مصنوعی استفاده شود؟"
+    "از این متن برای پیش‌نویس هوش مصنوعی استفاده شود؟",
+    "فقط اگر یک ایمیل مطابقت داشت آن را بخوان.",
+    "فعالیت",
+    "از کدام استفاده کنم؟",
+    "برای چه کسی بفرستم؟"
   ],
   [
     "میری ایپس کے ساتھ منصوبہ بنائیں",
     "نتیجہ چیک کریں",
     "مزید تفصیل سے بتائیں",
-    "اس متن سے AI مسودہ بنائے؟"
+    "اس متن سے AI مسودہ بنائے؟",
+    "صرف ایک ای میل ملنے پر ہی اسے پڑھیں۔",
+    "سرگرمی",
+    "کون سا استعمال کروں؟",
+    "کسے بھیجوں؟"
   ],
   [
     "用我的应用规划",
     "核实结果",
     "请更具体地描述需求",
-    "用这段文字生成 AI 草稿吗？"
+    "用这段文字生成 AI 草稿吗？",
+    "仅在恰好匹配一封邮件时读取。",
+    "活动",
+    "要用哪一项？",
+    "要发给谁？"
   ],
   [
     "アプリを使って計画する",
     "結果を確認",
     "もう少し具体的に伝えてください",
-    "このテキストでAIの下書きを作成しますか？"
+    "このテキストでAIの下書きを作成しますか？",
+    "一致するメールが1件の場合のみ読みます。",
+    "アクティビティ",
+    "どれを使いますか？",
+    "誰に送りますか？"
   ],
   [
     "내 앱으로 계획하기",
     "결과 확인",
     "더 구체적으로 요청해 주세요",
-    "이 텍스트로 AI 초안을 작성할까요?"
+    "이 텍스트로 AI 초안을 작성할까요?",
+    "일치하는 메일이 하나일 때만 읽습니다.",
+    "활동",
+    "어떤 항목을 사용할까요?",
+    "누구에게 보낼까요?"
   ],
   [
     "Rencanakan dengan aplikasi saya",
     "Periksa hasil",
     "Buat permintaan lebih spesifik",
-    "Gunakan teks ini untuk draf AI?"
+    "Gunakan teks ini untuk draf AI?",
+    "Baca email hanya jika ada tepat satu hasil.",
+    "Aktivitas",
+    "Pakai yang mana?",
+    "Kirim ke siapa?"
   ],
   [
     "วางแผนด้วยแอปของฉัน",
     "ตรวจสอบผลลัพธ์",
     "ลองระบุคำขอให้ชัดเจนขึ้น",
-    "ใช้ข้อความนี้ให้ AI ร่างไหม"
+    "ใช้ข้อความนี้ให้ AI ร่างไหม",
+    "อ่านอีเมลเมื่อพบเพียงหนึ่งรายการเท่านั้น",
+    "กิจกรรม",
+    "ให้ใช้อันไหน",
+    "ให้ส่งถึงใคร"
   ],
   [
     "Lập kế hoạch với ứng dụng của tôi",
     "Kiểm tra kết quả",
     "Hãy yêu cầu cụ thể hơn",
-    "Dùng văn bản này để AI soạn thảo?"
+    "Dùng văn bản này để AI soạn thảo?",
+    "Chỉ đọc thư nếu có đúng một kết quả.",
+    "Hoạt động",
+    "Dùng mục nào?",
+    "Gửi cho ai?"
   ],
   [
     "Magplano gamit ang mga app ko",
     "Suriin ang resulta",
     "Gawing mas tiyak ang kahilingan",
-    "Gamitin ang tekstong ito sa draft ng AI?"
+    "Gamitin ang tekstong ito sa draft ng AI?",
+    "Basahin lang ang email kung iisa ang tumugma.",
+    "Aktibidad",
+    "Alin ang gagamitin ko?",
+    "Kanino ko ito ipapadala?"
   ],
   [
     "Panga kwa programu zangu",
     "Thibitisha matokeo",
     "Eleza ombi kwa undani zaidi",
-    "Tumia maandishi haya kwa rasimu ya AI?"
+    "Tumia maandishi haya kwa rasimu ya AI?",
+    "Soma barua pepe ikiwa ni moja tu inayolingana.",
+    "Shughuli",
+    "Nitumie ipi?",
+    "Nimtumie nani?"
   ],
   [
     "Rancang dengan aplikasi saya",
     "Semak hasil",
     "Nyatakan permintaan dengan lebih khusus",
-    "Gunakan teks ini untuk draf AI?"
+    "Gunakan teks ini untuk draf AI?",
+    "Baca e-mel hanya jika ada tepat satu padanan.",
+    "Aktiviti",
+    "Yang mana patut saya gunakan?",
+    "Hantar kepada siapa?"
   ],
   [
     "Σχεδιασμός με τις εφαρμογές μου",
     "Έλεγχος αποτελέσματος",
     "Ζητήστε κάτι πιο συγκεκριμένο",
-    "Χρήση αυτού του κειμένου για προσχέδιο με ΤΝ;"
+    "Χρήση αυτού του κειμένου για προσχέδιο με ΤΝ;",
+    "Ανάγνωση μόνο αν υπάρχει ακριβώς ένα αποτέλεσμα.",
+    "Δραστηριότητα",
+    "Ποιο να χρησιμοποιήσω;",
+    "Σε ποιον να το στείλω;"
   ]
 ]

@@ -1,3 +1,4 @@
+import { AppMark } from './AppMarks'
 import React, { useEffect, useRef, useState } from 'react'
 import { Alert, type Detail } from '../services/dialogs'
 import { ActivityIndicator, AppState, Linking, Switch, View } from 'react-native'
@@ -209,6 +210,7 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
               style={{ borderRadius: 20, backgroundColor: '#F2EEFF', padding: 15, gap: 9 }}
             >
               <View style={s.between}>
+                <AppMark name={item.source} size={16} />
                 <Txt size={14} font="Bold" color={purple} style={{ flex: 1 }}>
                   {apps[item.source]} ·{' '}
                   {new Date(item.at).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}
@@ -245,7 +247,7 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
                     onPress={() => propose(item, target)}
                     style={[s.chip, { backgroundColor: 'white' }]}
                   >
-                    <Icon n={target === 'tasks' ? 'list' : 'plan'} color={purple} size={16} />
+                    <AppMark name={target} size={16} />
                     <Txt color={purple} size={14} font="Bold">
                       {choice(target)}
                     </Txt>
@@ -295,7 +297,7 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
           rule = state?.rules[source]
         return (
           <View key={source} style={[s.card, { padding: 15, gap: 10 }]}>
-            <Icon n={source === 'gmail' ? 'papers' : 'chat'} color={purple} size={24} />
+            <AppMark name={source} size={24} />
             <View style={{ flex: 1, gap: 4 }}>
               <Txt font="Bold">{apps[source]}</Txt>
               {access && !access[source] && (

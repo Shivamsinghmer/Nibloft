@@ -1,3 +1,5 @@
+import { AppMarks, marksIn } from './AppMarks'
+import { WorkActivity } from './WorkActivity'
 import { proposalName } from '../services/connected'
 import { tools } from '../services/chatTools'
 import React, { useState } from 'react'
@@ -89,34 +91,42 @@ export function AgentCard({ action }: { action: Action }) {
   const tone = resolved ? 1 : who
   const detail =
     plan?.steps[0].title || (action.type === 'day' ? tasks.find((task) => !task.done)?.name : undefined)
+  const brands = marksIn(action.type === 'tool' && action.external ? proposalName(action.external) : title)
   return (
-    <Tap
-      disabled={!!status}
-      onPress={() => review(action)}
-      style={[s.card, { padding: 12, borderRadius: 20, backgroundColor: 'white' }]}
-    >
-      <View style={{ backgroundColor: tints[tone], padding: 11, borderRadius: 15 }}>
-        <Icon n={resolved ? 'check' : status ? 'close' : icon} color={inks[tone]} />
-      </View>
-      <View style={{ flex: 1, marginHorizontal: 10, gap: 3 }}>
-        <Txt font="Bold" size={15}>
-          {title}
-          {plan ? ' · ' + plan.steps.length : ''}
-        </Txt>
-        {detail && (
-          <Txt color={sub} size={13} numberOfLines={2}>
-            {detail}
+    <View style={{ gap: 5 }}>
+      <Tap
+        disabled={!!status}
+        onPress={() => review(action)}
+        style={[s.card, { padding: 12, borderRadius: 20, backgroundColor: 'white' }]}
+      >
+        <View style={{ backgroundColor: tints[tone], padding: 11, borderRadius: 15 }}>
+          {brands.length ? (
+            <AppMarks names={brands} />
+          ) : (
+            <Icon n={resolved ? 'check' : status ? 'close' : icon} color={inks[tone]} />
+          )}
+        </View>
+        <View style={{ flex: 1, marginHorizontal: 10, gap: 3 }}>
+          <Txt font="Bold" size={15}>
+            {title}
+            {plan ? ' · ' + plan.steps.length : ''}
           </Txt>
+          {detail && (
+            <Txt color={sub} size={13} numberOfLines={2}>
+              {detail}
+            </Txt>
+          )}
+        </View>
+        {status ? (
+          <Txt color={inks[tone]} size={13} font="Bold">
+            {t(status === 'unknown' ? 'Check the app before retrying' : resolved ? 'Done' : 'Cancel')}
+          </Txt>
+        ) : (
+          <Icon n="next" color={inks[tone]} />
         )}
-      </View>
-      {status ? (
-        <Txt color={inks[tone]} size={13} font="Bold">
-          {t(status === 'unknown' ? 'Check the app before retrying' : resolved ? 'Done' : 'Cancel')}
-        </Txt>
-      ) : (
-        <Icon n="next" color={inks[tone]} />
-      )}
-    </Tap>
+      </Tap>
+      {action.type === 'tool' && action.activity && <WorkActivity compact events={action.activity} />}
+    </View>
   )
 }
 

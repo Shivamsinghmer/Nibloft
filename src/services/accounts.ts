@@ -7,7 +7,8 @@ import type { Entry } from './lookups'
 import { prepareGoogle, writeGoogle, type GoogleWork } from './googleWrites'
 import { api, connectionRequest } from './api'
 import { readApproved, submit, type Account, type AppKey, type Draft } from './connected'
-const key = (app: AppKey) => 'nibloft.connected.v1.' + app
+export const googleKeys = ['gmail', 'calendar', 'tasks', 'drive'] as const
+const key = (app: AppKey | 'google') => 'nibloft.connected.v1.' + app
 const random = () => Crypto.randomUUID().replace(/-/g, '') + Crypto.randomUUID().replace(/-/g, '')
 const callback = 'nibloft://connect'
 
@@ -25,19 +26,37 @@ async function broker(input: object, signal: AbortSignal, code?: string) {
   }
 }
 export async function accountFor(app: AppKey): Promise<Account | null> {
+  if (app !== 'slack') {
+    const combined = await SecureStore.getItemAsync(key('google'))
+    if (combined) {
+      const a = JSON.parse(combined)
+      if (
+        a.app !== 'google' ||
+        a.origin !== api ||
+        !a.id ||
+        !a.label ||
+        !a.handle?.startsWith('g1.') ||
+        !a.twoWay
+      )
+        return null
+      return { ...a, id: a.id + '-' + app, app }
+    }
+  }
   const value = await SecureStore.getItemAsync(key(app))
   if (!value) return null
   const saved = JSON.parse(value)
   return saved.origin === api && saved.app === app && saved.id && saved.label && saved.handle ? saved : null
 }
-export const forgetAccount = (app: AppKey) => SecureStore.deleteItemAsync(key(app))
-export async function connect(app: AppKey, signal: AbortSignal, upgrade = false) {
+export async function forgetAccount(app: AppKey) {
+  if (app === 'slack') return SecureStore.deleteItemAsync(key(app))
+  // Delete old per-app credentials first so unlinking cannot restore a previous account.
+  for (const k of googleKeys) await SecureStore.deleteItemAsync(key(k))
+  await SecureStore.deleteItemAsync(key('google'))
+}
+export async function connect(app: 'google' | 'slack', signal: AbortSignal) {
   const verifier = random()
   const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier)
-  const { url, state } = await broker(
-    { op: 'start', app, challenge, twoWay: app === 'slack' || upgrade },
-    signal,
-  )
+  const { url, state } = await broker({ op: 'start', app, challenge, twoWay: true }, signal)
   const expected =
     app === 'slack'
       ? 'https://slack.com/oauth/v2/authorize?'
@@ -51,11 +70,14 @@ export async function connect(app: AppKey, signal: AbortSignal, upgrade = false)
     { op: 'claim', app, state, receipt, verifier },
     signal,
   )
-  if (signal.aborted || !label || !handle || (upgrade && !twoWay)) throw Error()
+  if (signal.aborted || !label || !handle || !twoWay || (app === 'google' && !handle.startsWith('g1.')))
+    throw Error()
   const account: Account = { id: random(), handle, label, channel, twoWay }
   await SecureStore.setItemAsync(key(app), JSON.stringify({ ...account, app, origin: api }), {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   })
+  // Only retire old grants after the complete replacement was securely stored.
+  if (app === 'google') for (const k of googleKeys) await SecureStore.deleteItemAsync(key(k)).catch(() => {})
   return account
 }
 // This path deliberately has no write operation and cannot accept a draft.

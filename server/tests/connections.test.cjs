@@ -265,3 +265,42 @@ test('Slack rejects grants without bot scopes and direct message destinations', 
     grant({ ...auth, scope: 'incoming-webhook', incoming_webhook: { channel_id: 'C123', channel: '#team' } }),
   )
 })
+
+test('a single Google approval covers exactly the six requested API scopes and binds the account', async () => {
+  let scope
+  const { call, callback } = setup(async (url) =>
+    url.endsWith('userinfo')
+      ? Response.json({ email: 'owner@example.org', verified_email: true })
+      : Response.json({ access_token: 'short', refresh_token: 'secret', scope }),
+  )
+  const app = 'google'
+  assert.equal((await call({ app, op: 'start', challenge })).status, 400)
+  const enroll = async (partial) => {
+    const start = await call({ app, op: 'start', twoWay: true, challenge })
+    const params = new URL(start.url).searchParams
+    const required = [
+      'calendar.events.owned',
+      'tasks',
+      'gmail.readonly',
+      'gmail.compose',
+      'drive.metadata.readonly',
+      'drive.file',
+    ].map((x) => 'https://www.googleapis.com/auth/' + x)
+    assert.deepEqual(params.get('scope').split(' '), [...required, 'email'])
+    scope = required.filter((_, i) => partial !== i).join(' ')
+    const state = params.get('state')
+    const receipt = new URL(callback(state).location).searchParams.get('receipt')
+    return call({ app, op: 'claim', verifier, state, receipt })
+  }
+  for (let i = 0; i < 6; i++) assert.equal((await enroll(i)).status, 502)
+  const { handle, label, twoWay } = await enroll()
+  assert.match(handle, /^g1\./)
+  assert.equal(twoWay, true)
+  for (const app of ['drive', 'calendar', 'gmail', 'tasks']) {
+    const refresh = { op: 'refresh', app, handle, label, twoWay }
+    assert.equal((await call(refresh)).access, 'short')
+    assert.equal((await call({ ...refresh, label: 'wrong@example.org' })).status, 502)
+    assert.equal((await call({ ...refresh, twoWay: false })).status, 403)
+    assert.equal((await call({ ...refresh, handle: handle.slice(3) })).status, 502)
+  }
+})

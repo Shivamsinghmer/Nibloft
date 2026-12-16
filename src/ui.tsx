@@ -1,3 +1,4 @@
+import { AppMarks, marksIn } from './components/AppMarks'
 import { ModelView } from './components/ModelView'
 import * as Haptics from 'expo-haptics'
 import LottieView from 'lottie-react-native'
@@ -164,6 +165,7 @@ export function Action({
   disabled?: boolean
   id?: string
 }) {
+  const brands = marksIn(text)
   const color = soft ? purple : '#fff'
   return (
     <Tap
@@ -176,7 +178,7 @@ export function Action({
         {text}
       </Txt>
       <View style={{ width: 10 }} />
-      <Icon n={icon} color={color} />
+      {brands.length ? <AppMarks names={brands} size={16} /> : <Icon n={icon} color={color} />}
     </Tap>
   )
 }
@@ -242,6 +244,9 @@ export function Row({
       style={[styles.row, chosen && { borderColor: '#9274E7', backgroundColor: '#F8F4FF' }]}
     >
       {lead ??
+        (marksIn(title + ' ' + subtext).length ? (
+          <AppMarks names={marksIn(title + ' ' + subtext)} size={19} />
+        ) : null) ??
         (icon && (
           <View style={[styles.tile, { backgroundColor: tints[tone] }]}>
             <Icon n={icon} color={inks[tone]} size={24} />

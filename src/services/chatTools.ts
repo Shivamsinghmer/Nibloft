@@ -30,7 +30,17 @@ export const tools = {
   reschedule: ['Remind me', 'clock'],
 } as const
 export type ToolKey = keyof typeof tools
+// Only progress labels, counts and service IDs. Never include the goal or provider data.
+export type ActivityStep = {
+  at: number
+  ended?: number
+  label: string
+  source?: import('./connected').AppKey | 'docs' | 'sheets' | 'slides'
+  count?: number
+  state: 'working' | 'done' | 'review' | 'issue'
+}
 export type Tool = {
+  activity?: ActivityStep[]
   type: 'tool'
   key: ToolKey
   schedule?: import('./routineSpec').ScheduleRequest

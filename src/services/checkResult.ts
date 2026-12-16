@@ -1,13 +1,19 @@
 import type { Draft } from './connected'
 import type { GoogleWork } from './googleWrites'
 import { googleBase, validId } from './lookups.ts'
-import { formats } from './workspace.ts'
+import { formats, matchesPresentation } from './workspace.ts'
 
 type Access = { access: string; signal: AbortSignal; request: typeof fetch }
 
 // A verification failure is ambiguous. Never repeat the original POST or
 // search the user's inbox for a similar-looking item.
-async function readOne(base: string, id: string, query: string, c: Access) {
+async function readOne(
+  base: string,
+  id: string,
+  query: string,
+  c: Access,
+  field: 'id' | 'presentationId' = 'id',
+) {
   if (!validId(id) || !c.access || c.signal.aborted) throw Error('unknown')
   const response = await c.request(base + '/' + encodeURIComponent(id) + '?' + query, {
     method: 'GET',
@@ -17,7 +23,7 @@ async function readOne(base: string, id: string, query: string, c: Access) {
   })
   if (!response.ok) throw Error('unknown')
   const data = await response.json()
-  if (data.id !== id || c.signal.aborted) throw Error('unknown')
+  if (data[field] !== id || c.signal.aborted) throw Error('unknown')
   return data
 }
 
@@ -52,11 +58,21 @@ export async function checkGoogle(w: GoogleWork, id: string, c: Access, messageI
       'fields=id,name,mimeType,trashed',
       c,
     )
-    return (
-      data.trashed === false &&
-      data.name === w.title &&
-      data.mimeType === (w.format ? formats[w.format].mime : 'text/plain')
+    if (
+      data.trashed !== false ||
+      data.name !== w.title ||
+      data.mimeType !== (w.format ? formats[w.format].mime : 'text/plain')
     )
+      return false
+    if (w.format !== 'slides') return true
+    const deck = await readOne(
+      formats.slides.url,
+      id,
+      'fields=presentationId,slides(pageElements(objectId,shape(text(textElements(textRun(content))))))',
+      c,
+      'presentationId',
+    )
+    return matchesPresentation(deck, w.body)
   }
   if (w.kind !== 'mail' && w.kind !== 'reply') return false
   const base = 'https://gmail.googleapis.com/gmail/v1/users/me/'

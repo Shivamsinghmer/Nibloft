@@ -1,3 +1,4 @@
+import { AppMark } from './AppMarks'
 import React, { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { Icon, Round, Tap, Txt, purple, sub, styles as s } from '../ui'
@@ -88,6 +89,7 @@ export function ConnectedResults({
             }}
           >
             <View style={s.between}>
+              <AppMark name={row.format || row.app} size={17} />
               <Txt size={13} font="Bold" color={purple} style={{ flex: 1 }}>
                 {subtitle}
               </Txt>
@@ -200,7 +202,7 @@ export function ConnectedResults({
                       onPress={() => copyTo(row, k)}
                       style={[s.chip, { backgroundColor: '#EAE5FF' }]}
                     >
-                      <Icon n={searchApp(k) ? 'search' : 'arrow'} size={15} color={purple} />
+                      <AppMark name={k} size={16} />
                       <Txt font="Bold" color={purple} size={13}>
                         {apps[k]}
                       </Txt>

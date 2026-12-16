@@ -82,8 +82,10 @@ export function useChat(
       ),
     )
   }
-  function resolveTool(tool: Tool, status: 'dismissed' | 'saved' | 'unknown') {
-    setMessages((old) => old.map((m) => (m.action === tool ? { ...m, action: { ...tool, status } } : m)))
+  function resolveTool(tool: Tool, status: 'dismissed' | 'saved' | 'unknown', activity?: Tool['activity']) {
+    setMessages((old) =>
+      old.map((m) => (m.action === tool ? { ...m, action: { ...tool, status, activity } } : m)),
+    )
   }
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])

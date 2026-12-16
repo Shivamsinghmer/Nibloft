@@ -14,9 +14,18 @@ const writeScopes = {
   gmail: 'https://www.googleapis.com/auth/gmail.compose',
   drive: 'https://www.googleapis.com/auth/drive.file',
 }
+const combinedScopes = [
+  scopes.calendar,
+  scopes.tasks,
+  scopes.gmail,
+  writeScopes.gmail,
+  scopes.drive,
+  writeScopes.drive,
+]
+const knownApp = (app) => app === 'google' || Object.hasOwn(scopes, app)
 const googleToken = 'https://oauth2.googleapis.com/token'
 function configuration(env, app) {
-  if (!Object.hasOwn(scopes, app)) return
+  if (!knownApp(app)) return
   const slack = app === 'slack'
   const prefix = slack ? 'SLACK' : 'GOOGLE'
   const id = env[prefix + '_CLIENT_ID']?.trim(),
@@ -71,18 +80,25 @@ function connections(request, env = process.env, clock = Date.now) {
   }
   async function handle(input, signal, end) {
     const { app, op, challenge, verifier, state, receipt, label, handle } = input
-    if (typeof app !== 'string' || !Object.hasOwn(scopes, app)) return end(400, {})
+    if (typeof app !== 'string' || !knownApp(app)) return end(400, {})
     const cfg = configuration(env, app)
     if (!cfg) return end(503, { error: 'unconfigured' })
     const { id, secret, redirect, slack, path } = cfg
     const valid = (v) => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)
     cleanup()
+    if (app === 'google' && (op === 'refresh' || (op === 'start' && input.twoWay !== true)))
+      return end(400, {})
     if (op === 'start' && valid(challenge)) {
       if (pending.size >= 128) return end(429, {})
       const state = nonce()
       const twoWay =
-        input.twoWay === true && (slack ? env.SLACK_TWO_WAY === '1' : Object.hasOwn(writeScopes, app))
-      const googleScope = [scopes[app], twoWay && writeScopes[app], 'email'].filter(Boolean).join(' ')
+        input.twoWay === true &&
+        (slack ? env.SLACK_TWO_WAY === '1' : app === 'google' || Object.hasOwn(writeScopes, app))
+      const googleScope = (
+        app === 'google' ? [...combinedScopes, 'email'] : [scopes[app], twoWay && writeScopes[app], 'email']
+      )
+        .filter(Boolean)
+        .join(' ')
       const params = new URLSearchParams({
         client_id: id,
         redirect_uri: redirect,
@@ -136,7 +152,11 @@ function connections(request, env = process.env, clock = Date.now) {
         typeof label === 'string'
       ) {
         const binding = input.twoWay === true && Object.hasOwn(writeScopes, app) ? app + '.write' : app
-        const token = seal(cfg, binding, label, handle, true)
+        const combined = handle.startsWith('g1.')
+        if (combined && input.twoWay !== true) return end(403, {})
+        const token = combined
+          ? seal(cfg, 'google.all.v1', label, handle.slice(3), true)
+          : seal(cfg, binding, label, handle, true)
         const data = await exchange({ grant_type: 'refresh_token', refresh_token: token })
         return end(200, { access: data.access_token })
       }
@@ -181,7 +201,12 @@ function connections(request, env = process.env, clock = Date.now) {
         })
       }
       const granted = new Set(data.scope?.split(' '))
-      if (!data.refresh_token || !granted.has(scopes[app]) || (item.twoWay && !granted.has(writeScopes[app])))
+      if (
+        !data.refresh_token ||
+        (app === 'google'
+          ? combinedScopes.some((scope) => !granted.has(scope))
+          : !granted.has(scopes[app]) || (item.twoWay && !granted.has(writeScopes[app])))
+      )
         throw Error()
       const response = await request('https://www.googleapis.com/oauth2/v2/userinfo', {
         signal,
@@ -192,7 +217,10 @@ function connections(request, env = process.env, clock = Date.now) {
       return end(200, {
         label: profile.email,
         ...(item.twoWay ? { twoWay: true } : {}),
-        handle: seal(cfg, item.twoWay ? app + '.write' : app, profile.email, data.refresh_token),
+        handle:
+          app === 'google'
+            ? 'g1.' + seal(cfg, 'google.all.v1', profile.email, data.refresh_token)
+            : seal(cfg, item.twoWay ? app + '.write' : app, profile.email, data.refresh_token),
       })
     } catch {
       return end(502, { error: 'authorization' })

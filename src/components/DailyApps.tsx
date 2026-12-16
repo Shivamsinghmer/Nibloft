@@ -1,3 +1,4 @@
+import { AppMark } from './AppMarks'
 import React, { useEffect, useState } from 'react'
 import { Alert } from '../services/dialogs'
 import { ActivityIndicator, Switch, View } from 'react-native'
@@ -66,12 +67,12 @@ export function useDailySelection(proposed?: AppKey[]) {
       <Txt color={sub} size={14}>
         {consent[lang - 1]}
       </Txt>
-      {sources.map((key, i) => {
+      {sources.map((key) => {
         const a = accounts[key]
         const selected = !!ids[key]
         return (
           <View key={key} style={[s.card, { padding: 14, gap: 12 }]}>
-            <Icon n={['plan', 'list', 'chat', 'papers', 'cloud'][i]} color={inks[i % 3]} size={22} />
+            <AppMark name={key} />
             <View style={{ flex: 1, gap: 4 }}>
               <Txt font="Bold" size={15}>
                 {apps[key]}
@@ -330,11 +331,7 @@ export function DailyApps() {
               }}
             >
               <View style={{ padding: 9, borderRadius: 13, backgroundColor: tints[tone] }}>
-                <Icon
-                  n={['plan', 'list', 'chat', 'papers', 'cloud'][sources.indexOf(key)]}
-                  size={20}
-                  color={inks[tone]}
-                />
+                <AppMark name={key} />
               </View>
               <View style={{ flex: 1, marginHorizontal: 10, gap: 3 }}>
                 <Txt font="Bold">
@@ -405,7 +402,7 @@ export function DailyApps() {
                           : ''}
                       </Txt>
                     </View>
-                    <Icon n="next" color={inks[tone]} size={17} />
+                    <AppMark name={options[0]} size={16} />
                   </Tap>
                 )}
               </View>

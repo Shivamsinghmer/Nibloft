@@ -1,3 +1,4 @@
+import { checkGoogle } from '../src/services/checkResult.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { connectedProposal, connectedName, payload } from '../src/services/connected.ts'
@@ -304,4 +305,52 @@ test('Bounded previews and no interception of unrelated Gmail and Tasks requests
   assert.equal(result.blocks.filter((b) => !b.add).length, 200)
   assert.equal(propose('Draft an email about my slides').app, 'gmail')
   assert.equal(propose('Create a Google task called Read my docs').app, 'tasks')
+})
+
+test('new decks remove only the untouched starter slide under revision control', async () => {
+  const work = propose(commands.slides[0]).google
+  for (const [slide, rev, remove] of [
+    [{ objectId: 'p', pageElements: [{ shape: { placeholder: {} } }] }, 'first', true],
+    [{ objectId: 'p', pageElements: [] }, undefined, false],
+    [{ objectId: 'p', ...samples.slides.slides[0] }, 'first', false],
+  ]) {
+    let batch
+    await send(work, async (url, opts) => {
+      if (url.endsWith('batchUpdate')) batch = JSON.parse(opts.body)
+      return json({ presentationId: 'abc', revisionId: rev, slides: [slide] })
+    })
+    assert.equal(
+      batch.requests.some((r) => r.deleteObject?.objectId === 'p'),
+      remove,
+    )
+    if (remove) assert.equal(batch.writeControl.requiredRevisionId, rev)
+  }
+})
+test('sharing a new presentation requires the approved contents in the right order', async () => {
+  const w = propose(commands.slides[0]).google
+  const expected = [
+    ['Opening', 'Hello'],
+    ['Questions', 'Thanks'],
+  ].map((row, i) => ({
+    pageElements: row.map((content, j) => ({
+      objectId: 'nb_new_' + i + '_' + j,
+      shape: { text: { textElements: [{ textRun: { content: content + '\n' } }] } },
+    })),
+  }))
+  const verify = (slides) =>
+    checkGoogle(
+      w,
+      'abc',
+      creds(async (url, opts) => {
+        assert.equal(opts.method, 'GET')
+        if (url.startsWith(formats.slides.url)) return json({ presentationId: 'abc', slides })
+        return json({ id: 'abc', name: w.title, mimeType: formats.slides.mime, trashed: false })
+      }),
+    )
+  assert.equal(await verify(expected), true)
+  assert.equal(await verify([{}, ...expected]), false)
+  assert.equal(await verify(expected.slice(1)), false)
+  assert.equal(await verify([...expected].reverse()), false)
+  expected[0].pageElements[0].shape.text.textElements[0].textRun.content = 'changed'
+  assert.equal(await verify(expected), false)
 })

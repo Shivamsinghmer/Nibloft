@@ -298,6 +298,27 @@ export function parseSlides(body: string) {
     .split(/\n\s*\n/)
     .map((s) => s.trim().split('\n'))
 }
+// Check the exact page order and approved text, independent of formatting runs.
+export function matchesPresentation(data: Result, body: string) {
+  const slides = parseSlides(body)
+  if (data.slides?.length !== slides.length) return false
+  return slides.every(([title, ...lines], i) => {
+    const shapes = data.slides![i].pageElements || []
+    const expected = [title, lines.join('\n')].filter(Boolean)
+    return (
+      shapes.length === expected.length &&
+      expected.every((s, j) => {
+        const shape = shapes.find((p) => p.objectId === 'nb_new_' + i + '_' + j)
+        return (
+          shape?.shape?.text?.textElements
+            ?.map((p) => p.textRun?.content || '')
+            .join('')
+            .trim() === s.trim()
+        )
+      })
+    )
+  })
+}
 export function selectedPart(work: GoogleWork) {
   return work.preview?.blocks[work.focus ?? -1]
 }
@@ -491,6 +512,18 @@ export async function writeNative(
   // Docs and Slides create blank files. Only populate the returned ID from this same approval.
   const requests =
     format === 'docs' ? [{ insertText: { location: { index: 1 }, text: w.body } }] : makeSlides(w.body, 'new')
+  // A new presentation may include a title page with two empty placeholders.
+  // Remove only that untouched page in the same revision-locked batch, after
+  // adding the approved pages. Never apply this to an existing presentation.
+  if (format === 'slides' && out.revisionId && out.slides?.length === 1) {
+    const first = out.slides[0]
+    const empty =
+      first.pageElements?.every(
+        (p: Shape) =>
+          p.shape && !p.shape.text?.textElements?.some((e) => e.autoText || e.textRun?.content?.trim()),
+      ) ?? true
+    if (empty && checkId(first.objectId)) requests.push({ deleteObject: { objectId: first.objectId } })
+  }
   const fill = await post({
     url: formats[format].url + '/' + id + ':batchUpdate',
     body: { requests, ...(out.revisionId ? { writeControl: { requiredRevisionId: out.revisionId } } : {}) },

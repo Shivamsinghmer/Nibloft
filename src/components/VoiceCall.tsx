@@ -1,3 +1,5 @@
+import { AppMarks, marksIn } from './AppMarks'
+import { Thinking } from './WorkActivity'
 import {
   containsSecret,
   unsafeInstruction,
@@ -450,10 +452,13 @@ export function CallRoom() {
           <VoiceMeter who={who} />
         </View>
       </ImageBackground>
-      <Txt font="Bold" color={purple} accessibilityLiveRegion="polite">
-        {pending
-          ? t('Let’s think it through together.')
-          : failedReply
+      {pending ? (
+        <View style={{ flexDirection: 'row', paddingHorizontal: 15, maxWidth: 390 }}>
+          <Thinking label={t('Let’s think it through together.')} />
+        </View>
+      ) : (
+        <Txt font="Bold" color={purple} accessibilityLiveRegion="polite">
+          {failedReply
             ? t('Couldn’t connect. Try again.')
             : preparing
               ? t('Plan my day') + '…'
@@ -462,7 +467,8 @@ export function CallRoom() {
                 : phase === 'speaking'
                   ? speaking
                   : listening}
-      </Txt>
+        </Txt>
+      )}
       {last && (
         <Tap
           style={{ borderRadius: 18, backgroundColor: '#EAE4FF', padding: 12, width: '100%', maxWidth: 390 }}
@@ -475,6 +481,9 @@ export function CallRoom() {
             }
             size={19}
             color={purple}
+          />
+          <AppMarks
+            names={marksIn(last.type === 'tool' && last.external ? proposalName(last.external) : lastTitle)}
           />
           <Txt
             style={{ flexShrink: 1, marginHorizontal: 10 }}

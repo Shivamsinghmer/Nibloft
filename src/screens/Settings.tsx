@@ -183,7 +183,7 @@ export function Settings() {
           {level >= 5 && !restricted && (
             <Row
               title={t('Connected apps')}
-              subtext="Google Calendar · Google Tasks · Slack"
+              subtext="Google · Slack"
               icon="cloud"
               onPress={() => open('connected')}
             />

@@ -2,6 +2,7 @@ import type { AlertButton } from 'react-native'
 
 export type Detail = { icon: string; label: string; value: string; active: boolean }
 export type Dialog = {
+  activity?: import('./chatTools').ActivityStep[]
   details?: readonly Detail[]
   id: number
   title: string
@@ -24,13 +25,20 @@ export const currentDialog = (): Dialog | undefined => queue[0]
 
 // Keep callbacks in memory only. Each decision belongs to exactly one prompt.
 export const Alert = {
-  alert(title: string, message?: string, buttons?: AlertButton[], details?: Detail[]) {
+  alert(
+    title: string,
+    message?: string,
+    buttons?: AlertButton[],
+    details?: Detail[],
+    activity?: Dialog['activity'],
+  ) {
     const last = queue.at(-1)
     if (!buttons?.length && last && !last.buttons.length && last.title === title && last.message === message)
       return
     queue.push({
       id: ++sequence,
       title,
+      activity,
       message,
       details: details?.map((d) => ({ ...d })),
       buttons: buttons?.map((b) => ({ ...b })) ?? [],
