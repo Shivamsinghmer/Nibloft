@@ -6,7 +6,51 @@ const model = 'sarvam-105b-conversations'
 const base = 'https://api.sarvam.ai'
 const auth = (key) => ({ 'api-subscription-key': key })
 
-async function chat(key, request, messages, signal, localTime, plan = false) {
+// For single factual questions request a single answer. Resolve on a full
+// sentence only, never a partial word or an abbreviation. Continue draining
+// the short response so the next turn can reuse the connection.
+function spokenSentence(body, signal) {
+  return new Promise((resolve, reject) => {
+    async function receive() {
+      let pending = '',
+        answer = '',
+        total = 0,
+        ended = false
+      for await (const part of body.pipeThrough(new TextDecoderStream())) {
+        if (signal.aborted || (total += part.length) > 131072) throw Error('voice stream')
+        pending += part
+        const lines = pending.split('\n')
+        pending = lines.pop()
+        for (const row of lines) {
+          if (!row.startsWith('data:')) continue
+          const data = row.slice(5).trim()
+          if (data === '[DONE]') {
+            ended = true
+            continue
+          }
+          const choice = JSON.parse(data).choices?.[0]
+          if (choice?.finish_reason === 'stop') ended = true
+          const token = choice?.delta?.content
+          if (typeof token !== 'string' || !token) continue
+          answer += token
+          if (answer.length > 3000) throw Error('voice length')
+          const sentence = answer.trimStart().match(/^([^.!?।\n]{15,}[.!।])(?=\s)/u)?.[1]
+          if (
+            sentence &&
+            sentence.split(/\s+/).length >= 5 &&
+            !/\b(?:\w{1,3}|prof|approx)\.$/iu.test(sentence)
+          )
+            resolve(sentence)
+        }
+      }
+      if (!ended || !answer.trim()) throw Error('incomplete voice reply')
+      resolve(answer.trim())
+    }
+    receive().catch(reject)
+  })
+}
+
+async function chat(key, request, messages, signal, localTime, plan = false, spoken = false) {
   const enabled = typeof localTime === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(localTime)
   const choosingPlan =
     enabled &&
@@ -19,13 +63,20 @@ async function chat(key, request, messages, signal, localTime, plan = false) {
       ' The device local time is ' +
       localTime +
       '. Use tools for explicit requests to plan, add tasks, show the agenda, open an activity or set reminders. Include times only when requested. Ask a question for a missing or ambiguous reminder time. Never claim an action is done. Offer no tools during emotional support or casual chat. Keep titles in the selected language.'
+  const question = messages.at(-1).content.trim()
+  const single =
+    spoken &&
+    !enabled &&
+    /^(?:what|why|when|where|who|which|how (?:does|do|many|much|far|long))\b/i.test(question) &&
+    !/\b(?:and|or|my|me|i|we|should|steps|list|story|advice|health|medicine|dose)\b|\?.+\w/i.test(question)
   const result = await request(base + '/v2/chat/completions', {
     method: 'POST',
     headers: { ...auth(key), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model,
       messages,
-      max_tokens: enabled ? 640 : 280,
+      max_tokens: enabled ? 640 : spoken ? 96 : 280,
+      ...(single ? { stream: true } : {}),
       ...(enabled
         ? {
             tools,
@@ -37,6 +88,9 @@ async function chat(key, request, messages, signal, localTime, plan = false) {
   })
   if (enabled && [400, 422].includes(result.status)) return chat(key, request, messages, signal)
   if (!result.ok) return null
+  if (single && result.headers.get('content-type')?.includes('text/event-stream')) {
+    return spokenSentence(result.body, signal)
+  }
   const message = (await result.json()).choices?.[0]?.message
   if (enabled && message?.tool_calls?.length) {
     const action = proposal(message)

@@ -3,6 +3,63 @@ const assert = require('node:assert/strict')
 const { once, EventEmitter } = require('node:events')
 const { WebSocket } = require('ws')
 const { fromEnvironment } = require('../index.cjs')
+test('short factual replies wait for a complete sentence across split stream packets', async () => {
+  const { chat } = require('../sarvam.cjs')
+  let writer
+  const request = async (_, options) => {
+    assert.equal(JSON.parse(options.body).stream, true)
+    return new Response(
+      new ReadableStream({
+        start(c) {
+          writer = c
+        },
+      }),
+      { headers: { 'Content-Type': 'text/event-stream' } },
+    )
+  }
+  function delta(content) {
+    const raw = Buffer.from('data: ' + JSON.stringify({ choices: [{ delta: { content } }] }) + '\n\n')
+    writer.enqueue(raw.subarray(0, 9))
+    writer.enqueue(raw.subarray(9))
+  }
+  let done = false
+  const result = chat(
+    'test',
+    request,
+    [{ role: 'user', content: 'What is a prism?' }],
+    AbortSignal.timeout(2500),
+    undefined,
+    false,
+    true,
+  )
+  result.then(() => (done = true))
+  delta('A prism changes the direction of')
+  await new Promise((r) => setImmediate(r))
+  assert.equal(done, false)
+  delta(' light.')
+  delta(' It can also')
+  assert.equal(await result, 'A prism changes the direction of light.')
+  writer.close()
+})
+test('a disconnected generation stream cannot synthesize an unfinished phrase', async () => {
+  const { chat } = require('../sarvam.cjs')
+  const request = async () =>
+    new Response('data: {"choices":[{"delta":{"content":"A prism"}}]}\n\n', {
+      headers: { 'Content-Type': 'text/event-stream' },
+    })
+  await assert.rejects(
+    chat(
+      'test',
+      request,
+      [{ role: 'user', content: 'What is a prism?' }],
+      AbortSignal.timeout(2000),
+      undefined,
+      false,
+      true,
+    ),
+    /incomplete/,
+  )
+})
 test(
   'a warmed connection is reused without a request during warmup or a cross-origin destination',
   { timeout: 3000 },

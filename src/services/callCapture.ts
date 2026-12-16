@@ -4,7 +4,7 @@ import { toWave } from './wave.ts'
 // of the call. Drop all partial audio at privacy boundaries.
 export function callCapture(
   start: (detectedAfterMs: number) => void,
-  finish: (wav: ArrayBuffer, quietMs: number) => void,
+  finish: (wav: ArrayBuffer, quietMs: number, voicedMs: number) => void,
   tooLong: () => void,
   stream?: (frame: Int16Array) => void,
   endpoint?: { early: () => void; begin: () => void },
@@ -15,11 +15,12 @@ export function callCapture(
     total = 0,
     active = false,
     overflow = false
+  let voiced = 0
   let provisional = false,
     restarts = 0
   let chunks: Int16Array[] = []
   function reset() {
-    hot = quiet = total = 0
+    hot = quiet = total = voiced = 0
     provisional = false
     restarts = 0
     chunks = []
@@ -35,7 +36,7 @@ export function callCapture(
     const waiting = pending && !playing && !active
     const loud =
       rms >
-      Math.max(playing ? 780 : active ? 155 : waiting ? 500 : 260, noise * (playing ? 4 : active ? 1.9 : 3))
+      Math.max(playing ? 780 : active ? 155 : waiting ? 520 : 260, noise * (playing ? 4 : active ? 2.1 : 3))
     if (!active && !loud && !playing) noise = noise * 0.94 + Math.min(rms, 420) * 0.06
     quiet = loud ? 0 : quiet + frame.length
     if (overflow) {
@@ -44,11 +45,15 @@ export function callCapture(
     }
     chunks.push(frame)
     total += frame.length
+    if (active && loud) voiced += frame.length
     if (!active) {
       while (chunks.length > 1 && total - chunks[0].length >= 4800) total -= chunks.shift()!.length
       hot = loud ? hot + frame.length : 0
-      if (hot < (waiting ? 2240 : 1280)) return
+      // Keep the 80 ms barge-in when audible. While waiting for an answer
+      // require a longer voiced run, preserving its onset in the lead-in.
+      if (hot < (waiting ? 3520 : 1280)) return
       active = true
+      voiced = hot
       start(hot / 16)
       for (const chunk of chunks) stream?.(chunk)
     } else if (provisional && loud) {
@@ -75,20 +80,25 @@ export function callCapture(
     }
     // Overlap endpoint detection and recognition. Never deliver a partial
     // answer or let an early result authorize a tool.
-    if (endpoint && !provisional && restarts < 2 && total <= 160000 && quiet >= (restarts ? 2240 : 1280)) {
+    // Keep recognition overlapped even on short questions with several
+    // pauses. Bound replay work more tightly on long utterances.
+    const short = total <= 64000
+    const gap = !restarts ? 960 : restarts === 1 ? 1600 : 2240
+    if (endpoint && !provisional && restarts < (short ? 4 : 2) && total <= 160000 && quiet >= gap) {
       provisional = true
       endpoint.early()
     }
-    if (quiet < (endpoint && total <= 64000 ? 4160 : 5600)) return
+    if (quiet < (endpoint && short ? 4160 : 5600)) return
     const pcm = new Int16Array(total)
     let at = 0
     for (const chunk of chunks) {
       pcm.set(chunk, at)
       at += chunk.length
     }
-    const quietMs = quiet / 16
+    const quietMs = quiet / 16,
+      voicedMs = voiced / 16
     reset()
-    finish(toWave(pcm.buffer, 16000).buffer, quietMs)
+    finish(toWave(pcm.buffer, 16000).buffer, quietMs, voicedMs)
   }
   return { push, reset }
 }

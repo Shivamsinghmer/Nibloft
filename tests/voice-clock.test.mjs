@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { clockRequest } from '../src/services/deviceClock.ts'
-import { readCall } from '../src/services/callStream.ts'
+import { readCall, trimStart } from '../src/services/callStream.ts'
 import { callCapture } from '../src/services/callCapture.ts'
 
 test('standalone Clock reminders use real time and never set an earlier alarm for a future date', () => {
@@ -11,6 +11,16 @@ test('standalone Clock reminders use real time and never set an earlier alarm fo
   assert.equal(clockRequest(+new Date(2026, 11, 17, 7, 30), now, false, true).kind, 'timer')
   assert.equal(clockRequest(now + 60000, now, true), undefined)
   for (const due of [NaN, now - 5, now + 200, now + 90000000]) assert.equal(clockRequest(due, now), undefined)
+})
+test('remove pitch delay without clipping the first consonant or quiet audio', () => {
+  const samples = new Int16Array(640)
+  samples[440] = 42
+  samples[490] = 300
+  const first = trimStart(samples)
+  assert.equal(first[96], 42)
+  assert.equal(first[146], 300)
+  assert.equal(trimStart(samples.fill(200)).length, 640)
+  assert.equal(trimStart(samples.fill(0)).length, 128)
 })
 test('a pending reply ignores brief and quiet noise but audible speech is interruptible in 80ms', () => {
   const starts = []
@@ -22,14 +32,14 @@ test('a pending reply ignores brief and quiet noise but audible speech is interr
   const send = (count, amp, playing = false) => {
     for (let i = 0; i < count; i++) cap.push(new Int16Array(320).fill(amp), playing, true)
   }
-  send(5, 1600)
+  send(10, 1600)
   send(30, 350)
   send(12, 0)
   assert.deepEqual(starts, [])
-  send(7, 1900)
+  send(11, 1900)
   cap.reset()
   send(4, 1900, true)
-  assert.deepEqual(starts, [140, 80])
+  assert.deepEqual(starts, [220, 80])
 })
 test('detector cuts off playback on sustained speech and discards audio at privacy boundaries', () => {
   let starts = 0,

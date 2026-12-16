@@ -7,6 +7,7 @@ export function liveInput(
   context?: () => { who: number; history: string[] } | undefined,
 ) {
   let replies = false
+  let blocked = false
   let audio: ReturnType<typeof liveAudio> | undefined
   function discard() {
     if (audio) {
@@ -80,6 +81,7 @@ export function liveInput(
           if (msg.event === 'ready' && !ready) {
             ready = true
             replies = msg.replies === true
+            tries = 0
             clearTimeout(deadline)
             if (id) {
               send('start ' + id)
@@ -90,8 +92,10 @@ export function liveInput(
           } else if (audio && msg.id === audio.id) {
             audio.accept(msg)
           } else if (id && msg.id === id && ending) {
-            if (msg.event === 'blocked') settle('')
-            else if (msg.event === 'final' && typeof msg.text === 'string' && msg.text.length <= 700) {
+            if (msg.event === 'blocked') {
+              blocked = true
+              settle('')
+            } else if (msg.event === 'final' && typeof msg.text === 'string' && msg.text.length <= 700) {
               if (replies && msg.audio === true) audio = liveAudio(id)
               settle(msg.text.trim())
             } else lost()
@@ -112,6 +116,7 @@ export function liveInput(
   }
   function begin() {
     cancel()
+    blocked = false
     if (!socket) return
     id = ++next
     if (ready) send('start ' + id)
@@ -150,5 +155,5 @@ export function liveInput(
     lost()
   }
   open()
-  return { begin, write, early, finish, cancel, close, audio: () => audio, discard }
+  return { begin, write, early, finish, cancel, close, audio: () => audio, discard, blocked: () => blocked }
 }

@@ -324,6 +324,8 @@ test('a single voice session stays connected for review, mutes private audio and
   await tick()
   const before = interrupted
   feed(1800, 3)
+  assert.equal(interrupted, before)
+  feed(1800, 2)
   assert.equal(interrupted, before + 1)
   resumed.hush()
   assert.equal(interrupted, before + 2)
@@ -369,6 +371,97 @@ test('a single voice session stays connected for review, mutes private audio and
   resumed()
   await resumed.speak('After hang up', new AbortController().signal)
   assert.equal(played.length, finalCount)
+  await t.test(
+    'a pre-playback noise burst recovers one conversation, never a tool, blocked turn or stop',
+    async (sub) => {
+      let wire
+      const turns = [],
+        asked = [],
+        completed = []
+      const priorSocket = globalThis.WebSocket
+      globalThis.WebSocket = class {
+        readyState = 1
+        constructor() {
+          wire = this
+        }
+        send(data) {
+          if (typeof data !== 'string') return
+          if (data.startsWith('start ')) this.id = Number(data.slice(6))
+          if (data.startsWith('end')) {
+            const msg = phrase === 'blocked' ? { event: 'blocked' } : { event: 'final', text: phrase }
+            this.onmessage({ data: JSON.stringify({ ...msg, id: this.id }) })
+          }
+        }
+        close() {}
+      }
+      sub.after(() => {
+        globalThis.WebSocket = priorSocket
+      })
+      const transport = async (url, init) => {
+        if (url.endsWith('/ready')) return new Response('ok')
+        const { text } = JSON.parse(init.body)
+        asked.push(text)
+        if (text === 'First?' || text === 'Follow?' || text === 'Later?' || asked.length === 1) {
+          return new Promise((_, reject) =>
+            init.signal.addEventListener('abort', () => reject(Error('cancel')), { once: true }),
+          )
+        }
+        return new Response(Buffer.concat([Buffer.from('{"reply":"Okay."}\n'), Buffer.alloc(6500)]), {
+          headers: { 'content-type': 'application/x-nibloft-call', 'x-audio-rate': '24000' },
+        })
+      }
+      const stop = startCall(
+        { who: 1, level: 5, language: 'en-IN' },
+        () => {},
+        () => {},
+        (text) => {
+          if (text) turns.push(text)
+          return text === 'Remind me'
+        },
+        () => false,
+        {
+          transport,
+          context: () => [],
+          pending: () => {},
+          failed: () => assert.fail('unexpected failure'),
+          onReply: (r) => completed.push(r),
+        },
+      )
+      sub.after(stop)
+      await tick()
+      wire.onmessage({ data: JSON.stringify({ event: 'ready', replies: true }) })
+      await say('What is light?')
+      await say('')
+      await tick()
+      assert.deepEqual(asked, ['What is light?', 'What is light?'])
+      assert.deepEqual(turns, ['What is light?'])
+      assert.deepEqual(completed, ['Okay.'])
+      await say('First?')
+      await say('Stop')
+      await say('Later?')
+      await say('blocked')
+      await say('Remind me')
+      await say('')
+      assert.equal(asked.length, 4)
+      await say('Follow?')
+      await say('With an example.')
+      assert.equal(asked.at(-1), 'Follow? With an example.')
+      assert.equal(completed.length, 2)
+      const sentBefore = uploads
+      phrase = 'blocked'
+      feed(1700, 10)
+      feed(0, 10)
+      await tick()
+      assert.equal(uploads, sentBefore)
+      phrase = ''
+      feed(1700, 10)
+      feed(0, 10)
+      phrase = 'Recovered question'
+      await tick()
+      assert.equal(uploads, sentBefore + 1)
+      assert.equal(asked.at(-1), 'Recovered question')
+    },
+  )
 })
 test('only deterministic one-off call reminders can skip review', () => {
   for (const text of [

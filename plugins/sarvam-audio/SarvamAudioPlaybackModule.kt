@@ -421,7 +421,8 @@ class SarvamAudioPlaybackModule(private val reactContext: ReactApplicationContex
     // Local diagnostic counters only. No call audio, transcripts or identifiers.
     @ReactMethod
     fun reportTiming(event: String, elapsedMs: Double) {
-        if (event in listOf("reply", "interrupt", "recognition", "socket", "http") && elapsedMs in 0.0..30000.0) {
+        if (event in listOf("reply", "interrupt", "recognition", "socket", "http",
+                "routed", "stop", "empty", "superseded", "recovered", "failed") && elapsedMs in 0.0..30000.0) {
             Log.d("NibloftTiming", "$event ms=${elapsedMs.toInt()}")
         }
     }

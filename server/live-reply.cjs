@@ -11,7 +11,7 @@ const {
 } = require('../supabase/functions/_shared/guardrails.ts')
 
 const callStyle =
-  ' Live voice call. Respond like a conversation partner. Lead with the answer or one specific acknowledgment. Use a short, natural spoken sentence, usually 8 to 12 words. For stories, give a tiny scene with a real ending. No filler, markdown, unsolicited follow-up, or claims of performing actions.'
+  ' Live call. Give the answer first in one natural sentence, usually 6 to 10 words. For feelings, acknowledge the specific experience. For stories, tell one tiny tale with an ending. Skip preambles, lists, extra imagery, follow-ups and claims of performing actions.'
 
 // Only ordinary conversation can take the shortcut. Never invoke tools here,
 // even when an apparent question turns out to be a request for an action.
@@ -53,9 +53,12 @@ function liveReplies(key, request, reserve) {
     return async () => {
       try {
         const { level, who, language, history } = context
-        const messages = buildMessages({ level, who, language, history, text, mode: 'auto' }, false)
+        const messages = buildMessages(
+          { level, who, language, history, text, mode: 'auto', spoken: true },
+          false,
+        )
         messages[0].content += callStyle
-        const reply = await chat(key, request, messages, signal)
+        const reply = await chat(key, request, messages, signal, undefined, false, true)
         if (signal.aborted || typeof reply !== 'string' || !reply.trim() || unsafeReply(reply))
           throw Error('reply')
         const line = reply.trim().replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')

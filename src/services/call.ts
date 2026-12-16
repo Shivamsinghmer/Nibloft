@@ -6,7 +6,7 @@ import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
-import { readCall, readFrames } from './callStream'
+import { readCall, readFrames, trimStart } from './callStream'
 import { liveInput } from './liveInput'
 import { api, liveSocket, hosted, callStream, transcribe, ask, synthesize, type Identity } from './api'
 
@@ -41,17 +41,35 @@ export function startCall(
   let changingMic = false
   // Device-only aggregate timing. No audio or text enters the diagnostic log.
   let lastEnd = 0
-  function timing(event: 'reply' | 'interrupt' | 'recognition' | 'socket' | 'http', since: number) {
+  function timing(
+    event:
+      | 'reply'
+      | 'interrupt'
+      | 'recognition'
+      | 'socket'
+      | 'http'
+      | 'routed'
+      | 'stop'
+      | 'empty'
+      | 'superseded'
+      | 'recovered'
+      | 'failed',
+    since: number,
+  ) {
     const ms = Date.now() - since
     if (ms >= 0 && ms < 30000) output.reportTiming?.(event, Math.round(ms))
   }
   const language = identity.language === 'auto' ? 'en-IN' : identity.language
   let history: string[] = []
+  // Hold one checked conversational request until its first playable audio.
+  // Actions, clarification answers and approval prompts never enter this slot.
+  let unanswered: { text: string; end: number; recovered: boolean } | undefined
   const relay =
     memory?.transport && hosted
       ? liveInput(
           () => liveSocket({ ...identity, language }),
-          () => (reviewing() || memory.context().length ? undefined : { who: identity.who, history }),
+          () =>
+            reviewing() || unanswered || memory.context().length ? undefined : { who: identity.who, history },
         )
       : undefined
   const controller = new AbortController()
@@ -81,11 +99,16 @@ export function startCall(
     }
   }
   // Play speech only after local transcript checks and tool routing.
-  async function respond(text: string, excerpts: string[], line?: { signal: AbortSignal; review: boolean }) {
+  async function respond(
+    text: string,
+    excerpts: string[],
+    line?: { signal: AbortSignal; review: boolean },
+    recovered = false,
+  ) {
     const turn = new AbortController()
     response = turn
     memory?.pending(true)
-    const timer = setTimeout(() => turn.abort(), 24000)
+    const timer = setTimeout(() => turn.abort(), line ? 24000 : 10000)
     const valid = () =>
       response === turn &&
       !signal.aborted &&
@@ -94,15 +117,24 @@ export function startCall(
       const kind = !line && !excerpts.length && shortTurn(text, history.length === 0)
       const local =
         kind && (greetings as Record<string, (typeof greetings)['en-IN']>)[language]?.[kind]?.[identity.who]
+      unanswered =
+        !line && !local && !excerpts.length && lastEnd ? { text, end: lastEnd, recovered } : undefined
       if (!line && !local && memory?.transport) {
         let buffers = 0
         let path: 'socket' | 'http' = 'socket'
         const push = async (chunk: Int16Array) => {
           if (!valid()) throw Error('stale')
           if (!buffers && lastEnd) timing(path, lastEnd)
-          timeline.append(voice(chunk))
-          await output.playAudioChunk(fromByteArray(new Uint8Array(chunk.buffer)))
-          if (++buffers === 2 && valid()) memory.pending(false)
+          const voiced = voice(chunk)
+          const pcm = buffers ? voiced : trimStart(voiced)
+          timeline.append(pcm)
+          await output.playAudioChunk(
+            fromByteArray(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)),
+          )
+          if (++buffers === 2 && valid()) {
+            unanswered = undefined
+            memory.pending(false)
+          }
         }
         const prepared = !excerpts.length && relay?.audio()
         let reply: string | undefined
@@ -113,7 +145,11 @@ export function startCall(
             reply = await readFrames(prepared, valid, push)
           } catch {
             // Never replay a sentence after the caller has heard part of it.
-            if (buffers || !valid()) throw Error('interrupted')
+            if (buffers >= 2 || !valid() || turn.signal.aborted) throw Error('interrupted')
+            if (buffers) {
+              interrupt()
+              buffers = 0
+            }
             relay?.discard()
           } finally {
             turn.signal.removeEventListener('abort', cancel)
@@ -161,6 +197,7 @@ export function startCall(
           samples[i] = i % 2 ? (raw[j] + raw[j + 1]) / 2 : raw[j]
         }
       timeline.append(voice(samples))
+      unanswered = undefined
       // Split complete offline clips and fixed prompts into short buffers.
       const size = Math.max(
         1,
@@ -177,6 +214,8 @@ export function startCall(
       memory?.onReply(reply)
     } catch {
       if (valid()) {
+        if (lastEnd) timing('failed', lastEnd)
+        unanswered = undefined
         interrupt()
         memory?.failed()
       }
@@ -211,6 +250,7 @@ export function startCall(
   function syncReview() {
     const answering = !!memory?.answering?.()
     if (reviewing() !== wasReviewing || answering !== wasAnswering) {
+      unanswered = undefined
       wasAnswering = answering
       capture.reset()
       cancelRecognition()
@@ -326,10 +366,11 @@ export function startCall(
   const limit = setTimeout(() => finish(false), 180000)
   function hush(startedAt = 0) {
     if (signal.aborted || !ready) return
+    if (!startedAt || speaking) unanswered = undefined
     cancelResponse()
     interrupt(startedAt)
   }
-  async function listen(wav: ArrayBuffer) {
+  async function listen(wav: ArrayBuffer, voicedMs: number) {
     const answer = reviewing()
     if (signal.aborted || (answer && !memory?.answering?.())) return
     hearing = false
@@ -342,30 +383,68 @@ export function startCall(
     try {
       const fast = await relay?.finish()
       if (!valid() || job.signal.aborted) return
-      // Silence or a blocked transcript is not a connectivity failure.
-      if (fast === '') {
+      // An accidental sound may have cancelled a valid question before
+      // playback. Recover it once, without re-entering the action handler.
+      if (fast === '' && (relay?.blocked() || unanswered || voicedMs < 360)) {
+        const earlier = unanswered
+        unanswered = undefined
+        if (lastEnd) timing('empty', lastEnd)
+        if (
+          earlier &&
+          !earlier.recovered &&
+          !answer &&
+          !relay?.blocked() &&
+          Date.now() - earlier.end < 5000
+        ) {
+          lastEnd = earlier.end
+          timing('recovered', lastEnd)
+          void respond(earlier.text, [], undefined, true)
+          return
+        }
         lastEnd = 0
         return
       }
-      const text = fast ?? (await transcribe({ ...identity, language }, wav, job.signal, true))
+      // A genuinely voiced clip with an empty final gets the same bounded
+      // fallback as a dropped socket. A blocked transcript never retries.
+      const text = fast || (await transcribe({ ...identity, language }, wav, job.signal, true))
       if (!valid() || job.signal.aborted) return
       if (lastEnd) timing('recognition', lastEnd)
+      const prior = unanswered
+      unanswered = undefined
       if (answer) {
+        timing('routed', lastEnd)
         onTurn(text)
         return
       }
       if (stopPhrase(text)) {
+        timing('stop', lastEnd)
         relay?.discard()
         lastEnd = 0
         return
       }
       if (onTurn(text)) {
+        timing('routed', lastEnd)
         relay?.discard()
         return
       }
-      if (!signal.aborted && !reviewing()) void respond(text, memory?.context() ?? [])
+      if (!signal.aborted && !reviewing()) {
+        // When the speaker adds detail before the first reply, keep the
+        // original question. Only the new final transcript can propose tools.
+        const continuation =
+          prior &&
+          lastEnd - prior.end < 6000 &&
+          !prior.recovered &&
+          prior.text.length + text.length < 700 &&
+          prior.text.toLowerCase() !== text.toLowerCase() &&
+          !/^(?:never mind|nevermind|forget (?:it|that)|instead|no[, ])\b/i.test(text)
+        void respond(continuation ? prior.text + ' ' + text : text, memory?.context() ?? [])
+      }
     } catch {
-      if (valid()) memory?.failed()
+      if (valid()) {
+        unanswered = undefined
+        if (lastEnd) timing('failed', lastEnd)
+        memory?.failed()
+      }
     } finally {
       clearTimeout(timer)
       if (recognition === job) {
@@ -377,6 +456,7 @@ export function startCall(
   const capture = callCapture(
     (detectedAfterMs) => {
       const startedAt = Date.now() - detectedAfterMs
+      if (lastEnd && (response || recognition)) timing('superseded', lastEnd)
       lastEnd = 0
       cancelRecognition()
       hearing = true
@@ -385,11 +465,12 @@ export function startCall(
       hush(startedAt)
       if (!reviewing()) onTurn('')
     },
-    (wav, quietMs) => {
+    (wav, quietMs, voicedMs) => {
       lastEnd = Date.now() - quietMs
-      void listen(wav)
+      void listen(wav, voicedMs)
     },
     () => {
+      unanswered = undefined
       hearing = false
       relay?.cancel()
       memory?.failed()
@@ -404,7 +485,10 @@ export function startCall(
     changingMic = true
     muted = true
     capture.reset()
-    if (hearing) cancelRecognition()
+    if (hearing) {
+      unanswered = undefined
+      cancelRecognition()
+    }
     try {
       if (next) await input.stopRecordingWithAEC()
       else await input.startRecordingWithAEC()
@@ -423,6 +507,7 @@ export function startCall(
     relay?.close()
     cancelResponse()
     history = []
+    unanswered = undefined
     clearTimeout(timeout)
     clearTimeout(limit)
     clearInterval(clock)
@@ -453,7 +538,7 @@ export function startCall(
     if (signal.aborted) return
     await output.startPlayback()
     if (signal.aborted) return
-    clock = setInterval(() => void samplePlayback(), 45)
+    clock = setInterval(() => void samplePlayback(), 25)
     subscription = new NativeEventEmitter(input).addListener('onAudioData', ({ audioData }) => {
       if (signal.aborted || !ready || muted) return
       syncReview()

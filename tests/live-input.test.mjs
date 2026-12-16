@@ -103,10 +103,35 @@ test('a cancelled turn never replays queued private audio or takes over a later 
   receive(1, 'stale')
   receive(2, 'blocked', 'blocked')
   assert.equal(await current, '')
+  assert.equal(input.blocked(), true)
   assert.deepEqual(
     sent.map((c) => (typeof c === 'string' ? c : c.byteLength)),
     ['start 2', 12800, 12800, 'end'],
   )
+})
+test('a pause-heavy question still overlaps recognition and only the complete turn reaches the caller', async (t) => {
+  const { input, sent, receive, ready } = setup(t)
+  ready()
+  const completed = []
+  const capture = callCapture(
+    input.begin,
+    () => completed.push(input.finish()),
+    () => assert.fail(),
+    input.write,
+    input,
+  )
+  const frames = (amplitude, n) => {
+    for (let i = 0; i < n; i++) capture.push(new Int16Array(320).fill(amplitude), false)
+  }
+  for (let i = 1; i <= 4; i++) {
+    frames(1900, 9)
+    frames(0, 7)
+    assert.equal(sent.at(-1), 'end')
+    receive(i, i === 4 ? 'Why do birds fly?' : 'Why')
+    assert.equal(completed.length, 0)
+  }
+  frames(0, 6)
+  assert.deepEqual(await Promise.all(completed), ['Why do birds fly?'])
 })
 test('a dropped socket yields the turn to the clip fallback without waiting for a retry', async (t) => {
   const { input, wire, ready } = setup(t)

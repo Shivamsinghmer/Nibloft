@@ -199,8 +199,13 @@ function server(
             return end(502, {})
           }
         }
-        const messages = buildMessages({ who, level, mode, language, history, text, memories }, globalRoute)
-        if (input.call === true && mode === 'auto' && !input.localTime) messages[0].content += callStyle
+        const spoken =
+          input.call === true && mode === 'auto' && !input.localTime && !multilingual && !globalRoute
+        const messages = buildMessages(
+          { who, level, mode, language, history, text, memories, spoken },
+          globalRoute,
+        )
+        if (spoken) messages[0].content += callStyle
         if (mode === 'think' && input.draft === true) {
           messages[0].content +=
             ' The user has approved preparing work for a task list. Produce a useful artifact for this particular step now, in the selected language. Use earlier steps only for context. Write the actual short draft, example, practice questions or concrete checklist in under 100 words. If the task requires a physical or external action give preparation only. Never claim to have done anything externally, sent messages, or verified current facts. Do not request personal data. No preamble or follow-up question.'
@@ -211,13 +216,15 @@ function server(
             if (answer && unsafeReply(answer)) return end(422, {})
             return answer ? end(200, { reply: answer.slice(0, 3000) }) : end(502, {})
           }
+          const callRequest = spoken && pool ? pool.request : request
           let reply = await sarvam.chat(
             key,
-            request,
+            callRequest,
             messages,
             signal,
             mode === 'auto' ? input.localTime : undefined,
             input.plan === true,
+            spoken,
           )
           if (
             multilingual &&
@@ -255,7 +262,15 @@ function server(
           ) {
             const text = reply.trim().replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
             const locale = language === 'auto' ? (/[\u0900-\u097f]/.test(text) ? 'hi-IN' : 'en-IN') : language
-            return await speak({ level, who, text, language: locale }, key, request, res, end, signal, true)
+            return await speak(
+              { level, who, text, language: locale },
+              key,
+              callRequest,
+              res,
+              end,
+              signal,
+              true,
+            )
           }
           return reply ? end(200, typeof reply === 'string' ? { reply } : reply) : end(502, {})
         } catch {

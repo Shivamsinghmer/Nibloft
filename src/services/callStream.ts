@@ -1,5 +1,14 @@
 import { unsafeReply } from '../../supabase/functions/_shared/guardrails.ts'
 
+// The pitch shifter begins with a delay line of zeros. Keep six milliseconds
+// before the first sample with energy, including quiet consonants. Only trim
+// the first 40 ms block; never change playback speed or an internal pause.
+export function trimStart(block: Int16Array) {
+  const start = block.findIndex((s) => Math.abs(s) > 32)
+  const trim = Math.max(0, Math.min(512, (start === -1 ? block.length : start) - 96))
+  return block.subarray(trim)
+}
+
 // One UTF-8 JSON line followed by 24 kHz linear PCM. A network read may
 // split even one sample. Process 100 ms at a time to bound JS work.
 export async function readCall(
