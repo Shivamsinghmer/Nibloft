@@ -91,11 +91,17 @@ export async function agentSession(identity: Identity, signal: AbortSignal) {
     throw Error('agent')
   return { url: url as string, language: language as string }
 }
-export async function draftStep(identity: Identity, text: string, history: string[], signal: AbortSignal) {
+export async function draftStep(
+  identity: Identity,
+  text: string,
+  history: string[],
+  signal: AbortSignal,
+  provider: Provider = 'Sarvam',
+) {
   const response = await post(
     '/chat',
     identity,
-    { text, mode: 'think', draft: true, provider: 'Sarvam', history: history.slice(-10) },
+    { text, mode: 'think', draft: true, provider, history: history.slice(-10) },
     signal,
   )
   const { reply } = await response.json()

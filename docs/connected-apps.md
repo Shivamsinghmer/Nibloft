@@ -12,7 +12,7 @@ Use an eligible adult profile with live replies enabled. Go to **Settings → Co
 
 ## Gmail and Drive
 
-Start from **Settings → Connected apps**. Sign in separately for Gmail and Google Drive. Use a Google test account. Each service is optional and read-only. On a live call, the mascot pauses for review. Connect new accounts outside calls.
+Start from **Settings → Connected apps**. Sign in separately for Gmail and Google Drive. Use a Google test account. Each service is optional. You can keep read-only access or enable writing separately for each account. On a live call, the mascot pauses for review. Connect new accounts outside calls.
 
 | Say or type                                              | Review sequence                                                                                                                                                            |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,9 +23,28 @@ Start from **Settings → Connected apps**. Sign in separately for Gmail and Goo
 
 Search terms are editable before approval. For Gmail, an empty query means the inbox. Google search operators such as `from:ada@example.org` work in the search field. Results include at most five sender and subject pairs. Opening a message retrieves the selected message, prefers plain text and falls back to stripped HTML or a snippet, capped at 6,000 characters. Attachments are never opened. Only the subject is offered for transfer. A message with sensitive codes may have no readable text.
 
-Drive shows up to 15 recently modified files or matches for a name prefix. Try the first part of a file name. **Open file** asks before opening the link in the system browser or Drive. Nibloft never requests file contents or changes sharing rights. A Slack draft includes the name and link, which can reveal information to channel members. Review it carefully.
+Drive shows up to 15 recently modified files or matches for a name prefix. Try the first part of a file name. **Open file** asks before opening the link in the system browser or Drive. Search and link previews leave the file and its permissions unchanged. A Slack draft includes the name and link, which can reveal information to channel members. Review it carefully.
 
-Use the search buttons on any result to look for its title in Gmail or Drive. You can edit the proposed search before confirming. Search results stay in the protected sheet and expire for selection after five minutes. Retrieved content is never treated as a command. A draft starts a separate approval flow. Nibloft cannot send emails, mark messages read, delete files or grant access.
+Use the search buttons on any result to look for its title in Gmail or Drive. You can edit the proposed search before confirming. Search results stay in the protected sheet and expire for selection after five minutes. Retrieved content is never treated as a command. Writing requires a separate approval. The app has no delete or mark-as-read action.
+
+### Enable writing
+
+Before a call, open **Settings → Connected apps**. In **Gmail**, choose **Draft and send**. In **Google Drive**, choose **Create, edit and share**. Confirm each upgrade separately in the app and in Google's consent screen. The previous read-only connection remains in place if you cancel. Reconnecting changes the device connection ID, so revisit **Morning briefing** and reselect the new connection if you want scheduled reads.
+
+| Say or type                                                              | What to review                                                                                                                                                                                               |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Draft an email to ada@example.org about tomorrow's seminar               | Edit the subject and body. **Help me write** sends only the writing instructions you approve for generation, without attaching retrieved messages or files. **Save draft** puts the message in Gmail Drafts. |
+| Reply to the email from ada@example.org saying See you at noon           | Select the original message. Confirm the metadata read and check the reply address, which can differ from the sender. Keep the subject and thread intact. Choose **Save draft** or **Send**.                 |
+| Send an email to ada@example.org subject Lab saying I'll bring the notes | Verify the sending account, one recipient, subject and complete plain-text message, then tap **Send** in the popup.                                                                                          |
+| Create a file in Google Drive called Lab with text Bring a notebook      | Confirm the name and contents to create a plain-text file in My Drive.                                                                                                                                       |
+| Edit my Drive file Lab                                                   | Select **Edit** on a matching file, approve loading its text, then compare the original and replacement in the final popup. Changes to a shared file affect its readers.                                     |
+| Share my Drive file Lab with ada@example.org                             | Choose **Share file**, check the file link, viewer address and email invitation, and confirm to grant read access.                                                                                           |
+
+Gmail uses [gmail.compose](https://developers.google.com/workspace/gmail/api/auth/scopes) with the original read permission. Sending creates one outgoing message. A saved draft can be revisited in Gmail. Replies use the selected message's [thread and reply headers](https://developers.google.com/workspace/gmail/api/guides/threads). This version supports one address and plain text, with no attachments, CC, BCC or reply-all.
+
+Drive adds [drive.file](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) to metadata search. Only eligible files you own and Google authorizes for Nibloft expose write controls. Start with a file created here. Editing supports small UTF-8 plain-text and Markdown files up to 8,000 characters and 32,000 bytes. Native Docs, Sheets, Slides, shortcuts and folders are excluded. Sharing uses an [individual viewer invitation](https://developers.google.com/workspace/drive/api/reference/rest/v3/permissions/create) and never publishes a public link. The app refuses to replace an existing direct permission. Version and access checks run before writing. Another change can still race the request when Google supplies no conditional tag or during sharing.
+
+Actions are manual even during a call. Sign-in and spoken confirmations cannot submit an action. Approval dialogs expire after two minutes. If a request has an uncertain outcome, check Gmail or Drive before repeating it.
 
 ## Daily briefings and cross-app actions
 
@@ -68,7 +87,7 @@ Use a single hosted API instance with HTTPS, the existing preview access control
 
 The API keeps short-lived sign-in state in memory. A restart during sign-in requires starting again. Before scaling to multiple replicas use a shared, expiring store with atomic consumption. The custom scheme returns only a random receipt. Claiming it requires a second proof from the phone. Google also uses PKCE. The phone stores a sealed Google refresh credential or a sealed Slack grant in SecureStore. Older connections store only a Slack webhook for posting. Rotating a client secret requires reconnecting the affected app. The preview access code alone cannot retrieve a saved connection.
 
-The phone uses Google APIs directly. The Nibloft backend handles Slack history and edits so a device never receives a reusable workspace bot token. The channel ID comes from the sealed OAuth grant. External results are not sent to the chat model, stored in memory or interpreted as instructions. The read and write approval dialogs are enforced by the client. Treat the preview code and the device credentials as private. Server access logs should exclude callback query strings and request bodies. No connector credentials belong in chat, memory, analytics or backups.
+The phone calls Google APIs directly for searches and approved writes. The Nibloft backend handles Slack history and edits so a device never receives a reusable workspace bot token. The channel ID comes from the sealed OAuth grant. Retrieved results stay out of the model and conversation memory. Scheduled briefing highlights use separate secure storage. The optional writing helper receives the instructions shown in its popup. The read and write approval dialogs are enforced by the client. Treat the preview code and the device credentials as private. Server access logs should exclude callback query strings and request bodies. No connector credentials belong in chat, memory, analytics or backups.
 
 ## Verification
 

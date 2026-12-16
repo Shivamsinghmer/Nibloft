@@ -140,7 +140,7 @@ export async function googleRead(
     const filter = 'trashed = false' + (literal ? " and name contains '" + literal + "'" : '')
     const data = await get(
       drive +
-        '?spaces=drive&pageSize=15&supportsAllDrives=true&includeItemsFromAllDrives=true&orderBy=modifiedTime%20desc&fields=nextPageToken,incompleteSearch,files(id,name,modifiedTime,mimeType)&q=' +
+        '?spaces=drive&pageSize=15&supportsAllDrives=true&includeItemsFromAllDrives=true&orderBy=modifiedTime%20desc&fields=nextPageToken,incompleteSearch,files(id,name,modifiedTime,mimeType,version,ownedByMe,isAppAuthorized,capabilities(canShare,canEdit))&q=' +
         encodeURIComponent(filter),
     )
     if (data.nextPageToken || data.incompleteSearch) partial?.()
@@ -152,6 +152,19 @@ export async function googleRead(
         ...base,
         ...stamp(Date.parse(file.modifiedTime)),
         id: file.id,
+        version: typeof file.version === 'string' ? file.version : '',
+        canEditText: !!(
+          file.isAppAuthorized &&
+          file.ownedByMe &&
+          file.capabilities?.canEdit &&
+          ['text/plain', 'text/markdown'].includes(file.mimeType)
+        ),
+        canInvite: !!(
+          file.isAppAuthorized &&
+          file.ownedByMe &&
+          file.capabilities?.canShare &&
+          !file.mimeType?.startsWith('application/vnd.google-apps.')
+        ),
         text,
         kind: clean(file.mimeType, 100).split('/').pop()?.replace('vnd.google-apps.', ''),
       })

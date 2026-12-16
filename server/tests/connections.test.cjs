@@ -76,6 +76,35 @@ test('Gmail and Drive request separate read-only grants bound to each source', a
     }
   }
 })
+test('Gmail and Drive upgrades require both requested scopes, explicit consent and a separate grant', async () => {
+  for (const [app, read, write] of [
+    ['gmail', 'gmail.readonly', 'gmail.compose'],
+    ['drive', 'drive.metadata.readonly', 'drive.file'],
+  ]) {
+    const prefix = 'https://www.googleapis.com/auth/'
+    const scopes = prefix + read + ' ' + prefix + write
+    let granted = prefix + read
+    const { call, callback } = setup(async (url) =>
+      url.endsWith('userinfo')
+        ? Response.json({ email: 'owner@example.org', verified_email: true })
+        : Response.json({ access_token: 'short', refresh_token: 'private', scope: granted }),
+    )
+    const enroll = async () => {
+      const start = await call({ app, op: 'start', challenge, twoWay: true })
+      const params = new URL(start.url).searchParams
+      assert.equal(params.get('scope'), scopes + ' email')
+      const state = params.get('state')
+      const receipt = new URL(callback(state).location).searchParams.get('receipt')
+      return call({ op: 'claim', app, verifier, state, receipt })
+    }
+    assert.equal((await enroll()).status, 502)
+    granted = scopes
+    const { handle, label, twoWay } = await enroll()
+    assert.equal(twoWay, true)
+    assert.equal((await call({ app, op: 'refresh', label, handle })).status, 502)
+    assert.equal((await call({ app, op: 'refresh', label, handle, twoWay })).access, 'short')
+  }
+})
 test('Google authorization requires same app, browser receipt, PKCE verifier and unused state', async () => {
   const calls = []
   const { call, callback } = setup(async (url, opts) => {

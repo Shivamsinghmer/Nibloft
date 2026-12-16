@@ -10,6 +10,10 @@ const scopes = {
   tasks: 'https://www.googleapis.com/auth/tasks',
   slack: 'incoming-webhook',
 }
+const writeScopes = {
+  gmail: 'https://www.googleapis.com/auth/gmail.compose',
+  drive: 'https://www.googleapis.com/auth/drive.file',
+}
 const googleToken = 'https://oauth2.googleapis.com/token'
 function configuration(env, app) {
   if (!Object.hasOwn(scopes, app)) return
@@ -76,12 +80,14 @@ function connections(request, env = process.env, clock = Date.now) {
     if (op === 'start' && valid(challenge)) {
       if (pending.size >= 128) return end(429, {})
       const state = nonce()
-      const twoWay = slack && input.twoWay === true && env.SLACK_TWO_WAY === '1'
+      const twoWay =
+        input.twoWay === true && (slack ? env.SLACK_TWO_WAY === '1' : Object.hasOwn(writeScopes, app))
+      const googleScope = [scopes[app], twoWay && writeScopes[app], 'email'].filter(Boolean).join(' ')
       const params = new URLSearchParams({
         client_id: id,
         redirect_uri: redirect,
         state,
-        scope: twoWay ? slackApi.scopes : slack ? scopes.slack : scopes[app] + ' email',
+        scope: slack ? (twoWay ? slackApi.scopes : scopes.slack) : googleScope,
       })
       if (!slack) {
         params.set('response_type', 'code')
@@ -129,7 +135,8 @@ function connections(request, env = process.env, clock = Date.now) {
         handle.length < 3000 &&
         typeof label === 'string'
       ) {
-        const token = seal(cfg, app, label, handle, true)
+        const binding = input.twoWay === true && Object.hasOwn(writeScopes, app) ? app + '.write' : app
+        const token = seal(cfg, binding, label, handle, true)
         const data = await exchange({ grant_type: 'refresh_token', refresh_token: token })
         return end(200, { access: data.access_token })
       }
@@ -173,14 +180,20 @@ function connections(request, env = process.env, clock = Date.now) {
           handle: hook.url,
         })
       }
-      if (!data.refresh_token || !data.scope?.split(' ').includes(scopes[app])) throw Error()
+      const granted = new Set(data.scope?.split(' '))
+      if (!data.refresh_token || !granted.has(scopes[app]) || (item.twoWay && !granted.has(writeScopes[app])))
+        throw Error()
       const response = await request('https://www.googleapis.com/oauth2/v2/userinfo', {
         signal,
         headers: { Authorization: 'Bearer ' + data.access_token },
       })
       const profile = await response.json()
       if (!response.ok || !profile.email || !profile.verified_email) throw Error()
-      return end(200, { label: profile.email, handle: seal(cfg, app, profile.email, data.refresh_token) })
+      return end(200, {
+        label: profile.email,
+        ...(item.twoWay ? { twoWay: true } : {}),
+        handle: seal(cfg, item.twoWay ? app + '.write' : app, profile.email, data.refresh_token),
+      })
     } catch {
       return end(502, { error: 'authorization' })
     }

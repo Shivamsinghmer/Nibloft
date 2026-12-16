@@ -1,0 +1,207 @@
+import React, { useState } from 'react'
+import { Alert, TextInput, View } from 'react-native'
+import { useSession } from '../hooks/useSession'
+import { draftStep } from '../services/api'
+import { executeApproved } from '../services/accounts'
+import { apps, type Account, type Draft } from '../services/connected'
+import { validWork, type GoogleWork } from '../services/googleWrites'
+import { permittedText } from '../services/digest'
+import { Action, Txt, styles as s, sub, purple } from '../ui'
+
+type Props = {
+  draft: Draft
+  work: GoogleWork
+  account?: Account | null
+  busy: boolean
+  run: (fn: () => Promise<void>) => Promise<void>
+  signal: AbortSignal
+  finish: (status: 'saved' | 'unknown') => void
+  back: () => void
+}
+
+export function GoogleEditor({ draft, work, account, busy, run, signal, finish, back }: Props) {
+  const { t, stop, live, level, restricted, who, provider, language } = useSession()
+  const [w, set] = useState(work)
+  const [notes, instruct] = useState(work.prompt || '')
+  const isMail = draft.app === 'gmail',
+    share = w.kind === 'share',
+    reply = w.kind === 'reply'
+  const allowed = !!account?.twoWay && live && !restricted && level >= 5 && !busy
+  const label = (send: boolean) =>
+    t(
+      isMail
+        ? send
+          ? 'Send'
+          : 'Save draft'
+        : share
+          ? 'Share file'
+          : w.kind === 'edit'
+            ? 'Save changes'
+            : 'Create file',
+    )
+  const role = t('Viewer') + ' · ' + t('Email invitation')
+  const shared = w.file?.shared ? t('Shared file') : ''
+  const preview = (send: boolean) => {
+    const a = account
+    if (!a || !allowed) return
+    stop()
+    const snapshot = { ...w, send }
+    if (!validWork(snapshot, draft.app, a.id, Date.now())) return
+    const deadline = Date.now() + 120000
+    const message = [
+      a.label,
+      reply ? w.source?.sender : undefined,
+      w.to ? '→ ' + w.to : '',
+      share ? role : shared,
+      w.title,
+      !isMail && w.source ? 'https://drive.google.com/open?id=' + w.source.id : '',
+      w.file ? [w.file.before, '↓'].join('\n') : '',
+      share ? '' : w.body,
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+    Alert.alert(label(send) + ' · ' + apps[draft.app], message, [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: label(send),
+        onPress: () =>
+          void run(async () => {
+            if (signal.aborted || Date.now() > deadline || !validWork(snapshot, draft.app, a.id, Date.now()))
+              throw Error('stale')
+            const result = await executeApproved({ ...draft, google: snapshot }, a.id, signal)
+            if (signal.aborted) return
+            if (result === 'stale') throw Error('stale')
+            if (result !== 'unknown' && result !== 'saved') throw Error('rejected')
+            finish(result)
+            Alert.alert(label(send), t(result === 'saved' ? 'Done' : 'Check the app before retrying'))
+          }),
+      },
+    ])
+  }
+  function assist() {
+    if (!notes.trim() || !permittedText(notes) || busy || !live || restricted || level < 5) return
+    stop()
+    const task = isMail ? 'email' : 'short plain text document'
+    Alert.alert(t('Help me write'), notes, [
+      { text: t('Cancel'), style: 'cancel' },
+      {
+        text: t('Help me write'),
+        onPress: () =>
+          void run(async () => {
+            const body = await draftStep(
+              { level, who, language: language[0] },
+              'Write only the body of a ' +
+                task +
+                ' in my selected language. No placeholders or subject line. Use only these notes. ' +
+                notes,
+              [],
+              signal,
+              provider,
+            )
+            if (!signal.aborted) set({ ...w, body })
+          }),
+      },
+    ])
+  }
+  const field = (key: 'title' | 'to' | 'body' | 'notes', caption: string, fixed = false) => {
+    const multi = key === 'body' || key === 'notes'
+    const value = key === 'notes' ? notes : w[key]
+    return (
+      <View style={{ gap: 6 }}>
+        <Txt size={14} font="Bold" color={sub}>
+          {caption}
+        </Txt>
+        {fixed ? (
+          <Txt font="Bold" size={16}>
+            {value}
+          </Txt>
+        ) : (
+          <TextInput
+            testID={'google-' + key}
+            accessibilityLabel={caption}
+            value={value}
+            multiline={multi}
+            autoCapitalize={key === 'to' ? 'none' : 'sentences'}
+            autoCorrect={key !== 'to'}
+            keyboardType={key === 'to' ? 'email-address' : 'default'}
+            editable={!busy}
+            maxLength={key === 'to' ? 254 : key === 'title' ? 240 : key === 'notes' ? 600 : 8000}
+            style={[
+              s.input,
+              {
+                flex: 0,
+                backgroundColor: 'white',
+                borderRadius: 15,
+                padding: 14,
+                minHeight: multi ? (key === 'notes' ? 68 : 154) : 50,
+                maxHeight: 320,
+                textAlignVertical: multi ? 'top' : 'center',
+              },
+            ]}
+            onChangeText={(v) => (key === 'notes' ? instruct(v) : set({ ...w, [key]: v }))}
+          />
+        )}
+      </View>
+    )
+  }
+  const button = (send: boolean, soft = false) => (
+    <Action
+      soft={soft}
+      disabled={!allowed || !account || !validWork({ ...w, send }, draft.app, account.id, Date.now())}
+      icon={send || share ? 'send' : 'check'}
+      text={label(send)}
+      onPress={() => preview(send)}
+    />
+  )
+  return (
+    <>
+      <View style={{ gap: 14, backgroundColor: '#F0ECFF', padding: 16, borderRadius: 22 }}>
+        <Txt font="Round" size={20} color={purple}>
+          {t(
+            reply
+              ? 'Reply'
+              : isMail
+                ? 'New email'
+                : share
+                  ? 'Share file'
+                  : w.kind === 'edit'
+                    ? 'Edit'
+                    : 'Create file',
+          )}
+        </Txt>
+        {!!w.source?.sender && <Txt size={14}>{w.source.sender}</Txt>}
+        {(isMail || share) && field('to', t('Recipient'), reply)}
+        {field('title', isMail ? t('Subject') : t('Title'), reply || !!w.source)}
+        {share && (
+          <Txt font="Bold" color={purple}>
+            {role}
+          </Txt>
+        )}
+        {!!shared && (
+          <Txt color="#973958" font="Bold">
+            {shared}
+          </Txt>
+        )}
+        {!share && field('body', t('Your message'))}
+        {!share && w.kind !== 'edit' && (
+          <>
+            {field('notes', t('Writing instructions') + ' · ' + t('Optional'))}
+            <Action
+              soft
+              icon="spark"
+              disabled={busy || !live || !permittedText(notes)}
+              text={t('Help me write')}
+              onPress={assist}
+            />
+          </>
+        )}
+      </View>
+      <Txt size={14} color={sub}>
+        {t('Review before sending')}
+      </Txt>
+      {isMail && w.send ? button(true) : button(false)}
+      {isMail && (w.send ? button(false, true) : button(true, true))}
+      <Action soft disabled={busy} icon="back" text={t('Back')} onPress={back} />
+    </>
+  )
+}

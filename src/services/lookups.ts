@@ -10,6 +10,8 @@ export type Lookup = {
   change?: { text?: string; day?: string; clock?: string; completed?: boolean }
 }
 export type Entry = {
+  canEditText?: boolean
+  canInvite?: boolean
   sender?: string
   body?: string
   kind?: string

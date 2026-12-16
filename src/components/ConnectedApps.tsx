@@ -3,12 +3,14 @@ import { ActivityIndicator, Alert, AppState, Linking, TextInput, View } from 're
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
 import { clearDigest } from '../services/dailyChecks'
+import { GoogleEditor } from './GoogleEditor'
+import { freshWork, type Operation } from '../services/googleWrites'
 import { BriefRow } from './Briefing'
 import { searchApp, validSearch, driveLink } from '../services/googleReads'
 import { transfer } from '../services/digest'
 import { ConnectedResults, details } from './ConnectedResults'
 import { chooseEntry, eventWindow, validDay, type Entry } from '../services/lookups'
-import { accountFor, connect, forgetAccount, executeApproved } from '../services/accounts'
+import { accountFor, connect, forgetAccount, executeApproved, prepareSelected } from '../services/accounts'
 import { apps, blank, matches, payload, type Account, type AppKey, type Draft } from '../services/connected'
 import { localTime } from '../services/actions'
 import type { Tool } from '../services/chatTools'
@@ -76,7 +78,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     }
   }, [])
   useEffect(() => {
-    if (!draft?.item) return
+    if (!draft?.item && !draft?.google?.source) return
     const expires = setTimeout(
       () => {
         if (!job.current) {
@@ -85,10 +87,10 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           report(t('Read again'))
         }
       },
-      Math.max(0, draft.item.expires - Date.now()),
+      Math.max(0, (draft.item || draft.google?.source)!.expires - Date.now()),
     )
     return () => clearTimeout(expires)
-  }, [draft?.item, origin])
+  }, [draft?.item, draft?.google?.source, origin])
   useEffect(() => {
     if (!items?.length || !searchApp(items[0].app)) return
     const timer = setTimeout(
@@ -115,13 +117,19 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     } catch (error) {
       report(
         t(
-          error instanceof Error && error.message === 'unavailable'
-            ? 'No readable text'
-            : error instanceof Error && error.message === 'membership'
-              ? 'Invite Nibloft to this channel'
-              : error instanceof Error && error.message === 'unconfigured'
-                ? 'Setup pending'
-                : 'Couldn’t connect. Try again.',
+          error instanceof Error && error.message === 'stale'
+            ? 'Read again'
+            : error instanceof Error && error.message === 'unsupported'
+              ? 'Only files authorized for Nibloft'
+              : error instanceof Error && error.message === 'rejected'
+                ? 'Could not save changes.'
+                : error instanceof Error && error.message === 'unavailable'
+                  ? 'No readable text'
+                  : error instanceof Error && error.message === 'membership'
+                    ? 'Invite Nibloft to this channel'
+                    : error instanceof Error && error.message === 'unconfigured'
+                      ? 'Setup pending'
+                      : 'Couldn’t connect. Try again.',
         ),
       )
     } finally {
@@ -152,7 +160,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     }
     if (!live) return open('live')
     void run(async () => {
-      const next = await connect(key, life.current.signal)
+      const next = await connect(key, life.current.signal, upgrade)
       if (next) {
         await clearDigest(key)
         show(undefined)
@@ -330,6 +338,46 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       ],
     )
   }
+  const chooseGoogle = (row: Entry, kind: Operation) => {
+    if (
+      !account?.twoWay ||
+      !live ||
+      job.current ||
+      row.accountId !== account.id ||
+      row.app !== app ||
+      row.expires <= Date.now()
+    )
+      return report(t('Read again'))
+    stop()
+    const auth = account
+    const selected = draft
+    const work = draft.google?.kind === kind ? draft.google : freshWork(kind)
+    Alert.alert(
+      t('Read') + ' · ' + apps[row.app],
+      [
+        auth.label,
+        row.sender,
+        row.text,
+        t(kind === 'reply' ? 'Reply' : kind === 'edit' ? 'Edit' : 'Share file'),
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Read'),
+          onPress: () =>
+            void run(async () => {
+              const prepared = await prepareSelected(work, row, life.current.signal)
+              if (life.current.signal.aborted) return
+              remember(selected)
+              show(undefined)
+              set({ ...blank(row.app), lookup: undefined, google: prepared })
+            }),
+        },
+      ],
+    )
+  }
   const target = !!account && (draft.transferTo === 'slack' || matches(draft, account))
   const copyTo = (item: Entry, to: AppKey) => {
     if (!account || job.current || account.id !== item.accountId || item.expires <= Date.now()) {
@@ -395,6 +443,73 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           </Txt>
         </View>
       </View>
+      {searchApp(app) && (
+        <>
+          {!account?.twoWay &&
+            (inCall ? (
+              <Txt color={sub}>{t('Connect after the call')}</Txt>
+            ) : (
+              <Action
+                soft
+                icon="gear"
+                disabled={busy}
+                text={t(app === 'gmail' ? 'Draft and send' : 'Create, edit and share')}
+                onPress={() => {
+                  stop()
+                  Alert.alert(
+                    apps[app],
+                    t(app === 'gmail' ? 'Draft and send' : 'Create, edit and share') +
+                      (app === 'drive' ? ' · ' + t('Only files authorized for Nibloft') : '') +
+                      '\n' +
+                      t('Review before sending'),
+                    [
+                      { text: t('Cancel'), style: 'cancel' },
+                      { text: t('Connect'), onPress: () => manage(app, true) },
+                    ],
+                  )
+                }}
+              />
+            ))}
+          {browsing && (
+            <>
+              <Action
+                soft
+                disabled={busy}
+                icon="plus"
+                text={t(app === 'gmail' ? 'New email' : 'Create file')}
+                onPress={() => {
+                  stop()
+                  report('')
+                  show(undefined)
+                  remember(draft)
+                  set({
+                    ...blank(app),
+                    lookup: undefined,
+                    google: freshWork(app === 'gmail' ? 'mail' : 'create'),
+                  })
+                }}
+              />
+              {app === 'drive' && (
+                <Txt size={14} color={sub}>
+                  {t('Only files authorized for Nibloft')}
+                </Txt>
+              )}
+              {draft.google && (
+                <Txt font="Bold" color={purple}>
+                  {t(
+                    draft.google.kind === 'reply'
+                      ? 'Reply'
+                      : draft.google.kind === 'edit'
+                        ? 'Edit'
+                        : 'Share file',
+                  )}{' '}
+                  · {t('Search')}
+                </Txt>
+              )}
+            </>
+          )}
+        </>
+      )}
       {draft.from && (
         <Txt font="Bold" size={14} color={purple}>
           {apps[draft.from]} → {apps[draft.app]} · {t('Review before sending')}
@@ -435,7 +550,24 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           ))}
         </View>
       )}
-      {browsing ? (
+      {draft.google && !browsing ? (
+        <GoogleEditor
+          key={app + draft.google.kind}
+          work={draft.google}
+          draft={draft}
+          account={account}
+          busy={busy}
+          run={run}
+          signal={life.current.signal}
+          finish={finish}
+          back={() => {
+            stop()
+            report('')
+            set(origin || blank(app))
+            show(undefined)
+          }}
+        />
+      ) : browsing ? (
         <>
           {searchApp(app) && (
             <View style={{ gap: 7 }}>
@@ -515,6 +647,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             <ConnectedResults
               key={app + items[0]?.expires}
               openResult={openResult}
+              twoWay={!!account?.twoWay}
+              write={chooseGoogle}
               items={items}
               busy={busy}
               choose={select}
@@ -620,7 +754,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           Slack · {draft.channel} ≠ {account?.channel || '—'}
         </Txt>
       )}
-      {account && !browsing && (
+      {account && !browsing && !draft.google && (
         <Action
           disabled={busy || !valid || !target || !live}
           id="review-connected"
@@ -636,7 +770,11 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           soft={!!account}
           disabled={busy}
           icon={account ? 'gear' : 'cloud'}
-          text={account ? t('Remove from device') : t('Connect') + ' · ' + apps[app]}
+          text={
+            account
+              ? t('Remove from device')
+              : t('Connect') + ' · ' + apps[app] + (searchApp(app) ? ' · ' + t('Read only') : '')
+          }
           onPress={() => manage(app)}
         />
       )}

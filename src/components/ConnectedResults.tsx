@@ -24,6 +24,8 @@ export function details(row: Entry, t: (key: string) => string) {
 export function ConnectedResults({
   items,
   openResult,
+  write,
+  twoWay,
   busy,
   choose,
   copyTo,
@@ -31,6 +33,8 @@ export function ConnectedResults({
 }: {
   items: Entry[]
   openResult: (row: Entry) => void
+  write: (row: Entry, kind: 'reply' | 'edit' | 'share') => void
+  twoWay: boolean
   busy: boolean
   choose: (item: Entry) => void
   copyTo: (item: Entry, app: AppKey) => void
@@ -124,6 +128,31 @@ export function ConnectedResults({
                   {t(row.app === 'gmail' ? 'Read email' : 'Open file')}
                 </Txt>
               </Tap>
+            )}
+            {twoWay && searchApp(row.app) && (
+              <View style={s.chips}>
+                {(['reply', 'edit', 'share'] as const)
+                  .filter((k) =>
+                    k === 'reply' ? row.app === 'gmail' : k === 'edit' ? row.canEditText : row.canInvite,
+                  )
+                  .map((k) => (
+                    <Tap
+                      key={k}
+                      disabled={busy}
+                      onPress={() => write(row, k)}
+                      style={[s.chip, { backgroundColor: '#EAE5FF' }]}
+                    >
+                      <Icon
+                        n={k === 'reply' ? 'back' : k === 'edit' ? 'page' : 'send'}
+                        size={15}
+                        color={purple}
+                      />
+                      <Txt font="Bold" color={purple} size={13}>
+                        {t(k === 'reply' ? 'Reply' : k === 'edit' ? 'Edit' : 'Share file')}
+                      </Txt>
+                    </Tap>
+                  ))}
+              </View>
             )}
             {permittedText(row.text) && (
               <View style={s.chips}>

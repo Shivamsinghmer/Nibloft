@@ -17,6 +17,7 @@ import {
   type Entry,
 } from './lookups.ts'
 import { googleRead, googleSearch, searchApp, sourceLookup } from './googleReads.ts'
+import { googleIntent, type GoogleWork } from './googleWrites.ts'
 import { transferIntent } from './digest.ts'
 import type { Tool } from './chatTools'
 import { localTime } from './actions.ts'
@@ -30,6 +31,7 @@ export const apps = {
 } as const
 export type AppKey = keyof typeof apps
 export type Draft = {
+  google?: GoogleWork
   app: AppKey
   sourceId?: string
   from?: AppKey
@@ -80,6 +82,8 @@ export function connectedProposal(raw: string, level: number, now: number): Tool
     )
   )
     return { type: 'tool', key: 'routine' }
+  const google = googleIntent(q)
+  if (google) return { ...result, external: google }
   const chain = q.match(
     /^(.+?)\s+(?:and|then|and then)\s+((?:share|send|post|turn|convert|create|add|schedule|make|put|save|copy)\b.+)$/i,
   )
