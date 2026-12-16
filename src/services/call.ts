@@ -43,6 +43,23 @@ export function startCall(
   const controller = new AbortController()
   let response: AbortController | undefined
   let history: string[] = []
+  let lastConnection = 0
+  let warming = false
+  // After an idle gap, overlap DNS/TLS with the caller's speech.
+  // This endpoint takes neither audio nor credentials.
+  function warmConnection() {
+    if (!memory?.transport || !hosted || signal.aborted || warming || Date.now() - lastConnection < 2800)
+      return
+    warming = true
+    lastConnection = Date.now()
+    void memory
+      .transport(api + '/ready', { signal, credentials: 'omit' })
+      .then((r) => r.text())
+      .catch(() => {})
+      .finally(() => {
+        warming = false
+      })
+  }
   function cancelResponse() {
     if (response) {
       response.abort()
@@ -66,6 +83,7 @@ export function startCall(
         kind && (greetings as Record<string, (typeof greetings)['en-IN']>)[language]?.[kind]?.[identity.who]
       if (!line && !local && memory?.transport) {
         const stream = await callStream(identity, text, history, excerpts, turn.signal, memory.transport)
+        lastConnection = Date.now()
         let buffers = 0
         const push = async (chunk: Int16Array) => {
           if (!valid()) throw Error('stale')
@@ -305,6 +323,7 @@ export function startCall(
       cancelRecognition()
       hearing = true
       relay?.begin()
+      if (!reviewing()) warmConnection()
       hush()
       if (!reviewing()) onTurn('')
     },
@@ -341,12 +360,7 @@ export function startCall(
     ended(failed)
   }
   async function connect() {
-    // Warm the separate HTTPS connection while the speaker initializes.
-    if (memory?.transport && hosted)
-      void memory
-        .transport(api + '/ready', { signal })
-        .then((r) => r.text())
-        .catch(() => {})
+    warmConnection()
     await released
     if (signal.aborted) return
     opened = true
