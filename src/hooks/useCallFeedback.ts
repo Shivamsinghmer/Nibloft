@@ -54,7 +54,7 @@ export function useCallFeedback(last: Action | undefined, connected: boolean) {
         return
       announced.current = last
       void transport.current.speak(result, abort.signal)
-    }, 220)
+    }, 90)
     return () => {
       clearTimeout(timer)
       abort.abort()
@@ -106,7 +106,7 @@ export function useCallFeedback(last: Action | undefined, connected: boolean) {
       }
       setAnswering(question)
       expire = setTimeout(close, 20000)
-    }, 300)
+    }, 110)
     return () => {
       clearTimeout(timer)
       abort.abort()

@@ -64,10 +64,13 @@ export function usePlanner(
     locked.current = true
     working(true)
     try {
-      for (const item of tasks.filter((task) => task.run === id)) {
+      const matches = tasks.filter((task) => task.run === id)
+      if (!matches.length) return false
+      for (const item of matches) {
         await cancel(item.alarm)
         setTasks((prev) => prev.filter((task) => task.id !== item.id))
       }
+      return true
     } catch {
       Alert.alert(t('Could not save changes.'))
     } finally {

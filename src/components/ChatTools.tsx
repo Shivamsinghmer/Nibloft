@@ -276,7 +276,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
 }
 
 export function ComposeReminder() {
-  const { t, open, propose, waiting, busy, request, inCall, offerCallAction } = useSession()
+  const { t, open, propose, waiting, busy, request, inCall, saveVoiceReminder } = useSession()
   const [title, write] = useState(
     inCall && request?.type === 'tool' && request.key === 'compose' ? request.note || '' : '',
   )
@@ -289,7 +289,7 @@ export function ComposeReminder() {
     const plan = reminderAnswer(title, text, Date.now())
     if (!plan) return false
     open('')
-    offerCallAction(plan)
+    void saveVoiceReminder(plan)
     return true
   })
   const [minutes, pick] = useState(10)

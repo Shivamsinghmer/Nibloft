@@ -1,7 +1,12 @@
 // Both voice adapters stream mono, signed little-endian 16-bit PCM.
 // Native audio players need the sample rate in a container header.
 export function toWave(pcm: ArrayBuffer, rate: number) {
-  if (rate !== 24000 || pcm.byteLength < 2 || pcm.byteLength % 2 || pcm.byteLength > 8_000_000)
+  if (
+    (rate !== 24000 && rate !== 16000) ||
+    pcm.byteLength < 2 ||
+    pcm.byteLength % 2 ||
+    pcm.byteLength > 8_000_000
+  )
     throw new Error('Invalid audio')
   const wave = new Uint8Array(44 + pcm.byteLength)
   const header = new DataView(wave.buffer)

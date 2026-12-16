@@ -128,6 +128,20 @@ export function times(text: string) {
     )
     .replace(/\bafter (\d+ (?:minutes?|hours?))\b/i, 'in $1')
 }
+// Only use this with localAction or a validated answer, never a generated plan.
+export function directReminder(plan: Extract<Action, { type: 'plan' }>, now: number) {
+  const step = plan.steps[0]
+  return (
+    !plan.status &&
+    plan.steps.length === 1 &&
+    !!step.due &&
+    step.due > now &&
+    !step.daily &&
+    !/\b(?:or|daily|every|instead|unless|weekly|weekdays?|tomorrow|today|tonight|and then|next|yesterday|at \d|in \d+ (?:minutes?|hours?))\b|रोज़?|हर दिन|या फिर/i.test(
+      step.title.replace(/^remind me in \d+ (?:minutes?|hours?)$/i, ''),
+    )
+  )
+}
 export type CallProposal = Action | { type: 'draftPlan'; text: string }
 export function voiceProposal(raw: string, ctx: CallContext, now: number): CallProposal | undefined {
   if (
@@ -211,6 +225,15 @@ export function voiceProposal(raw: string, ctx: CallContext, now: number): CallP
   )
     return { type: 'tool', key: 'compose', note: incomplete[1] }
   const local = localAction(request, now) ?? chatTool(request, ctx.level, ctx.tasks, ctx.t, ctx.briefing)
+  if (
+    local?.type === 'plan' &&
+    directReminder(local, now) &&
+    (/\bin \d+ (?:minutes?|hours?|mins?|hrs?)\b|\bat (?:\d{1,2}(?::\d\d)?\s*(?:am|pm)|(?:1[3-9]|2[0-3]|00):\d\d)\b/i.test(
+      request,
+    ) ||
+      /^\d+ (मिनट|घंटे?) बाद /u.test(request))
+  )
+    return { ...local, voiceReminder: true }
   if (local) return local
   // Limit planning to explicit requests. Never forward unrelated turns, call
   // history, memories or device data to the chat endpoint.

@@ -134,12 +134,10 @@ test('consent words, personal conversation and blocked turns cannot grant access
 })
 
 test('a single voice session stays connected for review, mutes private audio and resumes on the next turn', async (t) => {
-  const sent = [],
-    played = [],
+  const played = [],
     proposals = []
-  let ws,
-    capture,
-    closed = 0,
+  let capture,
+    interrupted = 0,
     ended = 0,
     reviewing = false
   const ok = async () => {}
@@ -159,7 +157,9 @@ test('a single voice session stays connected for review, mutes private audio and
         getState: async () => ({}),
         stopPlayback: ok,
         release: ok,
-        interrupt: ok,
+        interrupt: async () => {
+          interrupted++
+        },
         playAudioChunk: async (data) => played.push(data),
       },
     },
@@ -182,7 +182,8 @@ test('a single voice session stays connected for review, mutes private audio and
           url: 'data:text/javascript,export const {NativeModules,NativeEventEmitter,Platform}=globalThis.callNativeMock',
           shortCircuit: true,
         }
-      if (ctx.parentURL?.endsWith('/services/call.ts') && id.startsWith('./')) return next(id + '.ts', ctx)
+      if (ctx.parentURL?.endsWith('/services/call.ts') && id.startsWith('./') && !id.endsWith('.ts'))
+        return next(id + '.ts', ctx)
       return next(id, ctx)
     },
   })
@@ -193,30 +194,26 @@ test('a single voice session stays connected for review, mutes private audio and
   const { startCall } = await import('../src/services/call.ts')
   const api = await import('../src/services/api.ts')
   api.setAccessCode('test-only')
-  t.mock.method(globalThis, 'fetch', async () =>
-    Response.json({ url: 'wss://apps.sarvam.ai/test', language: 'English' }),
-  )
-  const Original = globalThis.WebSocket
-  globalThis.WebSocket = class {
-    static OPEN = 1
-    readyState = 1
-    constructor() {
-      ws = this
-      queueMicrotask(() => this.onopen())
-    }
-    send(s) {
-      sent.push(JSON.parse(s))
-    }
-    close() {
-      closed++
-    }
-    event(type, props = {}) {
-      this.onmessage({ data: JSON.stringify({ type, ...props }) })
-    }
+  let phrase = '',
+    uploads = 0
+  const tick = () => new Promise((r) => setImmediate(r))
+  const feed = (value, count) => {
+    const audioData = Buffer.from(new Int16Array(800).fill(value).buffer).toString('base64')
+    for (let i = 0; i < count; i++) capture({ audioData })
   }
-  t.after(() => {
-    globalThis.WebSocket = Original
-  })
+  const say = async (text) => {
+    phrase = text
+    feed(1700, 6)
+    feed(0, 10)
+    await tick()
+  }
+  function stt(url, init) {
+    assert.match(url, /\/transcribe\?/)
+    assert.equal(init.headers['Content-Type'], 'audio/wav')
+    uploads++
+    return Response.json({ transcript: phrase })
+  }
+  t.mock.method(globalThis, 'fetch', stt)
   const end = startCall(
     { who: 1, level: 5, language: 'en-IN' },
     () => {},
@@ -233,53 +230,35 @@ test('a single voice session stays connected for review, mutes private audio and
     () => reviewing,
   )
   t.after(end)
-  await new Promise((r) => setImmediate(r))
-  ws.event('server.action.interaction_connected')
-  const say = (content, role = 'user') => ws.event('server.event.transcription', { role, content })
-  say('Turn on memory', 'bot')
-  say('Please remind me to stretch in 10 minutes.')
+  await tick()
+  feed(70, 65)
+  feed(2000, 1)
+  feed(0, 10)
+  assert.equal(uploads, 0)
+  await say('Please remind me to stretch in 10 minutes.')
   assert.equal(proposals.length, 1)
-  assert.equal(proposals[0].type, 'plan')
-  const audioData = Buffer.alloc(1600, 7).toString('base64')
-  capture({ audioData })
-  assert.deepEqual(Buffer.from(sent.at(-1).audio_base64, 'base64'), Buffer.alloc(1600))
-  ws.event('server.system.ping', { event_id: 'keep' })
-  assert.equal(sent.at(-1).event_id, 'keep')
-  say('Delete task Buy milk')
-  say('Yes')
-  const play = () => ws.event('server.media.audio_chunk', { audio_base64: audioData, sample_rate: 16000 })
-  play()
+  assert.equal(proposals[0].voiceReminder, true)
+  await say('Delete task Buy milk')
+  await say('Yes')
+  assert.equal(uploads, 1)
   reviewing = false
-  play()
+  await say('Stop talking.')
   assert.equal(played.length, 0)
-  ws.event('server.event.user_interrupt')
-  capture({ audioData })
-  assert.equal(sent.at(-1).audio_base64, audioData)
-  say('How are you?')
-  play()
-  assert.equal(played.length, 1)
   assert.equal(proposals.length, 1)
-  say('Show my tasks')
+  await say('Show my tasks')
   assert.equal(proposals[1].type, 'day')
-  assert.equal(closed, 0)
   assert.equal(ended, 0)
   end()
   end()
-  say('Turn on memory')
-  assert.equal(proposals.length, 2)
-  assert.equal(closed, 1)
   assert.equal(ended, 1)
   assert.equal(capture, null)
-  // A resumed call uses the selected exchange for speech and aborts stale
-  // responses when the caller interrupts. Fresh calls above used neither API.
   globalThis.fetch.mock.restore()
   reviewing = false
   const requests = [],
     replies = []
   let delayed
   t.mock.method(globalThis, 'fetch', async (url, init) => {
-    if (url.endsWith('/agent-session'))
-      return Response.json({ url: 'wss://apps.sarvam.ai/test', language: 'English' })
+    if (url.includes('/transcribe?')) return stt(url, init)
     if (url.endsWith('/chat')) {
       const body = JSON.parse(init.body)
       requests.push(body)
@@ -317,19 +296,21 @@ test('a single voice session stays connected for review, mutes private audio and
     },
   )
   t.after(resumed)
-  const tick = () => new Promise((r) => setImmediate(r))
   await tick()
-  ws.event('server.action.interaction_connected')
-  say('What was his name?')
+  await say('What was his name?')
   await tick()
   assert.deepEqual(requests[0].memories, ['My dog is Mango'])
   assert.deepEqual(requests[0].history, [])
   assert.deepEqual(replies, ['Mango plays ball.'])
   assert.ok(played.length > 1)
   const playedCount = played.length
-  say('pause here')
+  await say('pause here')
   await tick()
-  ws.event('server.event.user_interrupt')
+  const before = interrupted
+  feed(1800, 2)
+  assert.equal(interrupted, before + 1)
+  resumed.hush()
+  assert.equal(interrupted, before + 2)
   delayed()
   await tick()
   assert.equal(played.length, playedCount)
@@ -342,33 +323,46 @@ test('a single voice session stays connected for review, mutes private audio and
   assert.ok(played.length > playedCount)
   assert.ok(played.length - playedCount <= 32)
   assert.ok(played.slice(-6).every((chunk) => Buffer.from(chunk, 'base64').equals(Buffer.alloc(6400))))
-  const count = played.length
-  play()
-  assert.equal(played.length, count)
-  capture({ audioData })
-  assert.deepEqual(Buffer.from(sent.at(-1).audio_base64, 'base64'), Buffer.alloc(1600))
-  say('approve')
+  const prior = uploads
+  await say('approve')
   assert.equal(answers.length, 0)
+  assert.equal(uploads, prior)
   listeningForAnswer = true
-  capture({ audioData })
-  assert.equal(sent.at(-1).audio_base64, audioData)
-  ws.event('server.event.transcription', { role: 'user', content: 'the second', partial: true })
-  say('number two', 'bot')
-  say('the second one')
-  say('send it')
+  await say('the second one')
+  await say('send it')
   assert.deepEqual(answers, ['the second one'])
-  capture({ audioData })
-  assert.deepEqual(Buffer.from(sent.at(-1).audio_base64, 'base64'), Buffer.alloc(1600))
+  assert.equal(uploads, prior + 1)
   reviewing = false
   assert.equal(await resumed.speak('I added your plan.', abort.signal), true)
   assert.equal(requests.length, 2)
   assert.deepEqual(replies, ['Mango plays ball.'])
+  assert.equal(await resumed.speak('Your reminder is set.', abort.signal), true)
+  assert.ok(played.slice(-7).some((c) => Buffer.from(c, 'base64').some((b) => b !== 0)))
   const finalCount = played.length
   abort.abort()
   assert.equal(await resumed.speak('No more', abort.signal), undefined)
   resumed()
   await resumed.speak('After hang up', new AbortController().signal)
   assert.equal(played.length, finalCount)
+})
+test('only deterministic one-off call reminders can skip review', () => {
+  for (const text of [
+    'Remind me to stretch in one minute',
+    'Remind me to run tomorrow at 7 PM',
+    'Set a reminder for ten minutes',
+  ]) {
+    assert.equal(propose(text)?.voiceReminder, true, text)
+  }
+  for (const text of [
+    'Remind me to stretch every day at 6 PM',
+    'Remind me to stretch at 6',
+    'Add task stretch',
+    'Create a plan for exams',
+    'Remind me to stretch in 10 or 20 minutes',
+    'Send my email',
+  ]) {
+    assert.ok(!propose(text)?.voiceReminder, text)
+  }
 })
 test('a missing reminder time leads to a question then a reviewable plan', () => {
   const tool = propose('Hey Zippy, remind me to stretch.')

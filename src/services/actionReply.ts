@@ -74,6 +74,12 @@ function confirmedSteps(events: ActivityStep[], t: Translate, english: boolean) 
 // user/assistant pairs used by recentChat without sending tool history to AI.
 export function actionReply(action: Action | undefined, t: Translate, lang: number) {
   if (!action || !('status' in action) || !action.status) return ''
+  if (action.type === 'plan' && action.voiceReminder) {
+    const which = lang === 2 ? 1 : lang === 3 ? 2 : 0
+    return action.status === 'saved'
+      ? ['Your reminder is set.', 'रिमाइंडर लगा दिया।', 'Reminder set ho gaya.'][which]
+      : ['I removed that reminder.', 'रिमाइंडर हटा दिया।', 'Reminder hata diya.'][which]
+  }
   const english = lang === 0 || lang === 1
   const steps =
     action.type === 'tool' && action.key === 'connected'

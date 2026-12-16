@@ -28,7 +28,7 @@ import { Action, Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui
 const labels = {
   en: [
     'Call',
-    'Your microphone streams to our AI voice provider, which may keep audio and transcripts. Nibloft may also send planning and reminder requests to the provider for review. Starting fresh shares no saved notes. During a spoken question, the mic listens for one answer for up to 20 seconds. It pauses for approvals. Calls end after 3 minutes.',
+    'Speech is sent to our AI service, which may keep audio and transcripts. Clear one-time reminders save automatically. You can undo them. Starting fresh shares no saved notes. During a spoken question, the mic listens for one answer for up to 20 seconds. It pauses for approvals. Calls end after 3 minutes.',
     'Connecting…',
     'Listening',
     'Speaking',
@@ -36,7 +36,7 @@ const labels = {
   ],
   hi: [
     'कॉल',
-    'आपकी आवाज़ सीधे हमारी AI वॉइस सेवा को भेजी जाएगी। यह सेवा ऑडियो और बातचीत का टेक्स्ट रख सकती है। योजना और रिमाइंडर के अनुरोध भी इस सेवा को भेजे जा सकते हैं। नई कॉल में सहेजे गए नोट नहीं भेजे जाएंगे। सवाल के बाद माइक एक जवाब के लिए 20 सेकंड तक चालू रहेगा। मंज़ूरी देते समय माइक बंद रहेगा। कॉल 3 मिनट में बंद हो जाएगी।',
+    'आपकी आवाज़ सीधे हमारी AI वॉइस सेवा को भेजी जाएगी। यह सेवा ऑडियो और बातचीत का टेक्स्ट रख सकती है। एक बार के स्पष्ट रिमाइंडर अपने आप जुड़ेंगे। आप उन्हें हटा सकते हैं। नई कॉल में सहेजे गए नोट नहीं भेजे जाएंगे। सवाल के बाद माइक एक जवाब के लिए 20 सेकंड तक चालू रहेगा। मंज़ूरी देते समय माइक बंद रहेगा। कॉल 3 मिनट में बंद हो जाएगी।',
     'जुड़ रहे हैं…',
     'सुन रहा है',
     'बोल रहा है',
@@ -44,7 +44,7 @@ const labels = {
   ],
   mix: [
     'Call',
-    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Plan aur reminder requests bhi share ho sakti hain. Nayi call mein saved notes share nahi honge. Sawaal ke baad mic ek jawab ke liye 20 seconds tak on rahega. Approval ke waqt mic band rahega. Call 3 minute mein band ho jayegi.',
+    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Clear one-time reminders khud save honge. Aap undo kar sakte ho. Nayi call mein saved notes share nahi honge. Sawaal ke baad mic ek jawab ke liye 20 seconds tak on rahega. Approval ke waqt mic band rahega. Call 3 minute mein band ho jayegi.',
     'Connect ho raha hai…',
     'Sun raha hai',
     'Bol raha hai',
@@ -252,6 +252,11 @@ export function CallRoom() {
   const status = last && 'status' in last ? last.status : undefined
   const feedback = useCallFeedback(last, phase !== 'connecting')
   const saved = last?.type === 'plan' && status === 'saved'
+  const undoLabel = code === 'hi-IN' ? 'हटाएँ' : code === 'hinglish' ? 'Hatao' : 'Undo'
+  const undoable = saved && last.voiceReminder && session.tasks.some((task) => task.run === last.id)
+  async function undo(id: string) {
+    if (await latest.current.undoRun(id)) latest.current.closePlan(id, 'dismissed')
+  }
   const again = last && (!status || saved)
   const lastTitle =
     last?.type === 'plan'
@@ -330,7 +335,7 @@ export function CallRoom() {
         const current = latest.current
         const intent = intentOf(text, match)
         express(text ? conversationMotion(intent, false, text) : 2)
-        if (!text || current.busy || job.current || !current.inCall) return false
+        if (!text || current.busy || job.current || !current.inCall) return true
         if (current.panel && !feedback.canAnswer()) return true
         if (
           intent === 'danger' ||
@@ -347,6 +352,19 @@ export function CallRoom() {
         }
         if (current.panel) {
           feedback.answer(text)
+          return true
+        }
+        const recent = current.messages.at(-1)?.action
+        if (
+          recent !== initialAction.current &&
+          recent?.type === 'plan' &&
+          recent.voiceReminder &&
+          recent.status === 'saved' &&
+          /^(?:undo(?: that(?: reminder)?)?|cancel (?:that|the last) reminder|वो रिमाइंडर हटाओ)[.!।]*$/i.test(
+            text.trim(),
+          )
+        ) {
+          void undo(recent.id)
           return true
         }
         const action = voiceProposal(
@@ -368,6 +386,7 @@ export function CallRoom() {
         if (question) return false
         if (!action) return false
         if (action.type === 'draftPlan') void plan(action.text)
+        else if (action.type === 'plan' && action.voiceReminder) void current.saveVoiceReminder(action)
         else offer(action)
         return true
       },
@@ -450,7 +469,7 @@ export function CallRoom() {
         source={rooms[who]}
         style={{
           width: '100%',
-          height: resumed ? '34%' : '40%',
+          height: last ? '30%' : resumed ? '34%' : '40%',
           maxWidth: 400,
           alignItems: 'center',
           justifyContent: 'center',
@@ -461,7 +480,7 @@ export function CallRoom() {
         <Mascot
           model
           who={who}
-          size={resumed ? 204 : 245}
+          size={last ? 176 : resumed ? 204 : 245}
           motion={phase === 'speaking' || expression === 3 || expression === 6 ? expression : 2}
           beat={phase === 'speaking' ? 1 : 0}
         />
@@ -493,6 +512,17 @@ export function CallRoom() {
                   ? speaking
                   : listening}
         </Txt>
+      )}
+      {undoable && (
+        <Tap
+          disabled={session.busy}
+          onPress={() => void undo(last.id)}
+          style={{ paddingHorizontal: 18, paddingVertical: 10, backgroundColor: '#EAE4FF', borderRadius: 22 }}
+        >
+          <Txt font="Bold" color={purple}>
+            {undoLabel}
+          </Txt>
+        </Tap>
       )}
       {!!feedback.result && (
         <Txt center size={15} font="Bold" color={purple} numberOfLines={3}>
@@ -544,12 +574,24 @@ export function CallRoom() {
           disabled={preparing}
           onPress={() => open('tools')}
         />
+        {(pending || phase === 'speaking') && (
+          <Tap
+            label={t('Stop')}
+            onPress={() => feedback.transport.current?.hush()}
+            style={{ padding: 12, borderRadius: 24, backgroundColor: '#EAE4FF' }}
+          >
+            <Icon n="mute" color={purple} size={18} />
+            <Txt size={14} font="Bold" color={purple} style={{ marginStart: 5 }}>
+              {t('Stop')}
+            </Txt>
+          </Tap>
+        )}
         <Tap
           onPress={() => setCalling(false)}
           label={hangup}
           style={{
             backgroundColor: '#B52248',
-            paddingHorizontal: 26,
+            paddingHorizontal: 16,
             borderRadius: 35,
             height: 58,
             justifyContent: 'center',

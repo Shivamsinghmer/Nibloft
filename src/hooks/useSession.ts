@@ -2,7 +2,8 @@ import type { CallQuestion } from '../services/callQuestions'
 import { callNotebook, openingFor, type CallNote } from '../services/callNotes'
 import { bookKey } from '../services/recall'
 import { permitted } from '../services/chatTools'
-import type { Action } from '../services/actions'
+import { directReminder } from '../services/callActions'
+import type { Action, Plan } from '../services/actions'
 import { checkMessages, removeMonitor } from '../services/messageMonitor'
 import { dailyChecks, configureChecks } from '../services/dailyChecks'
 import { AppState } from 'react-native'
@@ -178,6 +179,46 @@ export function useSessionState() {
     void configureChecks().catch(() => {})
   }, [loaded, granted, restricted, level])
   const [request, setRequest] = useState<Action>()
+  const savingReminder = useRef(false)
+  async function saveVoiceReminder(plan: Plan) {
+    if (
+      !inCall ||
+      restricted ||
+      chat.listening ||
+      savingReminder.current ||
+      planner.busy ||
+      scope !== noteScope.current ||
+      AppState.currentState !== 'active'
+    )
+      return
+    const step = plan.steps[0]
+    if (!directReminder(plan, Date.now())) {
+      chat.offerCallAction({ ...plan, voiceReminder: false })
+      return
+    }
+    if (
+      tasks.some(
+        (task) =>
+          !task.done &&
+          task.due &&
+          task.name.toLowerCase() === step.title.toLowerCase() &&
+          Math.abs(task.due - step.due!) < 30000,
+      )
+    ) {
+      open('day')
+      return
+    }
+    savingReminder.current = true
+    try {
+      const saved = await planner.approvePlan(plan, plan.steps)
+      if (scope === noteScope.current)
+        chat.offerCallAction(
+          saved ? { ...plan, voiceReminder: true, status: 'saved' } : { ...plan, voiceReminder: false },
+        )
+    } finally {
+      savingReminder.current = false
+    }
+  }
   function review(action: Action) {
     if (action.type === 'plan' && (action.status || level < 5)) return
     if (action.type === 'tool') {
@@ -366,6 +407,7 @@ export function useSessionState() {
     },
     clearChat: resetConversation,
     beginCall,
+    saveVoiceReminder,
     question,
     setQuestion,
     answering,

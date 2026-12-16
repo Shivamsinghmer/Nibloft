@@ -184,6 +184,21 @@ test('no credentials or a different configured provider cannot silently redirect
   await assert.rejects(mobile.transcribe(identity, audio, signal()))
   assert.equal(sent, 0)
 })
+test('call turns accept only bounded 16 kHz mono WAV before transcription', async (t) => {
+  let sent = 0
+  const mobile = await start(t, 'test-only', async (_, o) => {
+    sent++
+    assert.equal(o.body.get('file').type, 'audio/wav')
+    return Response.json({ transcript: 'one minute' })
+  })
+  const pcm = new ArrayBuffer(6400)
+  const clip = toWave(pcm, 16000)
+  assert.equal(await mobile.transcribe(identity, clip.buffer, signal(), true), 'one minute')
+  await assert.rejects(mobile.transcribe(identity, toWave(pcm, 24000).buffer, signal(), true))
+  clip[40] = 3
+  await assert.rejects(mobile.transcribe(identity, clip.buffer, signal(), true))
+  assert.equal(sent, 1)
+})
 test('reject school profiles, unrecognized audio and untrusted origins before provider calls', async (t) => {
   let sent = 0
   const mobile = await start(t, 'test-only', async () => {

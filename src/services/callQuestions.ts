@@ -37,11 +37,7 @@ const prompts = {
     'किस बात की याद दिलाऊँ?',
     'Kis baat ki yaad dilaun?',
   ],
-  when: [
-    'When should I remind you? For example, in ten minutes, or at six P M.',
-    'कब याद दिलाऊँ? जैसे दस मिनट बाद या शाम छह बजे।',
-    'Kab yaad dilaun? Jaise ten minutes baad, ya six P M.',
-  ],
+  when: ['When should I remind you?', 'कब याद दिलाऊँ?', 'Kab yaad dilaun?'],
   search: ['What should I look for instead?', 'और क्या खोजूँ?', 'Aur kya search karun?'],
 }
 export type QuestionKind = keyof typeof prompts

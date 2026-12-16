@@ -159,6 +159,7 @@ export async function ask(
   provider: Provider,
   signal: AbortSignal,
   memories: string[] = [],
+  call = false,
 ) {
   const res = await post(
     '/chat',
@@ -166,6 +167,7 @@ export async function ask(
     {
       text,
       provider,
+      ...(call ? { call } : {}),
       history: history.slice(-10),
       mode: listen ? 'listen' : 'auto',
       ...(!listen && memories.length ? { memories: memories.slice(0, 2) } : {}),
@@ -181,13 +183,18 @@ export async function synthesize(identity: Identity, text: string, provider: Pro
   if (!response.headers.get('content-type')?.startsWith('audio/pcm')) throw Error('audio')
   return { pcm: await response.arrayBuffer(), rate: Number(response.headers.get('x-audio-rate')) }
 }
-export async function transcribe(identity: Identity, recording: ArrayBuffer, signal: AbortSignal) {
+export async function transcribe(
+  identity: Identity,
+  recording: ArrayBuffer,
+  signal: AbortSignal,
+  wave = false,
+) {
   if (![5, 6, 7].includes(identity.level) || recording.byteLength > 1500000) throw Error('disabled')
   const res = await fetch(
     api + '/transcribe?level=' + identity.level + '&language=' + encodeURIComponent(identity.language),
     {
       method: 'POST',
-      headers: { 'Content-Type': 'audio/mp4', ...headers() },
+      headers: { 'Content-Type': wave ? 'audio/wav' : 'audio/mp4', ...headers() },
       body: recording,
       signal,
     },

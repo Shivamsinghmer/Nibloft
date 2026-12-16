@@ -52,7 +52,25 @@ async function chat(key, request, messages, signal, localTime, plan = false) {
   return typeof content === 'string' ? content.trim().slice(0, 3000) : null
 }
 
-// Only short, user-submitted M4A clips are accepted. Audio stays in memory.
+// Live turns use the fixed 16 kHz mono PCM layout written by toWave.
+function validTurn(clip) {
+  return (
+    clip.length >= 3244 &&
+    clip.length % 2 === 0 &&
+    clip.toString('latin1', 0, 4) === 'RIFF' &&
+    clip.readUInt32LE(4) === clip.length - 8 &&
+    clip.toString('latin1', 8, 16) === 'WAVEfmt ' &&
+    clip.readUInt32LE(16) === 16 &&
+    clip.readUInt16LE(20) === 1 &&
+    clip.readUInt16LE(22) === 1 &&
+    clip.readUInt32LE(24) === 16000 &&
+    clip.readUInt32LE(28) === 32000 &&
+    clip.readUInt16LE(32) === 2 &&
+    clip.readUInt16LE(34) === 16 &&
+    clip.toString('latin1', 36, 40) === 'data' &&
+    clip.readUInt32LE(40) === clip.length - 44
+  )
+}
 async function transcribe(req, url, key, request, signal, end) {
   const language = url.searchParams.get('language')
   const regional = languages.some(
@@ -60,7 +78,8 @@ async function transcribe(req, url, key, request, signal, end) {
   )
   if (!['5', '6', '7'].includes(url.searchParams.get('level')) || !regional) return end(400, {})
   if (!key) return end(503, {})
-  if (req.headers['content-type'] !== 'audio/mp4') return end(415, {})
+  const wave = req.headers['content-type'] === 'audio/wav'
+  if (!wave && req.headers['content-type'] !== 'audio/mp4') return end(415, {})
   const maxSize = 1500000
   if (Number(req.headers['content-length']) > maxSize) return end(413, {})
   let size = 0
@@ -71,9 +90,14 @@ async function transcribe(req, url, key, request, signal, end) {
     chunks.push(chunk)
   }
   const clip = Buffer.concat(chunks)
-  if (clip.length < 12 || clip.toString('ascii', 4, 8) !== 'ftyp') return end(400, {})
+  if (wave ? !validTurn(clip) : clip.length < 12 || clip.toString('ascii', 4, 8) !== 'ftyp')
+    return end(400, {})
   const form = new FormData()
-  form.set('file', new Blob([clip], { type: 'audio/mp4' }), 'voice.m4a')
+  form.set(
+    'file',
+    new Blob([clip], { type: wave ? 'audio/wav' : 'audio/mp4' }),
+    wave ? 'turn.wav' : 'voice.m4a',
+  )
   form.set('model', 'saaras:v4')
   form.set('language_code', language === 'hinglish' ? 'hi-IN' : language === 'od-IN' ? 'or-IN' : language)
   form.set('mode', language === 'hinglish' ? 'codemix' : 'transcribe')

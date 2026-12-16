@@ -3,7 +3,7 @@ import type { QuestionKind, CallQuestion } from '../services/callQuestions'
 import { useSession } from './useSession'
 
 // A field owns the question only while it is visible in a live call.
-// The callback can fill a field or open a preview, never grant approval.
+// An answer never grants permission for an external action.
 export function useCallQuestion(
   kind: QuestionKind | undefined,
   accept: CallQuestion['accept'],
