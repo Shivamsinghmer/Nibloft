@@ -1,3 +1,5 @@
+import { showStarters, actionReply } from '../services/actionReply'
+import { AppMarks, marksIn } from '../components/AppMarks'
 import { Thinking } from '../components/WorkActivity'
 import { RecentCall } from '../components/CallNotes'
 import { Bookmark, RecallChip, FollowUp } from '../components/Recollections'
@@ -74,6 +76,7 @@ export function Chat() {
   const sceneHeight = typing
     ? Math.max(64, Math.min(94, height * 0.114))
     : Math.min(messages.length ? 156 : 182, height * 0.225)
+  const starters = showStarters(level, messages.length)
   const opening: Message = { text: greeting, mine: false, scene: 2 }
   return (
     <View style={{ flex: 1 }}>
@@ -137,71 +140,109 @@ export function Chat() {
         onContentSizeChange={() => log.current?.scrollToEnd({ animated: !reduce && !prefs.paused })}
         contentContainerStyle={[s.wrap, { gap: 12, paddingTop: 8, paddingBottom: 18, flexGrow: 1 }]}
       >
-        {[opening, ...messages].map((m, i) => (
-          <React.Fragment key={i}>
-            {(!m.action || m.remote) && (
-              <Enter
-                style={{
-                  backgroundColor: m.mine ? purple : 'white',
-                  borderColor: m.mine ? purple : line,
-                  borderWidth: 1,
-                  alignSelf: m.mine ? 'flex-end' : 'flex-start',
-                  maxWidth: '92%',
-                  borderRadius: 23,
-                  borderBottomStartRadius: m.mine ? 23 : 6,
-                  borderBottomEndRadius: m.mine ? 6 : 23,
-                  paddingStart: 16,
-                  paddingEnd: m.mine ? 16 : 9,
-                  paddingVertical: 11,
-                  flexDirection: 'row',
-                  gap: 8,
-                  alignItems: 'center',
-                }}
-              >
-                <Txt color={m.mine ? 'white' : ink} style={{ flexShrink: 1, lineHeight: 23 }}>
-                  {m.text}
-                </Txt>
-                {m.keepsake && recall.ready && <Bookmark text={m.keepsake} />}
-                {!m.mine && (
+        {[opening, ...messages].map((m, i) => {
+          const result = actionReply(m.action, t, prefs.lang)
+          return (
+            <React.Fragment key={i}>
+              {(!m.action || m.remote) && (
+                <Enter
+                  style={{
+                    backgroundColor: m.mine ? purple : 'white',
+                    borderColor: m.mine ? purple : line,
+                    borderWidth: 1,
+                    alignSelf: m.mine ? 'flex-end' : 'flex-start',
+                    maxWidth: '92%',
+                    borderRadius: 23,
+                    borderBottomStartRadius: m.mine ? 23 : 6,
+                    borderBottomEndRadius: m.mine ? 6 : 23,
+                    paddingStart: 16,
+                    paddingEnd: m.mine ? 16 : 9,
+                    paddingVertical: 11,
+                    flexDirection: 'row',
+                    gap: 8,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Txt color={m.mine ? 'white' : ink} style={{ flexShrink: 1, lineHeight: 23 }}>
+                    {m.text}
+                  </Txt>
+                  {m.keepsake && recall.ready && <Bookmark text={m.keepsake} />}
+                  {!m.mine && (
+                    <Round
+                      icon="hear"
+                      size={37}
+                      label={t('Read aloud')}
+                      onPress={() =>
+                        m.scene !== undefined
+                          ? speak(who, m.scene, m.motion)
+                          : m.remote && live
+                            ? void speakReply(m.text, m.motion)
+                            : say(m.text, m.motion)
+                      }
+                    />
+                  )}
+                </Enter>
+              )}
+              {m.recalled && (
+                <Tap style={{ alignSelf: 'flex-start', padding: 5 }} onPress={() => open('memory')}>
+                  <Icon n="bookmark" size={15} color={purple} />
+                  <Txt color={purple} size={13}>
+                    {' '}
+                    {t('My memory book')}
+                  </Txt>
+                </Tap>
+              )}
+              {m.action && <AgentCard action={m.action} />}
+              {!!result && (
+                <Enter
+                  style={{
+                    alignSelf: 'flex-start',
+                    maxWidth: '94%',
+                    backgroundColor: 'white',
+                    borderColor: line,
+                    borderWidth: 1,
+                    borderRadius: 22,
+                    borderBottomStartRadius: 6,
+                    padding: 13,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 9,
+                  }}
+                >
+                  <View style={{ flexShrink: 1, gap: 6 }}>
+                    {!!marksIn(result).length && <AppMarks names={marksIn(result)} size={16} />}
+                    <Txt
+                      testID="action-reply"
+                      accessibilityLiveRegion="polite"
+                      selectable
+                      style={{ lineHeight: 23 }}
+                    >
+                      {result}
+                    </Txt>
+                  </View>
                   <Round
                     icon="hear"
                     size={37}
                     label={t('Read aloud')}
-                    onPress={() =>
-                      m.scene !== undefined
-                        ? speak(who, m.scene, m.motion)
-                        : m.remote && live
-                          ? void speakReply(m.text, m.motion)
-                          : say(m.text, m.motion)
-                    }
+                    onPress={() => say(result, m.motion)}
                   />
-                )}
-              </Enter>
-            )}
-            {m.recalled && (
-              <Tap style={{ alignSelf: 'flex-start', padding: 5 }} onPress={() => open('memory')}>
-                <Icon n="bookmark" size={15} color={purple} />
-                <Txt color={purple} size={13}>
-                  {' '}
-                  {t('My memory book')}
-                </Txt>
-              </Tap>
-            )}
-            {m.action && <AgentCard action={m.action} />}
-          </React.Fragment>
-        ))}
+                </Enter>
+              )}
+            </React.Fragment>
+          )
+        })}
         {!messages.length && !waiting && !listening && !planning && <RecentCall />}
 
-        {!waiting && !listening && <FollowUp />}
+        {!waiting && !listening && !messages.at(-1)?.action && <FollowUp />}
         {waiting && (
           <View style={[s.between, { backgroundColor: '#EDE7FF', borderRadius: 20, padding: 12 }]}>
             <Thinking label={t(planning ? 'Plan my day' : 'Let’s think it through together.')} />
             <Round label={t('Stop')} onPress={stopRun} active icon="stop" size={36} />
           </View>
         )}
-        {!typing && !capturing && !waiting && !planning && (
+        {!typing && !capturing && !waiting && !planning && (starters || listening) && (
           <View style={[s.chips, { marginTop: 9 }]}>
-            {level >= 5 && !listening && !recall.focus && (
+            {starters && level >= 5 && !listening && !recall.focus && (
               <Tap
                 style={[s.chip, { backgroundColor: purple }]}
                 onPress={() => {
@@ -215,18 +256,19 @@ export function Chat() {
                 </Txt>
               </Tap>
             )}
-            {[example(0), example(1), t('Just listen')].map((val, i) => (
-              <Tap
-                key={i}
-                disabled={waiting}
-                onPress={() => send(val, i === 2 ? undefined : i, i === 2)}
-                style={[s.chip, listening && i === 2 && { backgroundColor: '#D9F7ED' }]}
-              >
-                <Txt color={purple} style={{ flexShrink: 1 }} font="Bold" size={14}>
-                  {val}
-                </Txt>
-              </Tap>
-            ))}
+            {starters &&
+              [example(0), example(1), t('Just listen')].map((val, i) => (
+                <Tap
+                  key={i}
+                  disabled={waiting}
+                  onPress={() => send(val, i === 2 ? undefined : i, i === 2)}
+                  style={[s.chip, listening && i === 2 && { backgroundColor: '#D9F7ED' }]}
+                >
+                  <Txt color={purple} style={{ flexShrink: 1 }} font="Bold" size={14}>
+                    {val}
+                  </Txt>
+                </Tap>
+              ))}
             {!listening && <RecallChip />}
             {listening && (
               <Tap style={s.chip} onPress={() => listen(false)}>

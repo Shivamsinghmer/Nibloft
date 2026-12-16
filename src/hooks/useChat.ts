@@ -1,3 +1,4 @@
+import { statusReply } from '../services/actionReply'
 import {
   containsSecret,
   unsafeInstruction,
@@ -78,13 +79,19 @@ export function useChat(
   function closePlan(id: string, status: Plan['status']) {
     setMessages((old) =>
       old.map((m) =>
-        m.action?.type === 'plan' && m.action.id === id ? { ...m, action: { ...m.action, status } } : m,
+        m.action?.type === 'plan' && m.action.id === id
+          ? { ...m, motion: status === 'saved' ? 1 : 0, action: { ...m.action, status } }
+          : m,
       ),
     )
   }
   function resolveTool(tool: Tool, status: 'dismissed' | 'saved' | 'unknown', activity?: Tool['activity']) {
     setMessages((old) =>
-      old.map((m) => (m.action === tool ? { ...m, action: { ...tool, status, activity } } : m)),
+      old.map((m) =>
+        m.action === tool
+          ? { ...m, motion: status === 'saved' ? 1 : 0, action: { ...tool, status, activity } }
+          : m,
+      ),
     )
   }
   const job = useRef<AbortController | null>(null)
@@ -214,7 +221,13 @@ export function useChat(
       !quiet &&
       !wantsPlan &&
       !['angry', 'sad', 'worry', 'tired', 'lonely'].includes(intent)
-    if (local) {
+    const resultText =
+      !quiet && !wantsPlan && !restricted && forced === undefined && level >= 5
+        ? statusReply(text, messages.at(-1), t, prefs.lang)
+        : ''
+    if (resultText) {
+      answer = { mine: false, text: resultText }
+    } else if (local) {
       answer = { mine: false, text: actionLabel(local), action: local }
     } else if (lastCall && !wantsPlan) {
       answer = {
@@ -346,6 +359,7 @@ export function useChat(
       !lastCall &&
       !wantsPlan &&
       !answer.action &&
+      !resultText &&
       canKeep(snippet, intent, quiet) &&
       canKeep(text, intent, quiet)
     ) {

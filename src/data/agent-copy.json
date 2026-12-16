@@ -7,7 +7,12 @@
     "Read the email only if exactly one matches.",
     "Activity",
     "Which one should I use?",
-    "Who should receive this?"
+    "Who should receive this?",
+    "I finished that.",
+    "I stopped here.",
+    "I couldn’t confirm the last step.",
+    "I added your plan to My day.",
+    "I created the presentation and posted its link on Slack."
   ],
   [
     "मेरे ऐप्स से योजना बनाएँ",
@@ -17,7 +22,12 @@
     "सिर्फ़ एक ईमेल मिलने पर ही उसे पढ़ें।",
     "गतिविधि",
     "किसका इस्तेमाल करूँ?",
-    "इसे किसे भेजूँ?"
+    "इसे किसे भेजूँ?",
+    "काम हो गया।",
+    "मैं यहीं रुक गया।",
+    "आखिरी कदम की पुष्टि नहीं हो सकी।",
+    "मैंने आपकी योजना ‘मेरा दिन’ में जोड़ दी है।",
+    "मैंने प्रेज़ेंटेशन बनाकर उसका लिंक Slack पर पोस्ट कर दिया है।"
   ],
   [
     "Mere apps se plan banao",
@@ -27,7 +37,12 @@
     "Sirf ek email match ho toh use padhein.",
     "Activity",
     "Kaunsa use karun?",
-    "Ise kisko bhejun?"
+    "Ise kisko bhejun?",
+    "Kaam ho gaya.",
+    "Main yahin ruk gaya.",
+    "Last step confirm nahi ho paya.",
+    "Maine tumhara plan My day mein add kar diya.",
+    "Maine presentation banakar uska link Slack par post kar diya."
   ],
   [
     "আমার অ্যাপ দিয়ে পরিকল্পনা",
@@ -37,7 +52,12 @@
     "শুধু একটি ইমেল মিললেই সেটি পড়ুন।",
     "কার্যকলাপ",
     "কোনটি ব্যবহার করব?",
-    "কাকে পাঠাব?"
+    "কাকে পাঠাব?",
+    "কাজটা হয়ে গেছে।",
+    "আমি এখানেই থেমেছি।",
+    "শেষ ধাপটি নিশ্চিত করতে পারিনি।",
+    "তোমার পরিকল্পনা ‘আমার দিন’-এ যোগ করেছি।",
+    "প্রেজেন্টেশন তৈরি করে লিঙ্কটি Slack-এ পোস্ট করেছি।"
   ],
   [
     "મારી ઍપ સાથે યોજના બનાવો",
@@ -47,7 +67,12 @@
     "ફક્ત એક જ ઈમેલ મળે તો જ વાંચો.",
     "પ્રવૃત્તિ",
     "કયું વાપરું?",
-    "કોને મોકલું?"
+    "કોને મોકલું?",
+    "કામ થઈ ગયું.",
+    "હું અહીં અટક્યો.",
+    "છેલ્લા પગલાની પુષ્ટિ ન થઈ.",
+    "તમારી યોજના ‘મારો દિવસ’માં ઉમેરી છે.",
+    "પ્રસ્તુતિ બનાવી તેની લિંક Slack પર મૂકી છે."
   ],
   [
     "ನನ್ನ ಆ್ಯಪ್‌ಗಳೊಂದಿಗೆ ಯೋಜಿಸಿ",
@@ -57,7 +82,12 @@
     "ಒಂದೇ ಇಮೇಲ್ ಹೊಂದಿಕೆಯಾದರೆ ಮಾತ್ರ ಓದಿ.",
     "ಚಟುವಟಿಕೆ",
     "ಯಾವುದನ್ನು ಬಳಸಲಿ?",
-    "ಯಾರಿಗೆ ಕಳುಹಿಸಲಿ?"
+    "ಯಾರಿಗೆ ಕಳುಹಿಸಲಿ?",
+    "ಕೆಲಸ ಮುಗಿಸಿದೆ.",
+    "ನಾನು ಇಲ್ಲಿಗೆ ನಿಲ್ಲಿಸಿದೆ.",
+    "ಕೊನೆಯ ಹಂತವನ್ನು ದೃಢೀಕರಿಸಲಾಗಲಿಲ್ಲ.",
+    "ನಿಮ್ಮ ಯೋಜನೆಯನ್ನು ‘ನನ್ನ ದಿನ’ಕ್ಕೆ ಸೇರಿಸಿದೆ.",
+    "ಪ್ರಸ್ತುತಿಯನ್ನು ರಚಿಸಿ ಅದರ ಲಿಂಕ್ ಅನ್ನು Slack ನಲ್ಲಿ ಹಂಚಿಕೊಂಡೆ."
   ],
   [
     "എന്റെ ആപ്പുകൾ ഉപയോഗിച്ച് ആസൂത്രണം ചെയ്യുക",
@@ -67,7 +97,12 @@
     "ഒരൊറ്റ ഇമെയിൽ മാത്രം പൊരുത്തപ്പെട്ടാൽ വായിക്കുക.",
     "പ്രവർത്തനം",
     "ഏത് ഉപയോഗിക്കണം?",
-    "ആർക്ക് അയയ്ക്കണം?"
+    "ആർക്ക് അയയ്ക്കണം?",
+    "പണി തീർന്നു.",
+    "ഞാൻ ഇവിടെ നിർത്തി.",
+    "അവസാന ഘട്ടം സ്ഥിരീകരിക്കാനായില്ല.",
+    "നിങ്ങളുടെ പദ്ധതി ‘എന്റെ ദിവസം’ എന്നതിൽ ചേർത്തു.",
+    "അവതരണം തയ്യാറാക്കി ലിങ്ക് Slack-ൽ പോസ്റ്റ് ചെയ്തു."
   ],
   [
     "माझ्या ॲप्ससह नियोजन करा",
@@ -77,7 +112,12 @@
     "एकच ईमेल जुळल्यास तो वाचा.",
     "हालचाली",
     "कोणते वापरू?",
-    "कोणाला पाठवू?"
+    "कोणाला पाठवू?",
+    "काम पूर्ण झालं.",
+    "मी इथेच थांबलो.",
+    "शेवटच्या टप्प्याची खात्री झाली नाही.",
+    "तुमचा बेत ‘माझा दिवस’मध्ये जोडला.",
+    "सादरीकरण तयार करून त्याची लिंक Slack वर पोस्ट केली."
   ],
   [
     "ମୋ ଆପ୍‌ ସହିତ ଯୋଜନା କରନ୍ତୁ",
@@ -87,7 +127,12 @@
     "କେବଳ ଗୋଟିଏ ଇମେଲ୍ ମେଳ ହେଲେ ତାହା ପଢ଼ନ୍ତୁ।",
     "କାର୍ଯ୍ୟକଳାପ",
     "କେଉଁଟି ବ୍ୟବହାର କରିବି?",
-    "କାହାକୁ ପଠାଇବି?"
+    "କାହାକୁ ପଠାଇବି?",
+    "କାମ ସରିଗଲା।",
+    "ମୁଁ ଏଠି ଅଟକିଲି।",
+    "ଶେଷ ପଦକ୍ଷେପ ନିଶ୍ଚିତ ହୋଇପାରିଲା ନାହିଁ।",
+    "ତୁମ ଯୋଜନା ‘ମୋ ଦିନ’ରେ ଯୋଗ କଲି।",
+    "ଉପସ୍ଥାପନା ତିଆରି କରି ଲିଙ୍କ୍ Slack ରେ ପୋଷ୍ଟ କଲି।"
   ],
   [
     "ਮੇਰੀਆਂ ਐਪਾਂ ਨਾਲ ਯੋਜਨਾ ਬਣਾਓ",
@@ -97,7 +142,12 @@
     "ਸਿਰਫ਼ ਇੱਕ ਈਮੇਲ ਮੇਲ ਖਾਣ ’ਤੇ ਹੀ ਪੜ੍ਹੋ।",
     "ਸਰਗਰਮੀ",
     "ਕਿਹੜਾ ਵਰਤਾਂ?",
-    "ਕਿਸ ਨੂੰ ਭੇਜਾਂ?"
+    "ਕਿਸ ਨੂੰ ਭੇਜਾਂ?",
+    "ਕੰਮ ਹੋ ਗਿਆ।",
+    "ਮੈਂ ਇੱਥੇ ਰੁਕ ਗਿਆ।",
+    "ਆਖਰੀ ਕਦਮ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ।",
+    "ਤੁਹਾਡੀ ਯੋਜਨਾ ‘ਮੇਰਾ ਦਿਨ’ ਵਿੱਚ ਜੋੜ ਦਿੱਤੀ।",
+    "ਪੇਸ਼ਕਾਰੀ ਬਣਾ ਕੇ ਲਿੰਕ Slack ਉੱਤੇ ਪੋਸਟ ਕਰ ਦਿੱਤਾ।"
   ],
   [
     "எனது செயலிகளுடன் திட்டமிடு",
@@ -107,7 +157,12 @@
     "ஒரே ஒரு மின்னஞ்சல் பொருந்தினால் மட்டும் படிக்கவும்.",
     "செயல்பாடு",
     "எதைப் பயன்படுத்தலாம்?",
-    "யாருக்கு அனுப்ப வேண்டும்?"
+    "யாருக்கு அனுப்ப வேண்டும்?",
+    "முடித்துவிட்டேன்.",
+    "இத்துடன் நிறுத்தினேன்.",
+    "கடைசிப் படியை உறுதிப்படுத்த முடியவில்லை.",
+    "உங்கள் திட்டத்தை ‘என் நாள்’ பகுதியில் சேர்த்தேன்.",
+    "விளக்கக்காட்சியை உருவாக்கி அதன் இணைப்பை Slack இல் பதிவிட்டேன்."
   ],
   [
     "నా యాప్‌లతో ప్లాన్ చేయి",
@@ -117,7 +172,12 @@
     "ఒకే ఇమెయిల్ సరిపోలితే మాత్రమే చదవండి.",
     "కార్యకలాపం",
     "దేనిని ఉపయోగించాలి?",
-    "ఎవరికి పంపాలి?"
+    "ఎవరికి పంపాలి?",
+    "పని పూర్తయింది.",
+    "ఇక్కడ ఆపేశాను.",
+    "చివరి దశను నిర్ధారించలేకపోయాను.",
+    "మీ ప్రణాళికను ‘నా రోజు’లో జోడించాను.",
+    "ప్రెజెంటేషన్ తయారు చేసి లింక్‌ను Slackలో పోస్ట్ చేశాను."
   ],
   [
     "Planificar con mis apps",
@@ -127,7 +187,12 @@
     "Leer el correo solo si hay una única coincidencia.",
     "Actividad",
     "¿Cuál uso?",
-    "¿A quién se lo envío?"
+    "¿A quién se lo envío?",
+    "Ya lo hice.",
+    "Me detuve aquí.",
+    "No pude confirmar el último paso.",
+    "Añadí tu plan a Mi día.",
+    "Creé la presentación y publiqué el enlace en Slack."
   ],
   [
     "Planifier avec mes applis",
@@ -137,7 +202,12 @@
     "Lire le message uniquement s’il y a un seul résultat.",
     "Activité",
     "Lequel utiliser ?",
-    "À qui l’envoyer ?"
+    "À qui l’envoyer ?",
+    "C’est fait.",
+    "Je me suis arrêté là.",
+    "Je n’ai pas pu confirmer la dernière étape.",
+    "J’ai ajouté ton plan à Ma journée.",
+    "J’ai créé la présentation et publié le lien sur Slack."
   ],
   [
     "Planejar com meus apps",
@@ -147,7 +217,12 @@
     "Ler o e-mail apenas se houver um único resultado.",
     "Atividade",
     "Qual devo usar?",
-    "Para quem devo enviar?"
+    "Para quem devo enviar?",
+    "Pronto!",
+    "Parei por aqui.",
+    "Não consegui confirmar a última etapa.",
+    "Adicionei seu plano a Meu dia.",
+    "Criei a apresentação e publiquei o link no Slack."
   ],
   [
     "Mit meinen Apps planen",
@@ -157,7 +232,12 @@
     "E-Mail nur bei genau einem Treffer lesen.",
     "Aktivität",
     "Welchen Eintrag soll ich verwenden?",
-    "An wen soll ich das senden?"
+    "An wen soll ich das senden?",
+    "Erledigt.",
+    "Ich habe hier aufgehört.",
+    "Ich konnte den letzten Schritt nicht bestätigen.",
+    "Ich habe deinen Plan zu „Mein Tag“ hinzugefügt.",
+    "Ich habe die Präsentation erstellt und den Link auf Slack gepostet."
   ],
   [
     "Pianifica con le mie app",
@@ -167,7 +247,12 @@
     "Leggi l’email solo se c’è un unico risultato.",
     "Attività",
     "Quale uso?",
-    "A chi lo invio?"
+    "A chi lo invio?",
+    "Fatto.",
+    "Mi sono fermato qui.",
+    "Non ho potuto confermare l’ultimo passaggio.",
+    "Ho aggiunto il piano a La mia giornata.",
+    "Ho creato la presentazione e pubblicato il link su Slack."
   ],
   [
     "Plannen met mijn apps",
@@ -177,7 +262,12 @@
     "Lees de e-mail alleen bij precies één resultaat.",
     "Activiteit",
     "Welke zal ik gebruiken?",
-    "Naar wie zal ik dit sturen?"
+    "Naar wie zal ik dit sturen?",
+    "Dat is gelukt.",
+    "Ik ben hier gestopt.",
+    "Ik kon de laatste stap niet bevestigen.",
+    "Ik heb je plan aan Mijn dag toegevoegd.",
+    "Ik heb de presentatie gemaakt en de link op Slack geplaatst."
   ],
   [
     "Planuj z moimi aplikacjami",
@@ -187,7 +277,12 @@
     "Odczytaj e-mail tylko przy jednym wyniku.",
     "Aktywność",
     "Którego wpisu użyć?",
-    "Do kogo to wysłać?"
+    "Do kogo to wysłać?",
+    "Gotowe.",
+    "Tutaj się zatrzymuję.",
+    "Nie udało się potwierdzić ostatniego kroku.",
+    "Plan jest już w sekcji Mój dzień.",
+    "Prezentacja jest gotowa, a link jest na Slacku."
   ],
   [
     "План с моими приложениями",
@@ -197,7 +292,12 @@
     "Прочитать письмо только при одном совпадении.",
     "Действия",
     "Что выбрать?",
-    "Кому отправить?"
+    "Кому отправить?",
+    "Готово.",
+    "На этом я остановился.",
+    "Не удалось подтвердить последний шаг.",
+    "Я добавил план в раздел «Мой день».",
+    "Я создал презентацию и опубликовал ссылку в Slack."
   ],
   [
     "План із моїми застосунками",
@@ -207,7 +307,12 @@
     "Прочитати лист лише за одного збігу.",
     "Дії",
     "Що вибрати?",
-    "Кому надіслати?"
+    "Кому надіслати?",
+    "Готово.",
+    "На цьому я зупинився.",
+    "Не вдалося підтвердити останній крок.",
+    "Я додав план до розділу «Мій день».",
+    "Я створив презентацію та опублікував посилання в Slack."
   ],
   [
     "Uygulamalarımla planla",
@@ -217,7 +322,12 @@
     "Yalnızca bir eşleşme varsa e-postayı oku.",
     "Etkinlik",
     "Hangisini kullanayım?",
-    "Kime göndereyim?"
+    "Kime göndereyim?",
+    "Tamamladım.",
+    "Burada durdum.",
+    "Son adımı doğrulayamadım.",
+    "Planını Günüm’e ekledim.",
+    "Sunumu oluşturdum ve bağlantısını Slack’te paylaştım."
   ],
   [
     "خطط باستخدام تطبيقاتي",
@@ -227,7 +337,12 @@
     "اقرأ البريد فقط إذا تطابقت رسالة واحدة بالضبط.",
     "النشاط",
     "أيّها أستخدم؟",
-    "إلى من أرسل هذا؟"
+    "إلى من أرسل هذا؟",
+    "أنجزت ذلك.",
+    "توقفت هنا.",
+    "لم أتمكن من تأكيد الخطوة الأخيرة.",
+    "أضفت خطتك إلى «يومي».",
+    "أنشأت العرض التقديمي ونشرت رابطه على Slack."
   ],
   [
     "תכנון עם האפליקציות שלי",
@@ -237,7 +352,12 @@
     "לקרוא את ההודעה רק אם יש התאמה אחת.",
     "פעילות",
     "במה להשתמש?",
-    "למי לשלוח את זה?"
+    "למי לשלוח את זה?",
+    "סיימתי.",
+    "עצרתי כאן.",
+    "לא הצלחתי לאמת את השלב האחרון.",
+    "הוספתי את התוכנית אל ״היום שלי״.",
+    "יצרתי את המצגת ופרסמתי קישור ב-Slack."
   ],
   [
     "برنامه‌ریزی با برنامه‌های من",
@@ -247,7 +367,12 @@
     "فقط اگر یک ایمیل مطابقت داشت آن را بخوان.",
     "فعالیت",
     "از کدام استفاده کنم؟",
-    "برای چه کسی بفرستم؟"
+    "برای چه کسی بفرستم؟",
+    "انجام شد.",
+    "اینجا متوقف شدم.",
+    "نتوانستم مرحلهٔ آخر را تأیید کنم.",
+    "برنامه‌ات را به «روز من» اضافه کردم.",
+    "ارائه را ساختم و پیوندش را در Slack گذاشتم."
   ],
   [
     "میری ایپس کے ساتھ منصوبہ بنائیں",
@@ -257,7 +382,12 @@
     "صرف ایک ای میل ملنے پر ہی اسے پڑھیں۔",
     "سرگرمی",
     "کون سا استعمال کروں؟",
-    "کسے بھیجوں؟"
+    "کسے بھیجوں؟",
+    "کام ہو گیا۔",
+    "میں یہیں رک گیا۔",
+    "آخری مرحلے کی تصدیق نہیں ہو سکی۔",
+    "آپ کا منصوبہ «میرا دن» میں شامل کر دیا۔",
+    "پریزنٹیشن بنا کر اس کا لنک Slack پر پوسٹ کر دیا۔"
   ],
   [
     "用我的应用规划",
@@ -267,7 +397,12 @@
     "仅在恰好匹配一封邮件时读取。",
     "活动",
     "要用哪一项？",
-    "要发给谁？"
+    "要发给谁？",
+    "完成了。",
+    "我在这里停下了。",
+    "我无法确认最后一步。",
+    "我已将你的计划添加到“我的一天”。",
+    "我做好了演示文稿，并把链接发到了 Slack。"
   ],
   [
     "アプリを使って計画する",
@@ -277,7 +412,12 @@
     "一致するメールが1件の場合のみ読みます。",
     "アクティビティ",
     "どれを使いますか？",
-    "誰に送りますか？"
+    "誰に送りますか？",
+    "完了しました。",
+    "ここで止めました。",
+    "最後の手順を確認できませんでした。",
+    "予定を「今日の予定」に追加しました。",
+    "プレゼン資料を作成し、Slack にリンクを投稿しました。"
   ],
   [
     "내 앱으로 계획하기",
@@ -287,7 +427,12 @@
     "일치하는 메일이 하나일 때만 읽습니다.",
     "활동",
     "어떤 항목을 사용할까요?",
-    "누구에게 보낼까요?"
+    "누구에게 보낼까요?",
+    "완료했어요.",
+    "여기서 멈췄어요.",
+    "마지막 단계를 확인하지 못했어요.",
+    "계획을 ‘나의 하루’에 추가했어요.",
+    "프레젠테이션을 만들고 Slack에 링크를 올렸어요."
   ],
   [
     "Rencanakan dengan aplikasi saya",
@@ -297,7 +442,12 @@
     "Baca email hanya jika ada tepat satu hasil.",
     "Aktivitas",
     "Pakai yang mana?",
-    "Kirim ke siapa?"
+    "Kirim ke siapa?",
+    "Sudah selesai.",
+    "Aku berhenti di sini.",
+    "Aku tidak bisa memastikan langkah terakhir.",
+    "Aku menambahkan rencanamu ke Hariku.",
+    "Aku membuat presentasi dan mengirim tautannya di Slack."
   ],
   [
     "วางแผนด้วยแอปของฉัน",
@@ -307,7 +457,12 @@
     "อ่านอีเมลเมื่อพบเพียงหนึ่งรายการเท่านั้น",
     "กิจกรรม",
     "ให้ใช้อันไหน",
-    "ให้ส่งถึงใคร"
+    "ให้ส่งถึงใคร",
+    "เสร็จแล้ว",
+    "ฉันหยุดตรงนี้แล้ว",
+    "ฉันยืนยันขั้นตอนสุดท้ายไม่ได้",
+    "ฉันเพิ่มแผนในวันของฉันแล้ว",
+    "ฉันสร้างงานนำเสนอและโพสต์ลิงก์ใน Slack แล้ว"
   ],
   [
     "Lập kế hoạch với ứng dụng của tôi",
@@ -317,7 +472,12 @@
     "Chỉ đọc thư nếu có đúng một kết quả.",
     "Hoạt động",
     "Dùng mục nào?",
-    "Gửi cho ai?"
+    "Gửi cho ai?",
+    "Mình làm xong rồi.",
+    "Mình đã dừng ở đây.",
+    "Mình không thể xác nhận bước cuối.",
+    "Mình đã thêm kế hoạch vào Ngày của tôi.",
+    "Mình đã tạo bài thuyết trình và đăng liên kết lên Slack."
   ],
   [
     "Magplano gamit ang mga app ko",
@@ -327,7 +487,12 @@
     "Basahin lang ang email kung iisa ang tumugma.",
     "Aktibidad",
     "Alin ang gagamitin ko?",
-    "Kanino ko ito ipapadala?"
+    "Kanino ko ito ipapadala?",
+    "Tapos na.",
+    "Huminto ako rito.",
+    "Hindi ko makumpirma ang huling hakbang.",
+    "Idinagdag ko ang plano mo sa Araw ko.",
+    "Ginawa ko ang presentasyon at nai-post ko ang link sa Slack."
   ],
   [
     "Panga kwa programu zangu",
@@ -337,7 +502,12 @@
     "Soma barua pepe ikiwa ni moja tu inayolingana.",
     "Shughuli",
     "Nitumie ipi?",
-    "Nimtumie nani?"
+    "Nimtumie nani?",
+    "Nimemaliza.",
+    "Nimeishia hapa.",
+    "Sikuweza kuthibitisha hatua ya mwisho.",
+    "Nimeongeza mpango wako kwenye Siku yangu.",
+    "Nimeunda wasilisho na kuweka kiungo chake kwenye Slack."
   ],
   [
     "Rancang dengan aplikasi saya",
@@ -347,7 +517,12 @@
     "Baca e-mel hanya jika ada tepat satu padanan.",
     "Aktiviti",
     "Yang mana patut saya gunakan?",
-    "Hantar kepada siapa?"
+    "Hantar kepada siapa?",
+    "Sudah siap.",
+    "Saya berhenti di sini.",
+    "Saya tidak dapat mengesahkan langkah terakhir.",
+    "Saya telah menambah rancangan anda pada Hari Saya.",
+    "Saya telah membuat pembentangan dan menyiarkan pautannya di Slack."
   ],
   [
     "Σχεδιασμός με τις εφαρμογές μου",
@@ -357,6 +532,11 @@
     "Ανάγνωση μόνο αν υπάρχει ακριβώς ένα αποτέλεσμα.",
     "Δραστηριότητα",
     "Ποιο να χρησιμοποιήσω;",
-    "Σε ποιον να το στείλω;"
+    "Σε ποιον να το στείλω;",
+    "Το ολοκλήρωσα.",
+    "Σταμάτησα εδώ.",
+    "Δεν μπόρεσα να επιβεβαιώσω το τελευταίο βήμα.",
+    "Πρόσθεσα το πλάνο σου στην Ημέρα μου.",
+    "Δημιούργησα την παρουσίαση και δημοσίευσα τον σύνδεσμο στο Slack."
   ]
 ]

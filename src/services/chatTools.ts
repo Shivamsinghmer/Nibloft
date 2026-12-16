@@ -32,6 +32,7 @@ export const tools = {
 export type ToolKey = keyof typeof tools
 // Only progress labels, counts and service IDs. Never include the goal or provider data.
 export type ActivityStep = {
+  receipt?: ReturnType<typeof import('./actionReply').receiptFor>
   at: number
   ended?: number
   label: string

@@ -12,6 +12,7 @@ import { WorkspacePreview } from './WorkspacePreview'
 import { Action, Txt, styles as s, sub, purple } from '../ui'
 
 type Props = {
+  chatResult: boolean
   starting: (label: string) => void
   trail: import('../services/chatTools').ActivityStep[]
   draft: Draft
@@ -29,6 +30,7 @@ type Props = {
 export function GoogleEditor({
   draft,
   dismiss,
+  chatResult,
   starting,
   trail,
   work,
@@ -132,8 +134,8 @@ export function GoogleEditor({
               await finish(result, snapshot, fileId)
               if (
                 result === 'saved' &&
-                draft.workflow?.guided &&
-                draft.workflow.index + 1 < draft.workflow.steps.length
+                (chatResult ||
+                  (draft.workflow?.guided && draft.workflow.index + 1 < draft.workflow.steps.length))
               )
                 return
               Alert.alert(label(send), t(result === 'saved' ? 'Done' : 'Check the app before retrying'))

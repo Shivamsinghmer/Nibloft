@@ -7,7 +7,23 @@ import { Action, Icon, Mascot, Tap, Txt, inks, tints, purple, styles as s, sub }
 import memoryCopy from '../data/memory-copy.json'
 
 export function ChatTools() {
-  const { level, restricted, t, name, who, review, briefing, liveEnabled, messages, draft } = useSession()
+  const {
+    level,
+    restricted,
+    t,
+    name,
+    who,
+    review,
+    briefing,
+    liveEnabled,
+    messages,
+    draft,
+    planMode,
+    open,
+    listening,
+    waiting,
+    screen,
+  } = useSession()
   function tile(key: ToolKey, index: number) {
     if (
       (key === 'connected' && restricted) ||
@@ -66,6 +82,18 @@ export function ChatTools() {
         </View>
         <Mascot who={who} size={84} motion={1} />
       </LinearGradient>
+      {screen === 'chat' && level >= 5 && !listening && !!messages.length && (
+        <Action
+          soft
+          text={t('Plan my day')}
+          disabled={waiting}
+          icon="spark"
+          onPress={() => {
+            open('')
+            planMode(true)
+          }}
+        />
+      )}
       {groups.map((items, i) => (
         <View key={i} style={{ gap: 8 }}>
           <Txt font="Bold" color={sub} size={14}>

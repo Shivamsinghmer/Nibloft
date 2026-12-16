@@ -1,3 +1,4 @@
+import { receiptFor } from '../services/actionReply'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   applyComposition,
@@ -86,8 +87,22 @@ function scope(d: Draft, t: (s: string) => string) {
 }
 
 export function ConnectedApps({ tool }: { tool?: Tool }) {
-  const { t, open, resolveTool, live, inCall, stop, restricted, level, who, language, provider, recall } =
-    useSession()
+  const {
+    t,
+    open,
+    resolveTool,
+    live,
+    inCall,
+    screen,
+    messages,
+    stop,
+    restricted,
+    level,
+    who,
+    language,
+    provider,
+    recall,
+  } = useSession()
   const [expanded, expand] = useState(false)
   const [goal, changeGoal] = useState(tool?.goal || '')
   const [detail, clarify] = useState<string>()
@@ -104,6 +119,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     state: ActivityStep['state'],
     source?: ActivityStep['source'],
     count?: number,
+    receipt?: ActivityStep['receipt'],
   ) {
     if (life.current.signal.aborted) return
     const events = history.current
@@ -115,13 +131,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         ...events.slice(0, -1),
         { ...last, state: state === 'issue' || state === 'review' ? 'issue' : 'done' },
       ]
-      if (last.label === label && source === last.source && state === 'done') {
-        history.current = [...events.slice(0, -1), { ...last, state, count, ended: at }]
+      if (receipt || (last.label === label && source === last.source && state === 'done')) {
+        history.current = [...events.slice(0, -1), { ...last, state, count, ended: at, receipt }]
         showTrail(history.current)
         return
       }
     }
-    history.current = [...history.current.slice(-23), { label, state, source, count, at }]
+    history.current = [...history.current.slice(-23), { label, state, source, count, at, receipt }]
     showTrail(history.current)
   }
   const activity = <WorkActivity events={trail} />
@@ -135,6 +151,11 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   const [issue, report] = useState('')
   const job = useRef(false)
   const life = useRef(new AbortController())
+  const chatResult =
+    !!(tool?.external || tool?.goal) &&
+    !inCall &&
+    screen === 'chat' &&
+    messages.some((m) => m.action === tool)
   const flow = draft?.workflow
   const app = draft?.app
   const account = app ? accounts[app] : null
@@ -298,6 +319,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       status === 'saved' ? 'Done' : 'Check the app before retrying',
       status === 'saved' ? 'done' : 'issue',
       snapshot.google?.format || snapshot.app,
+      undefined,
+      status === 'saved' ? receiptFor(snapshot) : undefined,
     )
     if (snapshot.workflow?.occurrence) {
       // Don't offer the same morning run again if a later step is cancelled.
@@ -575,8 +598,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
               await complete(result, snapshot, a.id)
               if (
                 result === 'saved' &&
-                snapshot.workflow?.guided &&
-                snapshot.workflow.index + 1 < snapshot.workflow.steps.length
+                (chatResult ||
+                  (snapshot.workflow?.guided && snapshot.workflow.index + 1 < snapshot.workflow.steps.length))
               )
                 return
               Alert.alert(
@@ -1222,6 +1245,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         <GoogleEditor
           key={app + draft.google.kind + (flow?.index ?? '')}
           work={draft.google}
+          chatResult={chatResult}
           trail={trail}
           starting={(label) => record(label, 'working', format || app)}
           dismiss={() => finish('dismissed')}
