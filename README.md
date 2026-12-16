@@ -37,7 +37,8 @@ With a college or higher profile and live replies enabled, choose **Chat → Cal
 
 - Speak over the mascot to interrupt a reply or a clarification. A spoken answer can fill a missing detail. Approvals pause microphone transmission and require a tap. A clear one-time reminder can save automatically. Say “Undo that reminder” within eight seconds, before the Clock handoff. After handoff, cancel the timer or alarm separately in Clock.
 - During an Android call the app uses an authenticated speech connection. It sends detected speech with a short lead-in to the voice service, which may retain audio and transcripts. During a clarification the app accepts one answer for up to 20 seconds. The three-minute limit still applies. Backgrounding, switching profile or leaving live mode ends the call.
-- Only final transcripts reach the action handler. After a connection failure the app can submit the current speech clip for transcription instead. The phone checks commands before requesting an answer. Resuming a call can include the selected note. Response time depends on the network, language and request.
+- For ordinary conversation, the live connection can prepare a spoken answer using the final transcript and up to five previous exchanges in this call. A pause can start preparation early. The phone discards superseded answers and checks commands and safety before playback. The live connection has no tools or saved notes. Only final transcripts reach the action handler.
+- A dropped connection can fall back to transcription of the current speech clip. If the live answer fails before playback, the phone can request it over HTTPS. It does not replay partially spoken answers. Resuming a selected note uses the separate HTTPS path. Response time varies with the network, language and request.
 
 ## Memory storage
 

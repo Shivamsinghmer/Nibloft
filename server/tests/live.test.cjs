@@ -3,13 +3,57 @@ const assert = require('node:assert/strict')
 const { once, EventEmitter } = require('node:events')
 const { WebSocket } = require('ws')
 const { fromEnvironment } = require('../index.cjs')
+test(
+  'a warmed connection is reused without a request during warmup or a cross-origin destination',
+  { timeout: 3000 },
+  async (t) => {
+    const { Duplex } = require('node:stream')
+    let connections = 0,
+      writes = 0
+    const pool = require('../voice-pool.cjs').voicePool((opts, accept) => {
+      assert.equal(opts.protocol, 'https:')
+      assert.equal(opts.servername, 'api.sarvam.ai')
+      connections++
+      const socket = new Duplex({
+        read() {},
+        write(data, encoding, done) {
+          writes++
+          this.push('HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nok')
+          done()
+        },
+      })
+      accept(null, socket)
+    })
+    t.after(() => pool.close())
+    pool.warm()
+    pool.warm()
+    assert.equal(writes, 0)
+    assert.throws(() => pool.request('https://example.org/'))
+    for (let i = 0; i < 2; i++) {
+      const r = await pool.request('https://api.sarvam.ai/test', { signal: AbortSignal.timeout(1300) })
+      assert.equal(await r.text(), 'ok')
+      await new Promise((r) => setImmediate(r))
+    }
+    assert.equal(connections, 1)
+    assert.equal(writes, 2)
+  },
+)
 test('only paired calls receive their own finalized transcripts on the hosted relay', async (t) => {
   const token = 'q'.repeat(36),
     frames = []
   let upstream
+  const jobs = []
   const server = fromEnvironment(
     { NIBLOFT_HOSTED: '1', NIBLOFT_ACCESS_TOKEN: token, SARVAM_API_KEY: 'mock' },
-    fetch,
+    async (url, options) => {
+      const body = JSON.parse(options.body)
+      jobs.push(body)
+      if (url.endsWith('/chat/completions')) {
+        assert.equal(body.tools, undefined)
+        return Response.json({ choices: [{ message: { content: 'Water bends light.' } }] })
+      }
+      return new Response(new Uint8Array(6500), { headers: { 'Content-Type': 'audio/pcm' } })
+    },
     (url) => {
       assert.equal(new URL(url).searchParams.get('stream_type'), 'fast')
       upstream = Object.assign(new EventEmitter(), {
@@ -44,7 +88,7 @@ test('only paired calls receive their own finalized transcripts on the hosted re
   await once(ws, 'open')
   const msg = (event, text) => upstream.emit('message', JSON.stringify({ event, text }))
   msg('session.begin')
-  assert.deepEqual(await receive(), { event: 'ready' })
+  assert.deepEqual(await receive(), { event: 'ready', replies: true })
   for (let i = 1; i <= 2; i++) {
     ws.send('start ' + i)
     ws.send(Buffer.alloc(1600))
@@ -58,6 +102,34 @@ test('only paired calls receive their own finalized transcripts on the hosted re
     msg('transcript.final', 'Turn ' + i)
     assert.deepEqual(await receive(), { id: i, event: 'final', text: 'Turn ' + i })
   }
+  assert.equal(jobs.length, 0)
+  const received = []
+  ws.on('message', (data) => received.push(JSON.parse(data)))
+  async function turn(id, text, history = []) {
+    ws.send('start ' + id)
+    ws.send(Buffer.alloc(1600))
+    ws.send('end ' + JSON.stringify({ who: 2, history }))
+    while (frames.length < id * 3) await new Promise((r) => setTimeout(r, 3))
+    msg('transcript.partial', 'Why does glass reflect light?')
+    msg('transcript.final', text)
+    await once(ws, 'message')
+  }
+  await turn(3, 'Can you set a timer?')
+  await turn(4, 'What is my name?', ['unpaired'])
+  await turn(5, 'I am 12 years old')
+  assert.equal(jobs.length, 0)
+  await turn(6, 'Why does this happen?', ['How does a rainbow form?', 'Look for droplets.'])
+  if (received.at(-1).event !== 'done') await new Promise((r) => setTimeout(r, 30))
+  assert.deepEqual(
+    received.map((m) => m.event),
+    ['final', 'final', 'final', 'final', 'audio', 'done'],
+  )
+  assert.equal(received[3].audio, true)
+  assert.equal(received[4].id, 6)
+  assert.equal(received[4].reply, 'Water bends light.')
+  assert.equal(Buffer.from(received[4].data, 'base64').length, 6500)
+  assert.equal(jobs[0].messages[1].content, 'How does a rainbow form?')
+  assert.equal(jobs[1].text, 'Water bends light.')
   ws.send('start 2')
   await once(ws, 'close')
 })

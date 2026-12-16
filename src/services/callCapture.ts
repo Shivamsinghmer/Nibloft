@@ -75,7 +75,7 @@ export function callCapture(
     }
     // Overlap endpoint detection and recognition. Never deliver a partial
     // answer or let an early result authorize a tool.
-    if (endpoint && !provisional && restarts < 2 && total <= 64000 && quiet >= (restarts ? 2240 : 1600)) {
+    if (endpoint && !provisional && restarts < 2 && total <= 160000 && quiet >= (restarts ? 2240 : 1280)) {
       provisional = true
       endpoint.early()
     }

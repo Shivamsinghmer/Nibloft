@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { liveInput } from '../src/services/liveInput.ts'
+import { readFrames } from '../src/services/callStream.ts'
 import { callCapture, shortTurn } from '../src/services/callCapture.ts'
 
 test('fast local lines cannot swallow a follow-up or request', () => {
@@ -12,15 +13,50 @@ test('fast local lines cannot swallow a follow-up or request', () => {
     assert.equal(shortTurn(turn, true), undefined)
 })
 
-function setup(t) {
+function setup(t, context) {
   const sent = []
   const wire = { readyState: 1, send: (data) => sent.push(data), close() {} }
-  const input = liveInput(() => wire)
+  const input = liveInput(() => wire, context)
   t.after(input.close)
   const receive = (id, text, event = 'final') => wire.onmessage({ data: JSON.stringify({ id, text, event }) })
   const ready = () => receive(0, '', 'ready')
   return { input, sent, ready, wire, receive }
 }
+test('socket audio waits for acceptance, drops stale turns and cancels on a new utterance', async (t) => {
+  const { input, wire, sent } = setup(t, () => ({ who: 1, history: [] }))
+  const event = (msg) => wire.onmessage({ data: JSON.stringify(msg) })
+  event({ event: 'ready', replies: true })
+  async function turn(id) {
+    input.begin()
+    input.write(new Int16Array(1600))
+    const final = input.finish()
+    assert.equal(sent.at(-1), 'end {"who":1,"history":[]}')
+    event({ event: 'final', id, text: 'Why?', audio: true })
+    assert.equal(await final, 'Why?')
+    return input.audio()
+  }
+  const prior = await turn(1)
+  const abandoned = prior.read()
+  const next = await turn(2)
+  await assert.rejects(abandoned, /unavailable/)
+  const packet = { event: 'audio', data: Buffer.alloc(6500).toString('base64') }
+  event({ ...packet, id: 1, reply: 'Ignore this.' })
+  event({ ...packet, id: 2, reply: 'Rain scatters light.' })
+  event({ event: 'done', id: 2 })
+  const played = []
+  assert.equal(
+    await readFrames(
+      next,
+      () => true,
+      async (chunk) => played.push(chunk.length),
+    ),
+    'Rain scatters light.',
+  )
+  assert.ok(played.length >= 2)
+  const interrupted = await turn(3)
+  wire.onclose()
+  await assert.rejects(interrupted.read(), /unavailable/)
+})
 test('voice streams during speech and a short hesitation supersedes the earlier result', async (t) => {
   const { input, sent, receive, ready } = setup(t)
   ready()

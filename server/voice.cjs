@@ -130,6 +130,32 @@ function attachVoice(app, key, dial = (url, options) => new WebSocket(url, optio
     })
   })
 }
+async function speechBody({ who, text, language }, key, request, signal, stream) {
+  const payload = {
+    model: 'bulbul:v4-flash',
+    text,
+    language_code: language === 'hinglish' ? 'hi-IN' : language,
+    ...voices[who],
+    speaker: regional[language]?.[who] || voices[who].speaker,
+    output_audio_codec: 'linear16',
+    speech_sample_rate: 24000,
+    enable_preprocessing: !stream || /[0-9@%₹$]|\b[A-Z]{2,}\b/.test(text),
+  }
+  const upstream = await request('https://api.sarvam.ai/text-to-speech/stream', {
+    method: 'POST',
+    headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal,
+  })
+  if (
+    !upstream.ok ||
+    !upstream.body ||
+    !/^audio\/(pcm|l16)|^application\/octet-stream/i.test(upstream.headers.get('content-type') || '')
+  )
+    throw Error('speech unavailable')
+  return upstream.body
+}
+
 async function speak({ level, who, text, language }, key, request, res, end, signal, stream = false) {
   if (
     !validLevel(level) ||
@@ -141,29 +167,8 @@ async function speak({ level, who, text, language }, key, request, res, end, sig
     text.length > 3000
   )
     return end(400, {})
-  const payload = {
-    model: 'bulbul:v4-flash',
-    text,
-    language_code: language === 'hinglish' ? 'hi-IN' : language,
-    ...voices[who],
-    speaker: regional[language]?.[who] || voices[who].speaker,
-    output_audio_codec: 'linear16',
-    speech_sample_rate: 24000,
-    enable_preprocessing: !stream || /[0-9@%₹$]|\b[A-Z]{2,}\b/.test(text),
-  }
   try {
-    const upstream = await request('https://api.sarvam.ai/text-to-speech/stream', {
-      method: 'POST',
-      headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal,
-    })
-    if (
-      !upstream.ok ||
-      !upstream.body ||
-      !/^audio\/(pcm|l16)|^application\/octet-stream/i.test(upstream.headers.get('content-type') || '')
-    )
-      return end(502, {})
+    const body = await speechBody({ who, text, language }, key, request, signal, stream)
     res.writeHead(200, {
       'Content-Type': stream ? 'application/x-nibloft-call' : 'audio/pcm',
       'X-Audio-Rate': '24000',
@@ -172,10 +177,10 @@ async function speak({ level, who, text, language }, key, request, res, end, sig
     })
     // Frame the validated reply in the body so it never appears in HTTP logs.
     if (stream) res.write(JSON.stringify({ reply: text }) + '\n')
-    await pipeline(Readable.fromWeb(upstream.body), res, { signal })
+    await pipeline(Readable.fromWeb(body), res, { signal })
   } catch {
     if (!res.headersSent && !res.destroyed) return end(502, {})
     res.destroy()
   }
 }
-module.exports = { attachVoice, speak, listenURL }
+module.exports = { attachVoice, speak, listenURL, speechBody }

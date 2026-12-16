@@ -6,7 +6,7 @@ import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
-import { readCall } from './callStream'
+import { readCall, readFrames } from './callStream'
 import { liveInput } from './liveInput'
 import { api, liveSocket, hosted, callStream, transcribe, ask, synthesize, type Identity } from './api'
 
@@ -41,16 +41,21 @@ export function startCall(
   let changingMic = false
   // Device-only aggregate timing. No audio or text enters the diagnostic log.
   let lastEnd = 0
-  function timing(event: 'reply' | 'interrupt', since: number) {
+  function timing(event: 'reply' | 'interrupt' | 'recognition' | 'socket' | 'http', since: number) {
     const ms = Date.now() - since
     if (ms >= 0 && ms < 30000) output.reportTiming?.(event, Math.round(ms))
   }
   const language = identity.language === 'auto' ? 'en-IN' : identity.language
+  let history: string[] = []
   const relay =
-    memory?.transport && hosted ? liveInput(() => liveSocket({ ...identity, language })) : undefined
+    memory?.transport && hosted
+      ? liveInput(
+          () => liveSocket({ ...identity, language }),
+          () => (reviewing() || memory.context().length ? undefined : { who: identity.who, history }),
+        )
+      : undefined
   const controller = new AbortController()
   let response: AbortController | undefined
-  let history: string[] = []
   let lastConnection = 0
   let warming = false
   // After an idle gap, overlap DNS/TLS with the caller's speech.
@@ -75,7 +80,7 @@ export function startCall(
       memory?.pending(false)
     }
   }
-  // Only the app's validated text is synthesized. No remote call audio mix.
+  // Play speech only after local transcript checks and tool routing.
   async function respond(text: string, excerpts: string[], line?: { signal: AbortSignal; review: boolean }) {
     const turn = new AbortController()
     response = turn
@@ -90,16 +95,37 @@ export function startCall(
       const local =
         kind && (greetings as Record<string, (typeof greetings)['en-IN']>)[language]?.[kind]?.[identity.who]
       if (!line && !local && memory?.transport) {
-        const stream = await callStream(identity, text, history, excerpts, turn.signal, memory.transport)
-        lastConnection = Date.now()
         let buffers = 0
+        let path: 'socket' | 'http' = 'socket'
         const push = async (chunk: Int16Array) => {
           if (!valid()) throw Error('stale')
+          if (!buffers && lastEnd) timing(path, lastEnd)
           timeline.append(voice(chunk))
           await output.playAudioChunk(fromByteArray(new Uint8Array(chunk.buffer)))
           if (++buffers === 2 && valid()) memory.pending(false)
         }
-        const reply = await readCall(stream, valid, push)
+        const prepared = !excerpts.length && relay?.audio()
+        let reply: string | undefined
+        if (prepared) {
+          const cancel = () => prepared.fail()
+          turn.signal.addEventListener('abort', cancel, { once: true })
+          try {
+            reply = await readFrames(prepared, valid, push)
+          } catch {
+            // Never replay a sentence after the caller has heard part of it.
+            if (buffers || !valid()) throw Error('interrupted')
+            relay?.discard()
+          } finally {
+            turn.signal.removeEventListener('abort', cancel)
+          }
+        }
+        if (!reply) {
+          if (!valid()) throw Error('interrupted')
+          path = 'http'
+          const stream = await callStream(identity, text, history, excerpts, turn.signal, memory.transport)
+          lastConnection = Date.now()
+          reply = await readCall(stream, valid, push)
+        }
         await push(new Int16Array(1600))
         if (!valid()) return
         history = [...history, text, reply].slice(-10)
@@ -323,15 +349,20 @@ export function startCall(
       }
       const text = fast ?? (await transcribe({ ...identity, language }, wav, job.signal, true))
       if (!valid() || job.signal.aborted) return
+      if (lastEnd) timing('recognition', lastEnd)
       if (answer) {
         onTurn(text)
         return
       }
       if (stopPhrase(text)) {
+        relay?.discard()
         lastEnd = 0
         return
       }
-      if (onTurn(text)) return
+      if (onTurn(text)) {
+        relay?.discard()
+        return
+      }
       if (!signal.aborted && !reviewing()) void respond(text, memory?.context() ?? [])
     } catch {
       if (valid()) memory?.failed()

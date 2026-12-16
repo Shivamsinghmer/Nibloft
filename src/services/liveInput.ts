@@ -1,6 +1,26 @@
-// Keep the authorized socket warm across turns. Only voiced frames from
-// the on-device detector enter it. A disconnect falls back to the local clip.
-export function liveInput(connect: () => WebSocket) {
+import { liveAudio } from './liveAudio.ts'
+
+// Old relays only transcribe. New relays can also prepare conversational
+// audio with the current call history. Never send saved notes on this route.
+export function liveInput(
+  connect: () => WebSocket,
+  context?: () => { who: number; history: string[] } | undefined,
+) {
+  let replies = false
+  let audio: ReturnType<typeof liveAudio> | undefined
+  function discard() {
+    if (audio) {
+      audio.fail()
+      audio = undefined
+      if (ready) send('cancel')
+    }
+  }
+  function endFrame() {
+    const info = replies && context?.()
+    if (!info) return 'end'
+    const packet = 'end ' + JSON.stringify(info)
+    return packet.length <= 4800 ? packet : 'end'
+  }
   let socket: WebSocket | undefined,
     ready = false,
     closed = false,
@@ -29,6 +49,8 @@ export function liveInput(connect: () => WebSocket) {
     const current = socket
     socket = undefined
     ready = false
+    replies = false
+    discard()
     clearTimeout(deadline)
     settle()
     current?.close()
@@ -57,18 +79,22 @@ export function liveInput(connect: () => WebSocket) {
           const msg = JSON.parse(String(data))
           if (msg.event === 'ready' && !ready) {
             ready = true
+            replies = msg.replies === true
             clearTimeout(deadline)
             if (id) {
               send('start ' + id)
               for (const buffer of pending) send(buffer)
               pending = []
-              if (ending) send('end')
+              if (ending) send(endFrame())
             }
+          } else if (audio && msg.id === audio.id) {
+            audio.accept(msg)
           } else if (id && msg.id === id && ending) {
             if (msg.event === 'blocked') settle('')
-            else if (msg.event === 'final' && typeof msg.text === 'string' && msg.text.length <= 700)
+            else if (msg.event === 'final' && typeof msg.text === 'string' && msg.text.length <= 700) {
+              if (replies && msg.audio === true) audio = liveAudio(id)
               settle(msg.text.trim())
-            else lost()
+            } else lost()
           }
         } catch {
           lost()
@@ -79,6 +105,7 @@ export function liveInput(connect: () => WebSocket) {
     }
   }
   function cancel() {
+    discard()
     tentative = undefined
     if (id && ready && !ending) send('end')
     settle()
@@ -106,7 +133,7 @@ export function liveInput(connect: () => WebSocket) {
       // Bound the extra wait before sending the complete clip on a stalled
       // stream. Allow a cold socket longer to finish its handshake.
       timer = setTimeout(lost, ready ? 720 : 1100)
-      if (ready) send('end')
+      if (ready) send(endFrame())
     })
   }
   function early() {
@@ -123,5 +150,5 @@ export function liveInput(connect: () => WebSocket) {
     lost()
   }
   open()
-  return { begin, write, early, finish, cancel, close }
+  return { begin, write, early, finish, cancel, close, audio: () => audio, discard }
 }

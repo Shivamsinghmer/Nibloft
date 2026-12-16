@@ -13,7 +13,15 @@ export async function readCall(
     !response.body
   )
     throw Error('voice')
-  const reader = response.body.getReader()
+  return readFrames(response.body.getReader(), valid, play)
+}
+
+// HTTP and the live socket share validation, sample conversion and framing.
+export async function readFrames(
+  reader: { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<void> },
+  valid: () => boolean,
+  play: (chunk: Int16Array) => Promise<void>,
+) {
   let pending: Uint8Array = new Uint8Array(0),
     reply = '',
     bytes = 0
@@ -32,6 +40,7 @@ export async function readCall(
       const { value, done } = await reader.read()
       if (!valid()) throw Error('interrupted')
       if (done) break
+      if (!value) throw Error('empty frame')
       bytes += value.length
       if (bytes > 1152000) throw Error('too long')
       const data = new Uint8Array(pending.length + value.length)

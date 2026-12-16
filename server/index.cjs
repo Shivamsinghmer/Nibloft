@@ -14,6 +14,7 @@ const { world, globalChat, globalSpeak } = require('./international.cjs')
 const { buildMessages, replyLanguage, wrongScript } = require('./messages.cjs')
 const { systemSpeech } = require('./system-speech.cjs')
 const { attachVoice, speak } = require('./voice.cjs')
+const { liveReplies, callStyle } = require('./live-reply.cjs')
 function server(
   key = process.env.SARVAM_API_KEY,
   request = fetch,
@@ -28,8 +29,19 @@ function server(
   const expected = hosted ? Buffer.from('Bearer ' + accessToken) : null
   let active = 0
   const recent = []
+  function reserve() {
+    const now = Date.now()
+    while (recent.length && recent[0] <= now - 60000) recent.shift()
+    if (recent.length >= 60 || active >= 5) return
+    recent.push(now)
+    active++
+    return () => {
+      active--
+    }
+  }
   const voiceSessions = []
   const upstream = request
+  const pool = hosted && request === fetch && key ? require('./voice-pool.cjs').voicePool() : undefined
   request = (url, options) => upstream(url, { ...options, redirect: 'error' })
   const broker = require('./connections.cjs').connections(request)
   key = key?.trim()
@@ -61,12 +73,9 @@ function server(
         if (req.headers['sec-fetch-site'] === 'cross-site') return end(403, {})
         const auth = Buffer.from(req.headers.authorization || '')
         if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return end(401, {})
-        const now = Date.now()
-        while (recent.length && recent[0] <= now - 60000) recent.shift()
-        if (recent.length >= 60 || active >= 5) return end(429, {})
-        recent.push(now)
-        active++
-        res.once('close', () => active--)
+        const release = reserve()
+        if (!release) return end(429, {})
+        res.once('close', release)
       }
       if (req.method === 'GET' && req.url === '/health')
         return end(200, {
@@ -191,9 +200,7 @@ function server(
           }
         }
         const messages = buildMessages({ who, level, mode, language, history, text, memories }, globalRoute)
-        if (input.call === true && mode === 'auto' && !input.localTime)
-          messages[0].content +=
-            ' This is a live voice call. Answer factual questions directly with the reason or fact first. Skip praise, metaphors and introductions. Use one short spoken sentence. Aim for 8 to 12 words, with the answer in the first few words. No lists or markdown. Pause for the caller. Never claim an action was performed.'
+        if (input.call === true && mode === 'auto' && !input.localTime) messages[0].content += callStyle
         if (mode === 'think' && input.draft === true) {
           messages[0].content +=
             ' The user has approved preparing work for a task list. Produce a useful artifact for this particular step now, in the selected language. Use earlier steps only for context. Write the actual short draft, example, practice questions or concrete checklist in under 100 words. If the task requires a physical or external action give preparation only. Never claim to have done anything externally, sent messages, or verified current facts. Do not request personal data. No preamble or follow-up question.'
@@ -263,7 +270,16 @@ function server(
   app.maxRequestsPerSocket = 100
   app.setTimeout(40000)
   if (!hosted) attachVoice(app, transcriptionKey, dial, international)
-  else if (transcriptionKey) require('./live.cjs').attachLive(app, expected, transcriptionKey, dial)
+  else if (transcriptionKey)
+    require('./live.cjs').attachLive(
+      app,
+      expected,
+      transcriptionKey,
+      dial,
+      key ? liveReplies(key, pool?.request ?? request, reserve) : undefined,
+      pool?.warm,
+    )
+  if (pool) app.once('close', () => void pool.close())
   return app
 }
 module.exports = server
