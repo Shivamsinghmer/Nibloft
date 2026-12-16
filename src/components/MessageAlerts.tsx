@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, Linking, Switch, View } from 'react-native'
+import { Alert, type Detail } from '../services/dialogs'
+import { ActivityIndicator, AppState, Linking, Switch, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { accountFor } from '../services/accounts'
 import { apps, blank, type Account } from '../services/connected'
@@ -138,14 +139,17 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
   function confirm() {
     silence()
     const expires = Date.now() + 120000
-    const summary = channels
-      .map((k) => apps[k] + ' · ' + (selected[k] ? accounts[k]?.label : t('Off')))
-      .join('\n')
+    const details: Detail[] = channels.map((k) => ({
+      icon: k === 'gmail' ? 'papers' : 'chat',
+      label: apps[k],
+      value: selected[k] ? accounts[k]?.label || '' : t('Off'),
+      active: !!selected[k],
+    }))
+    if (enabled.length)
+      details.push({ icon: 'plan', label: t('Review suggestions'), value: choice(preferred), active: true })
     Alert.alert(
       label,
-      [summary, enabled.length ? explanation : '', enabled.length ? choice(preferred) : t('Off')]
-        .filter(Boolean)
-        .join('\n\n'),
+      enabled.length ? explanation : undefined,
       [
         { text: t('Cancel'), style: 'cancel' },
         {
@@ -160,6 +164,7 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
             }),
         },
       ],
+      details,
     )
   }
   function propose(item: Suggestion, target: Target) {
@@ -330,9 +335,15 @@ export function MessageAlerts({ tool }: { tool?: Tool }) {
                   </Tap>
                 ))
               )}
+              {!!rule?.lastSignal && (
+                <Txt size={13} color={sub}>
+                  {t('Notifications')} · {new Date(rule.lastSignal).toLocaleString(locale)}
+                </Txt>
+              )}
               {rule?.failed ? (
                 <Txt size={13} color="#9F3155">
                   {t('Couldn’t connect. Try again.')}
+                  {rule.failureCode ? ' · ' + rule.failureCode : ''}
                 </Txt>
               ) : (
                 !!rule?.checked && (

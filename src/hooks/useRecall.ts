@@ -12,7 +12,8 @@ import {
   withoutVisible,
   type StorageKind,
 } from '../services/memoryStorage'
-import { Alert, AppState } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { AppState } from 'react-native'
 import type { Preferences } from '../model'
 import { bookKey, emptyBook, prune, remember, checkIn, type MemoryItem } from '../services/recall'
 

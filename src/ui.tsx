@@ -383,6 +383,7 @@ export function Enter({ children, style }: { children: React.ReactNode; style?: 
 }
 export function Sheet({
   notice,
+  overlay,
   page,
   visible,
   onClose,
@@ -390,6 +391,7 @@ export function Sheet({
   children,
 }: {
   notice?: React.ReactNode
+  overlay?: React.ReactNode
   page?: string
   visible: boolean
   onClose: () => void
@@ -407,6 +409,8 @@ export function Sheet({
       statusBarTranslucent
     >
       <KeyboardAvoidingView
+        accessibilityElementsHidden={!!overlay}
+        importantForAccessibility={overlay ? 'no-hide-descendants' : 'auto'}
         style={{
           flex: 1,
           backgroundColor: '#1C123677',
@@ -457,6 +461,7 @@ export function Sheet({
           </ScrollView>
         </Enter>
       </KeyboardAvoidingView>
+      {overlay}
     </Modal>
   )
 }

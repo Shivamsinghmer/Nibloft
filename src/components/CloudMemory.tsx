@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Alert, AppState, TextInput, View } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { AppState, TextInput, View } from 'react-native'
 import { authenticateAsync } from 'expo-local-authentication'
 import { containsSecret, unsafeInstruction } from '../../supabase/functions/_shared/guardrails'
 import { getRandomBytesAsync } from 'expo-crypto'

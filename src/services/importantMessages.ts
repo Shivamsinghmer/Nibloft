@@ -25,6 +25,8 @@ export type Watch = {
   checked: number
   attempt: number
   failed?: boolean
+  failureCode?: string
+  lastSignal?: number
   limited?: boolean
   seen: string[]
   items: Suggestion[]
@@ -161,6 +163,7 @@ export function mergeMessages(
     attempt: now,
     limited: limited || items.length > 6,
     failed: false,
+    failureCode: undefined,
     notify: added || watch.notify,
   }
 }
@@ -182,24 +185,62 @@ export function messageDraft(item: Suggestion, target: Target, sourceId: string,
   }
 }
 
+// Only fixed diagnostic categories can reach secure storage or the settings UI.
+// Never retain response bodies, headers, URLs or provider error messages.
+export function failureCode(error: unknown) {
+  const value = error instanceof Error ? error.message : ''
+  return /^(list|preview)-(network|empty|html|json|[45]\d\d(?:-disabled|-scope|-limit)?)$/.test(value)
+    ? value
+    : value === 'connection' || value === 'access' || value === 'stale'
+      ? 'account'
+      : 'check'
+}
+
 // A fixed query and partial field mask avoid requesting bodies, MIME parts or attachments.
 export async function importantMail(since: number, access: string, signal: AbortSignal, request = fetch) {
   if (!Number.isFinite(since) || !access || signal.aborted) throw Error('cancelled')
   const base = 'https://gmail.googleapis.com/gmail/v1/users/me/messages'
   const get = async (path: string) => {
     if (signal.aborted) throw Error('cancelled')
+    const step = path.startsWith('?') ? 'list' : 'preview'
     const res = await request(base + path, {
       signal,
       redirect: 'error',
-      headers: { Authorization: 'Bearer ' + access },
+      headers: { Authorization: 'Bearer ' + access, Accept: 'application/json' },
+    }).catch(() => {
+      throw Error(step + '-network')
     })
-    if (!res.ok) throw Error('connection')
-    return res.json()
+    if (!res.ok) {
+      const body = await res.json().catch(() => null)
+      const reason = body?.error?.details?.[0]?.reason ?? body?.error?.errors?.[0]?.reason
+      const detail = ['SERVICE_DISABLED', 'accessNotConfigured'].includes(reason)
+        ? '-disabled'
+        : ['ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'insufficientPermissions'].includes(reason)
+          ? '-scope'
+          : ['RATE_LIMIT_EXCEEDED', 'rateLimitExceeded', 'userRateLimitExceeded'].includes(reason)
+            ? '-limit'
+            : ''
+      throw Error(step + '-' + res.status + detail)
+    }
+    const text = (await res.text()).trim()
+    if (!text) throw Error(step + '-empty')
+    if (text.startsWith('<')) throw Error(step + '-html')
+    try {
+      const result = JSON.parse(text)
+      if (!result || typeof result !== 'object' || Array.isArray(result) || result.error) throw Error()
+      return result
+    } catch {
+      throw Error(step + '-json')
+    }
   }
   const query =
     'in:inbox {is:important is:starred subject:urgent subject:deadline subject:"action required"} after:' +
     Math.floor(since / 1000)
-  const list = await get('?maxResults=10&fields=nextPageToken,messages(id)&q=' + encodeURIComponent(query))
+  // Without a count, an empty inbox may have no selected fields in the response.
+  const list = await get(
+    '?alt=json&maxResults=10&fields=resultSizeEstimate,nextPageToken,messages(id)&q=' +
+      encodeURIComponent(query),
+  )
   const ids: { id: string }[] = list.messages ?? []
   const rows: Incoming[] = []
   for (const { id } of ids.slice(0, 10)) {

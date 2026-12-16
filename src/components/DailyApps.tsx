@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, Switch, View } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { ActivityIndicator, Switch, View } from 'react-native'
 import consent from '../data/daily-copy.json'
 import { useSession } from '../hooks/useSession'
 import { accountFor } from '../services/accounts'

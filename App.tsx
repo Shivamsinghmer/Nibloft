@@ -2,9 +2,11 @@ import { callWords } from './src/components/CallNotes'
 import { CallRoom, CallPrivacy } from './src/components/VoiceCall'
 import { useFonts } from 'expo-font'
 import { StatusBar } from 'expo-status-bar'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { preventScreenCaptureAsync, allowScreenCaptureAsync } from 'expo-screen-capture'
-import { Alert, Image, KeyboardAvoidingView, View } from 'react-native'
+import { Alert, currentDialog, decideDialog, subscribeDialogs } from './src/services/dialogs'
+import { CompanionDialog } from './src/components/CompanionDialog'
+import { Image, KeyboardAvoidingView, Modal, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Dock } from './src/components/Navigation'
 import { Enter, Sheet, Theme, paper } from './src/ui'
@@ -73,6 +75,7 @@ function Mobile() {
     Bold: require('@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf'),
   })
   const session = useSessionState()
+  const dialog = useSyncExternalStore(subscribeDialogs, currentDialog)
   const Panel = ['memory', 'live', 'callNote', 'callStart', 'connected', 'brief', 'routine'].includes(
     session.panel,
   )
@@ -86,6 +89,10 @@ function Mobile() {
       </View>
     )
   const dark = prefs.ready && !['home', 'game'].includes(screen)
+  const popup = dialog ? <CompanionDialog key={dialog.id} dialog={dialog} who={session.who} /> : null
+  const cancelPopup = () => {
+    if (dialog) decideDialog(dialog)
+  }
   return (
     <SessionContext.Provider value={session}>
       <Theme.Provider value={{ t, rtl, still: prefs.paused || reduce }}>
@@ -102,6 +109,7 @@ function Mobile() {
           )}
           <Panel
             visible={!!panel}
+            overlay={popup}
             title={
               panel === 'callStart'
                 ? session.name + ' · ' + callWords(session.lang).call
@@ -114,6 +122,7 @@ function Mobile() {
                       : t(titles[panel] || '')
             }
             onClose={() => {
+              if (dialog) return cancelPopup()
               if (!session.busy && !session.briefing.saving) open('')
             }}
             page={panel}
@@ -122,6 +131,11 @@ function Mobile() {
             <Settings />
           </Panel>
         </KeyboardAvoidingView>
+        {!panel && popup && (
+          <Modal visible transparent statusBarTranslucent animationType="none" onRequestClose={cancelPopup}>
+            {popup}
+          </Modal>
+        )}
       </Theme.Provider>
     </SessionContext.Provider>
   )

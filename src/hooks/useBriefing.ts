@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, AppState, Linking } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { AppState, Linking } from 'react-native'
 import { briefPayload, permission, syncAlerts } from '../services/briefAlerts'
 import { configureChecks } from '../services/dailyChecks'
 import { dayPlan, message, type Routine } from '../services/day'

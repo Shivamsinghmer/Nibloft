@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Alert, AppState, View } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { AppState, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { apps, type AppKey } from '../services/connected'
 import { formats, type Format } from '../services/workspace'

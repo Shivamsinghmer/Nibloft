@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { Alert, AppState } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { AppState } from 'react-native'
 import { draftStep, type Provider } from '../services/api'
 import type { Task, Preferences } from '../model'
 

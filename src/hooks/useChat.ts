@@ -9,7 +9,7 @@ import { connectedProposal } from '../services/connected'
 import { chatTool, tools, type Tool } from '../services/chatTools'
 import briefCopy from '../data/brief-copy.json'
 import { useEffect, useRef, useState } from 'react'
-import { Alert } from 'react-native'
+import { Alert } from '../services/dialogs'
 import {
   dueTime,
   intentOf,

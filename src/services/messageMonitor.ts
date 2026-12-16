@@ -12,6 +12,7 @@ import { restore } from './storage'
 import {
   channels,
   emptyWatch,
+  failureCode,
   lifetime,
   mergeMessages,
   type Monitor,
@@ -175,11 +176,13 @@ export function checkMessages(mode: 'cached' | 'auto' | 'manual' | readonly Chan
           )
             return
           const since = Math.max(rule.since, rule.checked - 120000, now - lifetime)
+          if (triggered) rule.lastSignal = now
           try {
             const result = await checkImportant(source, rule.accountId, since, user.code, controller.signal)
             data.rules[source] = mergeMessages(source, rule, result.rows, now, result.limited)
-          } catch {
+          } catch (error) {
             rule.failed = true
+            rule.failureCode = failureCode(error)
             rule.attempt = now
           }
           if (!(await matches(source, rule.accountId))) delete data.rules[source]

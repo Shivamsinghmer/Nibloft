@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, AppState, Linking, TextInput, View } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { ActivityIndicator, AppState, Linking, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
 import { removeMonitor, withAlertApproval } from '../services/messageMonitor'

@@ -207,7 +207,7 @@ export async function googleRead(
   }
   const result = await get(
     gmail +
-      '?maxResults=5&fields=messages(id),nextPageToken&q=' +
+      '?maxResults=5&fields=messages(id),nextPageToken,resultSizeEstimate&q=' +
       encodeURIComponent(query.trim() || 'in:inbox'),
   )
   if (result.nextPageToken) partial?.()

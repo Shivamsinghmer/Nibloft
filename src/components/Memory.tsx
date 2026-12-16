@@ -1,7 +1,8 @@
 import { RecallSettings } from './Recollections'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
-import { Alert, TextInput, View } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { Action, Txt, sub, styles as s } from '../ui'
 

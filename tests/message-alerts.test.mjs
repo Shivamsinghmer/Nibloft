@@ -6,6 +6,7 @@ import { connectedProposal, payload, submit } from '../src/services/connected.ts
 import { voiceProposal } from '../src/services/callActions.ts'
 import {
   emptyWatch,
+  failureCode,
   lifetime,
   messageDraft,
   mergeMessages,
@@ -141,6 +142,52 @@ test('only the edited task or event leaves the review, without source IDs or sum
     assert.match(outgoing[0].body, /Final approved title/)
     assert.doesNotMatch(JSON.stringify(outgoing), /private-source-id|event1|slack|slides|alert/i)
     if (target === 'calendar') assert.match(outgoing[0].url, /sendUpdates=none/)
+  }
+})
+
+test('Gmail errors identify the failing step without exposing provider data', async () => {
+  const signal = new AbortController().signal
+  const apiError = (reason) =>
+    Response.json({ error: { message: 'private address', details: [{ reason }] } }, { status: 403 })
+  for (const [reason, code] of [
+    ['SERVICE_DISABLED', 'list-403-disabled'],
+    ['ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'list-403-scope'],
+    ['private message', 'list-403'],
+  ]) {
+    await assert.rejects(
+      importantMail(start, 'mock', signal, async () => apiError(reason)),
+      (error) => failureCode(error) === code,
+    )
+  }
+  await assert.rejects(
+    importantMail(start, 'mock', signal, async (url) =>
+      url.includes('/messages?')
+        ? Response.json({ messages: [{ id: 'test' }] })
+        : apiError('RATE_LIMIT_EXCEEDED'),
+    ),
+    (error) => failureCode(error) === 'preview-403-limit',
+  )
+  assert.equal(failureCode(new Error('list-403-private-address')), 'check')
+})
+
+test('empty inbox responses keep a count and malformed responses never advance the read', async () => {
+  const controller = new AbortController()
+  const read = (fn) => importantMail(start, 'mock', controller.signal, fn)
+  const empty = await read(async (url, opts) => {
+    assert.match(new URL(url).searchParams.get('fields'), /resultSizeEstimate/)
+    assert.equal(opts.headers.Accept, 'application/json')
+    return Response.json({ resultSizeEstimate: 0 })
+  })
+  assert.deepEqual(empty, { rows: [], limited: false })
+  for (const [content, kind] of [
+    ['', 'list-empty'],
+    ['<html>', 'list-html'],
+    ['{incomplete', 'list-json'],
+  ]) {
+    await assert.rejects(
+      read(async () => new Response(content)),
+      (error) => failureCode(error) === kind,
+    )
   }
 })
 
@@ -323,6 +370,7 @@ test('background worker only reads after opt-in, opens a private review, prevent
   failMail = true
   const partial = await checkMessages('manual')
   assert.equal(partial.rules.gmail.failed, true)
+  assert.equal(partial.rules.gmail.failureCode, 'list-network')
   assert.equal(partial.rules.slack.items.length, 1)
   const draft = messageDraft(partial.rules.slack.items[0], 'tasks', 'slack1', now)
   let writes = 0
@@ -363,6 +411,9 @@ test('background worker only reads after opt-in, opens a private review, prevent
       assert.equal(notices.length, 2)
       assert.deepEqual(calls, ['refresh', 'GET', 'GET'])
       assert.equal(shown.at(-1).rules.gmail.items[0].title, 'Algebra')
+      assert.equal(shown.at(-1).rules.gmail.lastSignal, now)
+      assert.equal(shown.at(-1).rules.gmail.failureCode, undefined)
+      assert.ok(shown.at(-1).rules.slack.lastSignal < now)
       assert.equal(shown.at(-1).rules.slack.items.length, 0)
       await m.signal({ slack: true })
       assert.deepEqual(calls.slice(3), ['history'])

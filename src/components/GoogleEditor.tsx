@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Alert, TextInput, View } from 'react-native'
+import { Alert } from '../services/dialogs'
+import { TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { draftStep } from '../services/api'
 import { executeApproved } from '../services/accounts'
