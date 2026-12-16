@@ -4,9 +4,10 @@ import { liveAudio } from './liveAudio.ts'
 // audio with the current call history. Never send saved notes on this route.
 export function liveInput(
   connect: () => WebSocket,
-  context?: () => { who: number; history: string[] } | undefined,
+  context?: () => { who: number; history: string[]; prefix?: string } | undefined,
 ) {
   let replies = false
+  let continuations = false
   let blocked = false
   let audio: ReturnType<typeof liveAudio> | undefined
   function discard() {
@@ -18,7 +19,7 @@ export function liveInput(
   }
   function endFrame() {
     const info = replies && context?.()
-    if (!info) return 'end'
+    if (!info || (info.prefix && !continuations)) return 'end'
     const packet = 'end ' + JSON.stringify(info)
     return packet.length <= 4800 ? packet : 'end'
   }
@@ -81,6 +82,7 @@ export function liveInput(
           if (msg.event === 'ready' && !ready) {
             ready = true
             replies = msg.replies === true
+            continuations = msg.continuations === true
             tries = 0
             clearTimeout(deadline)
             if (id) {

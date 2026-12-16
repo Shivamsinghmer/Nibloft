@@ -79,7 +79,7 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
             ready = true
             // Overlap the first TLS handshake with the caller getting ready.
             warm?.()
-            tell({ event: 'ready', ...(prepare ? { replies: true } : {}) })
+            tell({ event: 'ready', ...(prepare ? { replies: true, continuations: true } : {}) })
           } else if (msg.event === 'error') close()
           else if (msg.event === 'transcript.final') {
             const turn = finals.shift()
@@ -88,10 +88,13 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
             const text = typeof msg.text === 'string' ? msg.text.trim() : ''
             if (text.length > 700 || containsSecret(text)) return tell({ event: 'blocked', id })
             let run
-            if (context && id === last && prepare) {
+            if (text && context && id === last && prepare) {
               const controller = new AbortController()
               const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
-              run = prepare(context, text, signal, (packet) => {
+              // Only the conversational model gets the joined question.
+              // The phone still checks and routes the new utterance alone.
+              const question = context.prefix ? context.prefix + ' ' + text : text
+              run = prepare(context, question, signal, (packet) => {
                 if (closed || answer !== controller || last !== id) return
                 if (client.bufferedAmount > 512000) return close()
                 tell({ ...packet, id })
@@ -124,8 +127,9 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
           ) {
             let context
             if (prepare && data.length > 4) {
-              const { who, history } = JSON.parse(data.toString().slice(4))
-              context = { who, history, level: Number(route[1]), language: lang }
+              const { who, history, prefix } = JSON.parse(data.toString().slice(4))
+              if (prefix === undefined || (typeof prefix === 'string' && prefix.length <= 700))
+                context = { who, history, prefix, level: Number(route[1]), language: lang }
             }
             finals.push({ id: current, context })
             current = 0

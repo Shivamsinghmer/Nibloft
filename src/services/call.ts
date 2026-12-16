@@ -68,8 +68,12 @@ export function startCall(
     memory?.transport && hosted
       ? liveInput(
           () => liveSocket({ ...identity, language }),
-          () =>
-            reviewing() || unanswered || memory.context().length ? undefined : { who: identity.who, history },
+          () => {
+            if (reviewing() || memory.context().length) return
+            if (!unanswered) return { who: identity.who, history }
+            if (!unanswered.recovered && Date.now() - unanswered.end < 6000)
+              return { who: identity.who, history, prefix: unanswered.text }
+          },
         )
       : undefined
   const controller = new AbortController()
@@ -437,6 +441,9 @@ export function startCall(
           prior.text.length + text.length < 700 &&
           prior.text.toLowerCase() !== text.toLowerCase() &&
           !/^(?:never mind|nevermind|forget (?:it|that)|instead|no[, ])\b/i.test(text)
+        // Ignore speculative audio if the caller changed course. The action
+        // router above only sees the latest independently checked transcript.
+        if (prior && !continuation) relay?.discard()
         void respond(continuation ? prior.text + ' ' + text : text, memory?.context() ?? [])
       }
     } catch {

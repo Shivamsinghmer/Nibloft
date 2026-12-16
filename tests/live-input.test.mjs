@@ -22,6 +22,19 @@ function setup(t, context) {
   const ready = () => receive(0, '', 'ready')
   return { input, sent, ready, wire, receive }
 }
+test('the live relay must support the full question before it can answer a continuation', async (t) => {
+  for (const continuations of [false, true]) {
+    const context = { who: 0, history: [], prefix: 'Why do leaves' }
+    const { input, wire, sent, receive } = setup(t, () => context)
+    wire.onmessage({ data: JSON.stringify({ event: 'ready', replies: true, continuations }) })
+    input.begin()
+    input.write(new Int16Array(1600))
+    const final = input.finish()
+    assert.equal(sent.at(-1), continuations ? 'end ' + JSON.stringify(context) : 'end')
+    receive(1, 'look green?')
+    assert.equal(await final, 'look green?')
+  }
+})
 test('socket audio waits for acceptance, drops stale turns and cancels on a new utterance', async (t) => {
   const { input, wire, sent } = setup(t, () => ({ who: 1, history: [] }))
   const event = (msg) => wire.onmessage({ data: JSON.stringify(msg) })

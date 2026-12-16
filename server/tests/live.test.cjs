@@ -184,7 +184,7 @@ test('only paired calls receive their own finalized transcripts on the hosted re
   await once(ws, 'open')
   const msg = (event, text) => upstream.emit('message', JSON.stringify({ event, text }))
   msg('session.begin')
-  assert.deepEqual(await receive(), { event: 'ready', replies: true })
+  assert.deepEqual(await receive(), { event: 'ready', replies: true, continuations: true })
   for (let i = 1; i <= 2; i++) {
     ws.send('start ' + i)
     ws.send(Buffer.alloc(1600))
@@ -201,10 +201,10 @@ test('only paired calls receive their own finalized transcripts on the hosted re
   assert.equal(jobs.length, 0)
   const received = []
   ws.on('message', (data) => received.push(JSON.parse(data)))
-  async function turn(id, text, history = []) {
+  async function turn(id, text, history = [], prefix) {
     ws.send('start ' + id)
     ws.send(Buffer.alloc(1600))
-    ws.send('end ' + JSON.stringify({ who: 2, history }))
+    ws.send('end ' + JSON.stringify({ who: 2, history, prefix }))
     while (frames.length < id * 3) await new Promise((r) => setTimeout(r, 3))
     msg('transcript.partial', 'Why does glass reflect light?')
     msg('transcript.final', text)
@@ -226,6 +226,13 @@ test('only paired calls receive their own finalized transcripts on the hosted re
   assert.equal(Buffer.from(received[4].data, 'base64').length, 6500)
   assert.equal(jobs[0].messages[1].content, 'How does a rainbow form?')
   assert.equal(jobs[1].text, 'Water bends light.')
+  await turn(7, 'send email', [], 'Why is glass clear?')
+  await turn(8, '', [], 'Why is glass clear?')
+  await turn(9, 'in a glass?', [], 42)
+  assert.equal(jobs.length, 2)
+  await turn(10, 'in a glass?', [], 'Why does water bend light')
+  assert.equal(received.find((m) => m.id === 10 && m.event === 'final').text, 'in a glass?')
+  assert.equal(jobs[2].messages.at(-1).content, 'Why does water bend light in a glass?')
   ws.send('start 2')
   await once(ws, 'close')
 })
