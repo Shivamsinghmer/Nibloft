@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.40.0",
+    "version": "1.41.0",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -19,8 +19,12 @@
       "supportsTablet": true
     },
     "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/mark.png",
+        "backgroundColor": "#F6F2FF"
+      },
       "package": "app.nibloft.companion",
-      "versionCode": 52,
+      "versionCode": 53,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -40,6 +44,7 @@
     },
     "plugins": [
       "expo-font",
+      "./plugins/withBriefing.cjs",
       [
         "expo-audio",
         {
@@ -50,6 +55,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/mark.png",
           "color": "#6742D4",
           "defaultChannel": "reminders-play",
           "sounds": ["./assets/nibloft_chime.wav"]
@@ -62,7 +68,6 @@
         "expo-local-authentication",
         { "faceIDPermission": "Use Face ID to reveal your private Nibloft sync key." }
       ],
-      "./plugins/withBriefing.cjs",
       "./plugins/withMessageSignals.cjs",
       "./plugins/withDeviceSpeech.cjs",
       "expo-secure-store",

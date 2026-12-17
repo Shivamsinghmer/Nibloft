@@ -1,41 +1,80 @@
-import React from 'react'
-import { View } from 'react-native'
+import React, { useEffect, useRef, useState } from 'react'
+import { Animated, Easing, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Icon, line, purple, Round, styles as s, sub, Tap, Txt, useTheme } from '../ui'
 
+const tabs = ['home', 'chat', 'day', 'play', 'study']
 export function Dock({ current, go }: { current: string; go: (s: string) => void }) {
-  const { t } = useTheme(),
+  const { t, rtl, still, mature } = useTheme(),
     pad = useSafeAreaInsets()
+  const [width, measure] = useState(0)
+  const step = width / tabs.length
+  const index = tabs.indexOf(current)
+  const position = useRef(new Animated.Value(index)).current
+  useEffect(() => {
+    if (still) {
+      position.setValue(index)
+      return
+    }
+    const slide = Animated.timing(position, {
+      toValue: index,
+      duration: 250,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    })
+    slide.start()
+    return () => slide.stop()
+  }, [index, position, still])
   return (
     <View
       style={{
         backgroundColor: '#fff',
         borderTopWidth: 1,
         borderColor: line,
-        paddingBottom: Math.max(pad.bottom, 8),
+        paddingBottom: Math.max(pad.bottom, 6),
+        paddingHorizontal: 6,
       }}
     >
       <View
+        onLayout={(e) => measure(e.nativeEvent.layout.width)}
         style={{
           width: '100%',
           maxWidth: 600,
           alignSelf: 'center',
           flexDirection: 'row',
-          paddingHorizontal: 7,
-          paddingTop: 7,
+          paddingVertical: 7,
         }}
       >
+        {width > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 7,
+              start: 0,
+              width: step,
+              alignItems: 'center',
+              transform: [{ translateX: Animated.multiply(position, rtl ? -step : step) }],
+            }}
+          >
+            <View
+              style={{
+                height: 32,
+                width: Math.min(step - 4, 56),
+                borderRadius: 20,
+                backgroundColor: mature ? '#EDEAFF' : '#EAE1FF',
+              }}
+            />
+          </Animated.View>
+        )}
         {['Home', 'Chat', 'My day', 'Play', 'Study'].map((label, i) => {
-          const key = ['home', 'chat', 'day', 'play', 'study'][i],
+          const key = tabs[i],
             on = key === current
           return (
             <Tap key={key} selected={on} onPress={() => go(key)} label={t(label)} style={{ flex: 1 }}>
               <View style={{ alignItems: 'center', gap: 3, flex: 1 }}>
                 <View
                   style={{
-                    backgroundColor: on ? '#EDE6FF' : 'transparent',
-                    borderRadius: 21,
-                    paddingHorizontal: 14,
                     paddingVertical: 5,
                   }}
                 >
@@ -47,7 +86,7 @@ export function Dock({ current, go }: { current: string; go: (s: string) => void
                   />
                 </View>
                 <Txt
-                  font="Bold"
+                  font={on ? 'Bold' : 'Body'}
                   color={on ? purple : sub}
                   size={12}
                   center

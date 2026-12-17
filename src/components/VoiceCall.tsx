@@ -66,25 +66,36 @@ const labels = {
 function copy(code: string) {
   return labels[code === 'hi-IN' ? 'hi' : code === 'hinglish' ? 'mix' : 'en']
 }
-export function VoiceCall({ disabled }: { disabled: boolean }) {
-  const { name, language, live, open } = useSession()
+export function VoiceCall({ disabled, home = false }: { disabled: boolean; home?: boolean }) {
+  const { name, language, live, open, go, regional, level, panel } = useSession()
   const [call] = copy(language[0])
-  if (!canCall) return null
+  if (
+    !canCall ||
+    level < 5 ||
+    !regional ||
+    (!home && !!panel) ||
+    !['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0])
+  )
+    return null
   return (
     <Tap
       disabled={disabled}
       label={call + ' · ' + name}
-      onPress={() => open(live ? 'callStart' : 'live')}
+      onPress={() => {
+        if (home) go('chat')
+        open(live ? 'callStart' : 'live')
+      }}
       style={{
-        backgroundColor: '#ECE6FF',
-        borderRadius: 22,
-        height: 44,
+        backgroundColor: home ? '#E8E5FF' : '#ECE6FF',
+        borderRadius: home ? 18 : 22,
+        minHeight: home ? 54 : 44,
         justifyContent: 'center',
-        paddingHorizontal: 15,
-        marginEnd: 6,
+        paddingHorizontal: home ? 21 : 12,
+        marginEnd: home ? 0 : 6,
       }}
     >
-      <Txt size={15} color={purple} font="Bold">
+      <Icon n="audio" color={purple} size={20} />
+      <Txt size={15} color={purple} font="Bold" style={{ marginStart: 6 }}>
         {call}
       </Txt>
     </Tap>

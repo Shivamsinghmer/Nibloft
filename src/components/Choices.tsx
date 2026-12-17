@@ -19,7 +19,7 @@ import {
 } from '../ui'
 
 export function MoodRow({ choose, all = false }: { choose: (i: number) => void; all?: boolean }) {
-  const { t } = useTheme()
+  const { t, mature } = useTheme()
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 20 }}>
       {moods.slice(0, all ? 10 : 5).map((m, i) => (
@@ -30,12 +30,17 @@ export function MoodRow({ choose, all = false }: { choose: (i: number) => void; 
                 height: 44,
                 width: 44,
                 borderRadius: 23,
-                backgroundColor: colours[i],
+                backgroundColor: mature ? colours[i] + '4D' : colours[i],
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Icon n={m.toLowerCase()} color={ink} size={50} weight={1.55} />
+              <Icon
+                n={m.toLowerCase()}
+                color={mature ? ['#995510', '#156959', '#265BA1', '#6141A4', '#A53B2F'][i % 5] : ink}
+                size={mature ? 28 : 50}
+                weight={mature ? 1.7 : 1.55}
+              />
             </View>
             <Txt center font="Bold" size={12} numberOfLines={2} adjustsFontSizeToFit>
               {t(m)}

@@ -8,19 +8,20 @@ import { Icon, Mascot, Round, Tap, Txt, inks, purple, styles as s, sub } from '.
 
 import { useSession } from '../hooks/useSession'
 export function Planner() {
-  const { tasks, lang, who, open, review, screen, t, locale, newTask, taskText, select, add, edit } =
+  const { tasks, lang, who, open, review, screen, t, locale, newTask, taskText, select, add, edit, level } =
     useSession()
 
   const done = tasks.filter((v) => v.done).length
   return (
     <>
       <LinearGradient
-        colors={['#EAE0FF', '#FFEBBD']}
+        colors={level >= 3 ? ['#EEE9FF', '#DFE7FF'] : ['#EAE0FF', '#FFEBBD']}
         start={{ x: 0, y: 1 }}
         end={{ x: 1, y: 0 }}
         style={{
           borderRadius: 25,
           paddingStart: 18,
+          paddingVertical: level >= 3 ? 16 : 0,
           flexDirection: 'row',
           alignItems: 'center',
           overflow: 'hidden',
@@ -53,14 +54,25 @@ export function Planner() {
             </View>
           )}
         </View>
-        <Mascot who={who} size={122} motion={tasks.length > 0 && done === tasks.length ? 4 : 2} />
+        {level >= 3 ? (
+          <View style={{ marginHorizontal: 20 }}>
+            <Icon
+              n={tasks.length > 0 && done === tasks.length ? 'check' : 'plan'}
+              color={purple}
+              size={36}
+              weight={1.6}
+            />
+          </View>
+        ) : (
+          <Mascot who={who} size={122} motion={tasks.length > 0 && done === tasks.length ? 4 : 2} />
+        )}
       </LinearGradient>
       <BriefRow />
       <View style={[s.between, s.card, { flexDirection: 'row', padding: 6 }]}>
         <TextInput
           accessibilityLabel={t('New task')}
           returnKeyType="done"
-          onSubmitEditing={() => add(newTask)}
+          onSubmitEditing={({ nativeEvent }) => add(nativeEvent.text)}
           style={s.input}
           maxLength={110}
           placeholder={t('Add a task')}

@@ -70,66 +70,94 @@ export function Chat() {
   const log = useRef<ScrollView>(null)
   const pad = useSafeAreaInsets()
 
-  const { height } = useWindowDimensions()
+  const { height, width } = useWindowDimensions()
+  const mature = level >= 3
+  const welcome = mature && !messages.length
   const motion =
     planning || work ? 5 : capturing || listening ? 2 : waiting ? 5 : (messages.at(-1)?.motion ?? 0)
   const sceneHeight = typing
     ? Math.max(64, Math.min(94, height * 0.114))
     : Math.min(messages.length ? 156 : 182, height * 0.225)
   const starters = showStarters(level, messages.length)
-  const opening: Message = { text: greeting, mine: false, scene: 2 }
+  const opening: Message = mature
+    ? { text: t(['What’s next?', 'What would help?', 'What’s on your mind?'][who]), mine: false }
+    : { text: greeting, mine: false, scene: 2 }
   return (
     <View style={{ flex: 1 }}>
-      <View style={[s.wrap, s.between, { paddingTop: pad.top + 8, paddingBottom: 12 }]}>
+      <View
+        style={[
+          s.wrap,
+          s.between,
+          { paddingTop: pad.top + 6, paddingBottom: 9, paddingHorizontal: 10 },
+          mature && { borderBottomWidth: 1, borderColor: line, backgroundColor: 'white' },
+        ]}
+      >
         <Tap onPress={() => go('home')} label={t('Back')} style={s.tile}>
           <Icon n="back" />
         </Tap>
-        <Tap onPress={() => open('buddy')} style={{ flex: 1 }}>
-          <View style={[s.tile, { backgroundColor: tints[who] }]}>
-            <Mascot who={who} size={49} motion={motion} beat={messages.length} />
+        {mature && !welcome && width >= 350 && (
+          <View style={{ borderRadius: 32, backgroundColor: tints[who] }}>
+            <Mascot model who={who} size={60} motion={motion} beat={messages.length} />
           </View>
-          <View style={{ flex: 1, marginStart: 11 }}>
-            <Txt font="Round" size={23}>
-              {name}
-            </Txt>
-            <Txt color={sub} numberOfLines={1} size={12}>
-              {live ? t('Live replies') : connecting ? t('Connecting') + '…' : t('Offline replies')} ·{' '}
-              {language[1]}
-            </Txt>
+        )}
+        <Tap onPress={() => open('buddy')} style={{ flex: 1 }} label={name + ' · ' + t('Change companion')}>
+          <View style={{ flex: 1, marginHorizontal: 9 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Txt font="Round" size={20} numberOfLines={1} style={{ flexShrink: 1 }} adjustsFontSizeToFit>
+                {name}
+              </Txt>
+              <Icon n="down" color={sub} size={15} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: live ? '#1C966C' : connecting ? '#C38626' : sub,
+                }}
+              />
+              <Txt color={sub} numberOfLines={1} size={12} style={{ flexShrink: 1 }}>
+                {live ? t('Live replies') : connecting ? t('Connecting') + '…' : t('Offline replies')}
+                {(welcome || width > 460) && ' · ' + language[1]}
+              </Txt>
+            </View>
           </View>
         </Tap>
-        {level >= 5 && regional && !panel && ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
-          <VoiceCall disabled={waiting || capturing || busy || !!work} key={who + language[0]} />
-        )}
+        <VoiceCall disabled={waiting || capturing || busy || !!work} key={who + language[0]} />
         <Round icon="more" label={t('Settings')} onPress={() => open('settings')} />
       </View>
-      <View style={s.wrap}>
-        <ImageBackground
-          source={rooms[who]}
-          style={{
-            height: sceneHeight,
-            overflow: 'hidden',
-            borderRadius: 24,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {/* Android keeps the initial GL buffer size. Scale the whole surface
-              when the keyboard opens so the face stays centred and intact. */}
-          <View
-            collapsable={false}
+      {mature ? (
+        <VoiceMeter who={who} stop={stop} inline />
+      ) : (
+        <View style={s.wrap}>
+          <ImageBackground
+            source={rooms[who]}
             style={{
-              width: 190,
-              height: 190,
-              flexShrink: 0,
-              transform: [{ scale: (sceneHeight * 1.055) / 190 }],
+              height: sceneHeight,
+              overflow: 'hidden',
+              borderRadius: 24,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <Mascot model who={who} size={190} motion={motion} beat={messages.length} />
-          </View>
-          <VoiceMeter who={who} stop={stop} />
-        </ImageBackground>
-      </View>
+            {/* Android keeps the initial GL buffer size. Scale the whole surface
+              when the keyboard opens so the face stays centred and intact. */}
+            <View
+              collapsable={false}
+              style={{
+                width: 190,
+                height: 190,
+                flexShrink: 0,
+                transform: [{ scale: sceneHeight / 190 }],
+              }}
+            >
+              <Mascot model who={who} size={190} motion={motion} beat={messages.length} />
+            </View>
+            <VoiceMeter who={who} stop={stop} />
+          </ImageBackground>
+        </View>
+      )}
       <ScrollView
         ref={log}
         onLayout={() => {
@@ -138,9 +166,37 @@ export function Chat() {
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => log.current?.scrollToEnd({ animated: !reduce && !prefs.paused })}
-        contentContainerStyle={[s.wrap, { gap: 12, paddingTop: 8, paddingBottom: 18, flexGrow: 1 }]}
+        contentContainerStyle={[
+          s.wrap,
+          { gap: 12, paddingTop: 16, paddingBottom: 18, flexGrow: 1, paddingHorizontal: 15 },
+          mature && !messages.length && { justifyContent: 'center' },
+        ]}
       >
-        {[opening, ...messages].map((m, i) => {
+        {welcome && (
+          <View style={{ alignItems: 'center', gap: 10 }}>
+            <View
+              style={{
+                width: 144,
+                height: 144,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: tints[who] + '88',
+                borderRadius: 72,
+              }}
+            >
+              <Mascot model who={who} size={144} motion={motion} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Txt font="Bold" size={23} center style={{ flexShrink: 1, letterSpacing: -0.45 }}>
+                {opening.text}
+              </Txt>
+              <Tap style={s.tile} onPress={() => say(opening.text)} label={t('Read aloud')}>
+                <Icon n="hear" color={purple} />
+              </Tap>
+            </View>
+          </View>
+        )}
+        {(mature ? messages : [opening, ...messages]).map((m, i) => {
           const result = actionReply(m.action, t, prefs.lang)
           return (
             <React.Fragment key={i}>
@@ -241,7 +297,7 @@ export function Chat() {
           </View>
         )}
         {!typing && !capturing && !waiting && !planning && (starters || listening) && (
-          <View style={[s.chips, { marginTop: 9 }]}>
+          <View style={[s.chips, { marginTop: 9 }, welcome && { justifyContent: 'center' }]}>
             {starters && level >= 5 && !listening && !recall.focus && (
               <Tap
                 style={[s.chip, { backgroundColor: purple }]}
@@ -297,9 +353,25 @@ export function Chat() {
           />
         </View>
       )}
-      <View style={[s.wrap, s.between, { paddingVertical: 10, paddingHorizontal: 12, gap: 6 }]}>
+      <View
+        style={[
+          s.wrap,
+          s.between,
+          {
+            paddingVertical: 6,
+            paddingHorizontal: 6,
+            gap: 4,
+            width: '94%',
+            marginVertical: 10,
+            backgroundColor: 'white',
+            borderColor: typing ? '#B29BEB' : line,
+            borderWidth: 1.25,
+            borderRadius: 28,
+          },
+        ]}
+      >
         {!capturing && (
-          <Round disabled={waiting} label={t('Explore')} icon="plus" active onPress={() => open('tools')} />
+          <Round disabled={waiting} label={t('Explore')} icon="plus" onPress={() => open('tools')} />
         )}
         {level < 2 ? (
           <Txt size={14} color={sub} style={{ flex: 1 }}>
@@ -319,8 +391,9 @@ export function Chat() {
                     backgroundColor: 'white',
                     borderRadius: 23,
                     maxHeight: 115,
-                    borderColor: line,
-                    borderWidth: 1.3,
+                    minHeight: 44,
+                    paddingHorizontal: 6,
+                    paddingVertical: 9,
                   },
                 ]}
                 value={draft}
@@ -342,7 +415,7 @@ export function Chat() {
               ) : (
                 <Round icon="mic" active label={t('Start voice')} onPress={() => open('live')} />
               ))}
-            {!capturing && (
+            {!capturing && (!!draft.trim() || level < 5 || !regional) && (
               <Tap
                 label={t('Send')}
                 onPress={() => send(draft)}

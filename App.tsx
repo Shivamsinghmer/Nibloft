@@ -34,7 +34,7 @@ const titles: Record<string, string> = {
   memory: 'My memory book',
 }
 const main = ['home', 'chat', 'day', 'play', 'study']
-const brand = require('./assets/app-icon.png')
+const brand = require('./assets/mark.png')
 export default function App() {
   return (
     <SafeAreaProvider>
@@ -85,7 +85,7 @@ function Mobile() {
   if (!loaded || (!fonts && !err))
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: paper }}>
-        <Image source={brand} style={{ width: 106, height: 106, borderRadius: 30 }} />
+        <Image source={brand} style={{ width: 92, height: 92 }} resizeMode="contain" />
       </View>
     )
   const dark = prefs.ready && !['home', 'game'].includes(screen)
@@ -95,9 +95,10 @@ function Mobile() {
   }
   return (
     <SessionContext.Provider value={session}>
-      <Theme.Provider value={{ t, rtl, still: prefs.paused || reduce }}>
+      <Theme.Provider value={{ t, rtl, still: prefs.paused || reduce, mature: prefs.level >= 3 }}>
         <StatusBar style={dark ? 'dark' : 'light'} />
         <KeyboardAvoidingView
+          enabled={typing}
           style={{ flex: 1, backgroundColor: paper, direction: rtl ? 'rtl' : 'ltr' }}
           behavior="padding"
         >

@@ -71,12 +71,9 @@ async function install(payload?: Payload, test = false) {
   }
   const { minute, heading, check, name, prompt, afternoon } = payload
   const content = (label: string) => ({
-    title: name + ' · ' + label,
-    body: payload.automate
-      ? payload.plan + ' · ' + payload.review
-      : payload.connected
-        ? payload.apps + ' · ' + prompt
-        : prompt,
+    title: label,
+    subtitle: name,
+    body: payload.automate ? payload.review : payload.connected ? payload.apps + ' · ' + prompt : prompt,
     data: { brief: true },
     sound: 'nibloft_chime.wav',
   })

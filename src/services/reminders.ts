@@ -17,7 +17,7 @@ export async function schedule(due: number, text: string, who: string, id: strin
   if (!grant.granted && grant.canAskAgain) grant = await n.requestPermissionsAsync()
   if (!grant.granted) throw Error('permission')
   return await n.scheduleNotificationAsync({
-    content: { title: who + ' · Nibloft', body: text, data: { task: id }, sound: 'nibloft_chime.wav' },
+    content: { title: who, body: text, data: { task: id }, sound: 'nibloft_chime.wav' },
     trigger: daily
       ? {
           type: n.SchedulableTriggerInputTypes.DAILY,

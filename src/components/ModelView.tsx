@@ -24,7 +24,7 @@ type Props = {
 export function ModelView({ who, size, beat, motion, still, controls, children }: Props) {
   const [ready, setReady] = useState(false)
   const [failed, fail] = useState(false)
-  const camera = useRef({ yaw: -0.11, pitch: 0, dragging: false, speed: 0, dirty: true }).current
+  const camera = useRef({ yaw: 0, pitch: 0, dragging: false, speed: 0, dirty: true, returnAt: 0 }).current
   const actions = useRef(controls)
   actions.current = controls
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -72,6 +72,7 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
         x = camera.yaw
         y = camera.pitch
         anim.home = false
+        camera.returnAt = 0
         camera.dragging = true
         camera.speed = 0
         moved = false
@@ -94,13 +95,19 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
           actions.current?.tap()
           anim.touched = anim.action = Date.now()
           anim.home = true
-        } else if (moved && !anim.still) {
-          camera.speed = Math.max(-0.005, Math.min(0.005, g.vx * 0.002))
+          if (anim.still) {
+            camera.yaw = camera.pitch = 0
+            camera.dirty = true
+          }
+        } else if (!anim.still) {
+          camera.returnAt = Date.now() + 1700
+          if (moved) camera.speed = Math.max(-0.005, Math.min(0.005, g.vx * 0.002))
         }
       },
       onPanResponderTerminate: () => {
         clearTimeout(timer.current)
         camera.dragging = false
+        anim.home = true
         camera.speed = 0
       },
     })
@@ -125,13 +132,18 @@ export function ModelView({ who, size, beat, motion, still, controls, children }
           if (activeVoice && !voiced && !camera.dragging) anim.home = true
           voiced = activeVoice
           if (!camera.dragging && !anim.still) {
+            if (camera.returnAt && now >= camera.returnAt) anim.home = true
             if (anim.home) {
+              camera.returnAt = 0
               camera.speed = 0
               const delta = Math.atan2(Math.sin(camera.yaw), Math.cos(camera.yaw))
               const ease = 1 - Math.exp(-dt / 114)
               camera.yaw -= delta * ease
               camera.pitch *= 1 - ease
-              if (Math.abs(delta) + Math.abs(camera.pitch) < 0.008) anim.home = false
+              if (Math.abs(delta) + Math.abs(camera.pitch) < 0.008) {
+                camera.yaw = camera.pitch = 0
+                anim.home = false
+              }
             }
             camera.yaw += camera.speed * dt
             camera.speed *= Math.exp(-dt / 190)

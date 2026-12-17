@@ -208,7 +208,8 @@ export function createStage(gl: GL, bytes: Uint8Array, who: number) {
       eyes,
       wave + (who === 0 ? tap * (1.01 + 0.42 * Math.sin(touch * 26)) : 0),
       0.07 * Math.sin(t * 1.73) + 0.11 * jaw + 0.14 * energy * joy,
-      0.565,
+      // Reserve headroom for the raised hands, floating accents and tap bounce.
+      [0.49, 0.55, 0.525][who] - energy * 0.024 - tap * 0.014,
     )
     gl.uniform4f(
       face,

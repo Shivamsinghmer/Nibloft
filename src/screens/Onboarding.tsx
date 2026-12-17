@@ -130,16 +130,8 @@ export function Intro({
                   </Txt>
                 </View>
                 {prefs.lang === 1 ? (
-                  <Txt
-                    center
-                    font="Round"
-                    size={compact ? 38 : 46}
-                    style={{ lineHeight: compact ? 40 : 48, letterSpacing: -1.2 }}
-                  >
-                    A little space{'\n'}to{' '}
-                    <Txt font="Round" color={purple} size={compact ? 38 : 46}>
-                      be you.
-                    </Txt>
+                  <Txt center font="Bold" size={compact ? 33 : 39} style={{ letterSpacing: -1 }}>
+                    Space to think,{'\n'}talk and plan.
                   </Txt>
                 ) : (
                   <Txt center font="Round" size={36}>

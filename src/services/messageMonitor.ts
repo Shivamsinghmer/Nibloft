@@ -93,7 +93,8 @@ async function publish(data: Monitor, user: { lang: number; who: number }) {
   await n.scheduleNotificationAsync({
     identifier: notification,
     content: {
-      title: names[user.who] + ' · ' + label[0],
+      title: label[0],
+      subtitle: names[user.who],
       body: label[1] + ' · ' + items.length,
       data: { messageReview: true },
       sound: 'nibloft_chime.wav',

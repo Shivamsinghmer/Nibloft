@@ -139,7 +139,7 @@ private object Briefs {
         for (i in 0 until due.length()) if (due.getLong(i) < end) count++
         val connected = data.optBoolean("connected")
         if (action == AFTERNOON && count == 0 && !connected) return
-        val title = data.getString("name") + " · " + data.getString(if (action == AFTERNOON) "check" else "heading")
+        val title = data.getString(if (action == AFTERNOON) "check" else "heading")
         val text = if (connected) {
             val recent = JSONObject(store.getString("totals", null) ?: "{}")
             val age = System.currentTimeMillis() - recent.optLong("at")
@@ -148,10 +148,10 @@ private object Briefs {
             if (data.optBoolean("automate")) {
                 val pending = if (age in 0L..3600000L) recent.optInt("pending") else 0
                 val intro = if (pending > 0) data.getString("suggested") + " · " + pending
-                    else data.getString("heading")
-                intro + "\n" + counts.ifEmpty { data.getString("apps") } + " · " + data.getString("review")
+                    else data.getString("apps")
+                listOf(intro, counts).filter { it.isNotEmpty() }.joinToString("\n")
             } else counts.ifEmpty { data.getString("apps") + " · " + data.getString("prompt") }
-        } else if (count > 0) data.getString("tasks") + " · " + count + ". " + data.getString("prompt")
+        } else if (count > 0) data.getString("tasks") + " · " + count + "\n" + data.getString("prompt")
           else data.getString("empty")
         val open = PendingIntent.getActivity(c, NOTICE,
             Intent(c, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
@@ -169,6 +169,8 @@ private object Briefs {
             .setPriority(if (review) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setSound(sound(c))
             .setSmallIcon(R.drawable.ic_brief).setColor(0xff6742d4.toInt())
+            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(c.resources, R.mipmap.ic_launcher_foreground))
+            .setSubText(data.getString("name"))
             .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

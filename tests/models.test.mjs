@@ -45,5 +45,29 @@ for (const [who, name] of ['Zippy', 'Folio', 'Inky'].entries()) {
     for (let i = 0; i <= 12; i++) draw(0, (i * Math.PI) / 6, 0, i / 12, 1)
     assert.equal(draws, doc.meshes.length * 13)
     assert.equal(angles.at(-1) - angles[0], Math.PI * 2)
+
+    // A turn can expose vertices that never reach the edge in the front view.
+    // Bound the entire rotating body by its radius, including vertical travel.
+    const body = doc.meshes.find((mesh) => mesh.name === 'body').primitives[0]
+    const attr = doc.accessors[body.attributes.POSITION]
+    const buffer = doc.bufferViews[attr.bufferView]
+    let radius = 0
+    for (let i = 0; i < attr.count; i++) {
+      const start = base + buffer.byteOffset + i * buffer.byteStride
+      radius = Math.max(radius, Math.hypot(...[0, 4, 8].map((k) => file.readFloatLE(start + k))))
+    }
+    assert.ok(radius > 1)
+    const uniforms = {}
+    gl.uniform4f = (key, ...vector) => {
+      uniforms[key] = vector
+    }
+    for (const motion of [0, 1, 2, 3, 4, 5, 6]) {
+      for (let i = 0; i <= 32; i++) {
+        const progress = i / 32
+        draw(i * 0.25, 2 * Math.PI * progress, 1.1 * progress - 0.55, progress, motion, undefined, progress)
+        const reach = (radius + Math.abs(uniforms.pose[3])) * uniforms.mood[3]
+        assert.ok(reach < 1, name + ' exceeds the canvas at motion ' + motion)
+      }
+    }
   })
 }

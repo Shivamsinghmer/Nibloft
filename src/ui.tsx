@@ -36,7 +36,7 @@ export const rooms = [
   require('../assets/room-moon.png'),
 ]
 export const loft = require('../assets/loft.png')
-export const Theme = createContext({ t: (text: string) => text, rtl: false, still: false })
+export const Theme = createContext({ t: (text: string) => text, rtl: false, still: false, mature: false })
 export const useTheme = () => useContext(Theme)
 export function Icon({
   n,
@@ -83,14 +83,15 @@ export function Txt({
   style,
   ...props
 }: TextProps & { size?: number; color?: string; font?: string; center?: boolean }) {
-  const { rtl } = useTheme()
+  const { rtl, mature } = useTheme()
   return (
     <Text
       {...props}
       maxFontSizeMultiplier={1.45}
       style={[
         {
-          fontFamily: font,
+          fontFamily: mature && font === 'Round' ? 'Bold' : font,
+          letterSpacing: mature && font === 'Round' && !rtl ? -0.35 : undefined,
           fontSize: size,
           color,
           includeFontPadding: false,

@@ -8,7 +8,7 @@ import { View, Switch } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSession } from '../hooks/useSession'
 import { dayPlan, atMinute } from '../services/day'
-import { Action, Icon, Mascot, Row, Round, Tap, Txt, styles as s, purple, sub } from '../ui'
+import { Action, Icon, Mascot, Row, Round, Tap, Txt, styles as s, purple, sub, useTheme } from '../ui'
 import { VoiceMeter } from './VoiceMeter'
 
 function time(at: number, locale: string) {
@@ -40,7 +40,8 @@ export function RoutineSettings({
   onApplied?: () => void
 }) {
   const { briefing: b, prefs, t, locale, open, name, lang } = useSession()
-  const [, daily, check, , , test] = b.labels
+  const [heading, daily, check, , , test] = b.labels
+  const { mature } = useTheme()
   const [minute, choose] = useState(initialMinute ?? b.start)
   const [afternoon, setAfternoon] = useState(checkIn ?? !!prefs.routine?.afternoon)
   const selection = useDailySelection(schedule?.apps)
@@ -75,40 +76,77 @@ export function RoutineSettings({
   }
   return (
     <>
-      <LinearGradient colors={['#FFE4AD', '#FFF6DC']} style={{ padding: 18, borderRadius: 25, gap: 14 }}>
+      <LinearGradient
+        colors={mature ? ['#262448', '#4A3C82'] : ['#FFE4AD', '#FFF6DC']}
+        style={{ padding: 16, borderRadius: 24, gap: 14 }}
+      >
         <View style={s.between}>
-          <Txt font="Bold" color="#774812" size={15}>
+          <Txt font="Bold" color={mature ? '#F5F2FF' : '#774812'} size={15}>
             {daily}
           </Txt>
-          <Icon n="sunrise" size={26} color="#995704" />
+          <Icon n="sunrise" size={25} color={mature ? '#FFDE93' : '#995704'} />
         </View>
         <View style={s.between}>
           <Round icon="back" label="−15" onPress={() => choose(minute < 255 ? 705 : minute - 15)} />
-          <Txt font="Round" size={32} color="#55310D">
+          <Txt
+            font="Round"
+            size={32}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+            color={mature ? 'white' : '#55310D'}
+          >
             {time(atMinute(b.now, minute), locale)}
           </Txt>
           <Round icon="next" label="+15" onPress={() => choose(minute > 704 ? 240 : minute + 15)} />
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
           {[360, 420, 480, 540].map((m) => (
             <Tap
               key={m}
               selected={minute === m}
               onPress={() => choose(m)}
               style={{
-                backgroundColor: minute === m ? '#633B17' : '#FFFFFFBF',
-                paddingVertical: 9,
-                paddingHorizontal: 13,
-                borderRadius: 16,
+                backgroundColor: mature
+                  ? minute === m
+                    ? '#FFF'
+                    : '#FFFFFF24'
+                  : minute === m
+                    ? '#633B17'
+                    : '#FFFFFFBF',
+                flex: 1,
+                minHeight: 44,
+                justifyContent: 'center',
+                borderRadius: 14,
               }}
             >
-              <Txt color={minute === m ? 'white' : '#633B17'} size={14} font="Bold">
+              <Txt
+                color={mature ? (minute === m ? purple : 'white') : minute === m ? 'white' : '#633B17'}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{ flexShrink: 1 }}
+                size={14}
+                font="Bold"
+              >
                 {m / 60}:00
               </Txt>
             </Tap>
           ))}
         </View>
       </LinearGradient>
+      <View style={[s.between, { gap: 12, paddingHorizontal: 6 }]}>
+        <View style={[s.tile, { backgroundColor: '#EEE8FF' }]}>
+          <Icon n={b.blocked ? 'mute' : 'bell'} color={purple} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
+          <Txt font="Bold" size={15}>
+            {t('Notifications')} · {t(prefs.routine && !b.blocked ? 'On' : 'Off')}
+          </Txt>
+          <Txt size={13} color={sub}>
+            {name} · {heading} · {time(atMinute(b.now, minute), locale)}
+          </Txt>
+        </View>
+      </View>
       <View style={[s.card, s.between, { padding: 14 }]}>
         <View style={{ flex: 1, gap: 5 }}>
           <Txt font="Bold">{check}</Txt>
@@ -170,35 +208,35 @@ export function RoutineSettings({
           {t('Allow notifications in your device settings to get reminders.')}
         </Txt>
       )}
-      <Action
-        text={
-          prefs.routine
-            ? !changed && !b.blocked
-              ? t('Notifications') + ' · ' + t('On')
-              : t('Save')
-            : lang === 1
-              ? 'Turn on briefings'
-              : lang === 2
-                ? 'सुबह का सार चालू करें'
-                : t('Notifications') + ' · ' + t('On')
-        }
-        disabled={!!needSource || b.saving || selection.loading || (!changed && !b.blocked)}
-        icon={prefs.routine && !changed && !b.blocked ? 'check' : 'bell'}
-        onPress={() =>
-          selection.confirm(
-            [
-              daily,
-              automation?.plan ? t('Plan my day') : '',
-              automation?.route ? routeName(automation) : '',
-              time(atMinute(b.now, minute), locale),
-              afternoon ? check + ' · ' + time(atMinute(b.now, 900), locale) : '',
-            ]
-              .filter(Boolean)
-              .join(' · '),
-            (sources) => void save(true, sources),
-          )
-        }
-      />
+      {(!prefs.routine || changed || b.blocked) && (
+        <Action
+          text={
+            prefs.routine
+              ? t('Save')
+              : lang === 1
+                ? 'Turn on briefings'
+                : lang === 2
+                  ? 'सुबह का सार चालू करें'
+                  : t('Notifications') + ' · ' + t('On')
+          }
+          disabled={!!needSource || b.saving || selection.loading || (!changed && !b.blocked)}
+          icon="bell"
+          onPress={() =>
+            selection.confirm(
+              [
+                daily,
+                automation?.plan ? t('Plan my day') : '',
+                automation?.route ? routeName(automation) : '',
+                time(atMinute(b.now, minute), locale),
+                afternoon ? check + ' · ' + time(atMinute(b.now, 900), locale) : '',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              (sources) => void save(true, sources),
+            )
+          }
+        />
+      )}
       {prefs.routine && (
         <>
           <Action
@@ -282,13 +320,13 @@ export function Briefing() {
   return (
     <>
       <LinearGradient
-        colors={['#FFF2CA', '#FFE3BE', '#F0DCFF']}
+        colors={level >= 3 ? ['#EFEBFF', '#F1F0FF', '#E4E3FB'] : ['#FFF2CA', '#FFE3BE', '#F0DCFF']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0.6 }}
         style={[s.between, { borderRadius: 25, padding: 14, gap: 3 }]}
       >
         <View style={{ flex: 1, gap: 8 }}>
-          <Txt color="#73441E" font="Bold" size={13}>
+          <Txt color={level >= 3 ? purple : '#73441E'} font="Bold" size={13}>
             {month}
           </Txt>
           <Txt font="Bold" size={16} style={{ lineHeight: 22 }}>

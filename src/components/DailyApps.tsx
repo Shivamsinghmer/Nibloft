@@ -1,4 +1,4 @@
-import { AppMark } from './AppMarks'
+import { AppMark, AppMarks } from './AppMarks'
 import React, { useEffect, useState } from 'react'
 import { Alert } from '../services/dialogs'
 import { ActivityIndicator, Switch, View } from 'react-native'
@@ -49,6 +49,7 @@ export function useDailySelection(proposed?: AppKey[]) {
   const eligible = level >= 5 && !restricted
   const { accounts, loading } = useAccounts(eligible)
   const [chosen, change] = useState<Sources>(prefs.routine?.sources || {})
+  const [expanded, expand] = useState(!!proposed?.length || !!prefs.routine?.sources)
   useEffect(() => {
     if (!proposed || loading || !live || !eligible) return
     change((old) => {
@@ -59,35 +60,51 @@ export function useDailySelection(proposed?: AppKey[]) {
   }, [loading, proposed, live, eligible])
   const ids: Sources = {}
   for (const app of sources) if (chosen[app] && accounts[app]?.id === chosen[app]) ids[app] = chosen[app]
+  const selectedApps = sources.filter((k) => ids[k])
   const content = eligible ? (
     <View style={{ gap: 9 }}>
-      <Txt font="Bold" size={18}>
-        {t('Connected apps')}
-      </Txt>
-      <Txt color={sub} size={14}>
-        {consent[lang - 1]}
-      </Txt>
-      {sources.map((key) => {
-        const a = accounts[key]
-        const selected = !!ids[key]
-        return (
-          <View key={key} style={[s.card, { padding: 14, gap: 12 }]}>
-            <AppMark name={key} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Txt font="Bold" size={15}>
-                {apps[key]}
-                {key === 'gmail'
-                  ? ' · ' + t('Unread inbox')
-                  : key === 'drive'
-                    ? ' · ' + t('Recent files')
-                    : ''}
-              </Txt>
-              {a ? (
-                <Txt size={13} color={sub}>
-                  {a.label}
+      <Tap
+        onPress={() => expand((v) => !v)}
+        selected={expanded}
+        label={t('Connected apps')}
+        style={[s.card, { padding: 13 }]}
+      >
+        <AppMarks names={selectedApps.length ? selectedApps : [...sources]} size={21} />
+        <Txt font="Bold" size={16} style={{ flex: 1, marginHorizontal: 10 }}>
+          {t('Connected apps')}
+        </Txt>
+        <Icon n={expanded ? 'down' : 'next'} color={purple} size={18} />
+      </Tap>
+      {(expanded || selectedApps.length > 0) && (
+        <Txt color={sub} size={14}>
+          {consent[lang - 1]}
+        </Txt>
+      )}
+      {expanded &&
+        sources.map((key) => {
+          const a = accounts[key]
+          const selected = !!ids[key]
+          return (
+            <View key={key} style={[s.between, { paddingVertical: 6, paddingHorizontal: 8, gap: 12 }]}>
+              <AppMark name={key} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Txt font="Bold" size={15}>
+                  {apps[key]}
+                  {key === 'gmail'
+                    ? ' · ' + t('Unread inbox')
+                    : key === 'drive'
+                      ? ' · ' + t('Recent files')
+                      : ''}
                 </Txt>
-              ) : (
+                {a ? (
+                  <Txt size={13} color={sub}>
+                    {a.label}
+                  </Txt>
+                ) : null}
+              </View>
+              {!a ? (
                 <Tap
+                  style={{ minHeight: 44, justifyContent: 'center' }}
                   onPress={() =>
                     open('connected', {
                       type: 'tool',
@@ -101,19 +118,21 @@ export function useDailySelection(proposed?: AppKey[]) {
                   </Txt>
                   <Icon n="next" color={purple} size={15} />
                 </Tap>
+              ) : (
+                <Switch
+                  accessibilityLabel={apps[key]}
+                  disabled={b.saving || !a || (!live && !selected)}
+                  value={selected}
+                  trackColor={{ true: purple }}
+                  onValueChange={(value) => change({ ...chosen, [key]: value ? a?.id : undefined })}
+                />
               )}
             </View>
-            <Switch
-              accessibilityLabel={apps[key]}
-              disabled={b.saving || !a || (!live && !selected)}
-              value={selected}
-              trackColor={{ true: purple }}
-              onValueChange={(value) => change({ ...chosen, [key]: value ? a?.id : undefined })}
-            />
-          </View>
-        )
-      })}
-      {!live && <Action soft icon="cloud" text={t('Live replies')} onPress={() => open('live')} />}
+          )
+        })}
+      {expanded && !live && (
+        <Action soft icon="cloud" text={t('Live replies')} onPress={() => open('live')} />
+      )}
     </View>
   ) : null
   function confirm(when: string, save: (approved?: Sources) => void) {

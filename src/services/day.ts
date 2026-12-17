@@ -61,6 +61,10 @@ export function counts(tasks: Task[]) {
   const due = incomplete.flatMap((t) => (t.due && !t.daily ? [t.due] : []))
   return { open: incomplete.length - due.length, due }
 }
+export function salutation(now: number, t: (s: string) => string) {
+  const hour = new Date(now).getHours()
+  return t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening')
+}
 export function message(
   who: number,
   lang: number,
@@ -68,8 +72,7 @@ export function message(
   plan: ReturnType<typeof dayPlan>,
   now: number,
 ) {
-  const hour = new Date(now).getHours()
-  const greeting = t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening')
+  const greeting = salutation(now, t)
   if (!plan.first) return greeting + '! ' + t('Nothing planned yet') + '. ' + t('What would help?')
   const name = plan.first.name
   if (lang === 1) {

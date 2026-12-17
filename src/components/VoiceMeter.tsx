@@ -4,7 +4,7 @@ import { voiceFrame } from '../services/articulation'
 import { Icon, Tap, useTheme } from '../ui'
 
 // Short history of the companion's actual playback, never microphone input.
-export function VoiceMeter({ who, stop }: { who: number; stop?: () => void }) {
+export function VoiceMeter({ who, stop, inline }: { who: number; stop?: () => void; inline?: boolean }) {
   const { t, still } = useTheme()
   const [bars, show] = useState<number[]>([])
   useEffect(() => {
@@ -55,9 +55,9 @@ export function VoiceMeter({ who, stop }: { who: number; stop?: () => void }) {
       label={t('Stop')}
       onPress={stop}
       style={{
-        position: 'absolute',
-        bottom: 9,
-        end: 9,
+        ...(inline
+          ? { alignSelf: 'center' as const, marginBottom: 6 }
+          : { position: 'absolute' as const, bottom: 9, end: 9 }),
         borderRadius: 22,
         padding: 8,
         backgroundColor: '#211342DD',
