@@ -29,6 +29,11 @@ async function restore() {
   await writing
   return readPairing(await SecureStore.getItemAsync(key), api)
 }
+export async function forgetPairing() {
+  await writing
+  setAccessCode('')
+  await SecureStore.deleteItemAsync(key)
+}
 export async function savedPreviewCode() {
   return (await restore()).code
 }
@@ -156,6 +161,13 @@ export function useLiveReplies(eligible: boolean, provider: Provider, onStorageE
     live: status === 'online',
     liveEnabled: status === 'online' || status === 'retry',
     connecting: status === 'checking',
+    reconnecting: status === 'retry',
+    retryLive: () => {
+      if (status === 'retry') {
+        set({ provider, status: 'checking' })
+        restart((n) => n + 1)
+      }
+    },
     enableLive,
     disableLive,
     disconnected,

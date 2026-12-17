@@ -1,6 +1,6 @@
 import { showStarters, actionReply } from '../services/actionReply'
 import { AppMarks, marksIn } from '../components/AppMarks'
-import { Thinking } from '../components/WorkActivity'
+import { ChatRecovery, WaitingTurn } from '../components/ChatRecovery'
 import { RecentCall } from '../components/CallNotes'
 import { Bookmark, RecallChip, FollowUp } from '../components/Recollections'
 import { AgentCard } from '../components/AgentCard'
@@ -56,6 +56,10 @@ export function Chat() {
     listen,
     live,
     connecting,
+    reconnecting,
+    missedTurn,
+    dismissTurn,
+    callExit,
     waiting,
     send,
     planning,
@@ -72,7 +76,8 @@ export function Chat() {
 
   const { height, width } = useWindowDimensions()
   const mature = level >= 3
-  const welcome = mature && !messages.length
+  const recovery = !!missedTurn || !!callExit
+  const welcome = mature && !messages.length && !recovery
   const motion =
     planning || work ? 5 : capturing || listening ? 2 : waiting ? 5 : (messages.at(-1)?.motion ?? 0)
   const sceneHeight = typing
@@ -95,9 +100,9 @@ export function Chat() {
         <Tap onPress={() => go('home')} label={t('Back')} style={s.tile}>
           <Icon n="back" />
         </Tap>
-        {mature && !welcome && width >= 350 && (
+        {mature && !!messages.length && width >= 395 && (
           <View style={{ borderRadius: 32, backgroundColor: tints[who] }}>
-            <Mascot model who={who} size={60} motion={motion} beat={messages.length} />
+            <Mascot model who={who} size={46} motion={motion} beat={messages.length} />
           </View>
         )}
         <Tap onPress={() => open('buddy')} style={{ flex: 1 }} label={name + ' · ' + t('Change companion')}>
@@ -114,12 +119,12 @@ export function Chat() {
                   width: 7,
                   height: 7,
                   borderRadius: 4,
-                  backgroundColor: live ? '#1C966C' : connecting ? '#C38626' : sub,
+                  backgroundColor: live ? '#1C966C' : connecting || reconnecting ? '#C38626' : sub,
                 }}
               />
               <Txt color={sub} numberOfLines={1} size={12} style={{ flexShrink: 1 }}>
                 {live ? t('Live replies') : connecting ? t('Connecting') + '…' : t('Offline replies')}
-                {(welcome || width > 460) && ' · ' + language[1]}
+                {((welcome && width >= 415) || width > 460) && ' · ' + language[1]}
               </Txt>
             </View>
           </View>
@@ -172,6 +177,11 @@ export function Chat() {
           mature && !messages.length && { justifyContent: 'center' },
         ]}
       >
+        {recovery && !messages.length && !typing && (
+          <View style={{ alignSelf: 'center', borderRadius: 64, backgroundColor: tints[who] + '70' }}>
+            <Mascot model who={who} size={120} motion={2} />
+          </View>
+        )}
         {welcome && (
           <View style={{ alignItems: 'center', gap: 10 }}>
             <View
@@ -287,16 +297,17 @@ export function Chat() {
             </React.Fragment>
           )
         })}
-        {!messages.length && !waiting && !listening && !planning && <RecentCall />}
+        {!recovery && !messages.length && !waiting && !listening && !planning && <RecentCall />}
 
-        {!waiting && !listening && !messages.at(-1)?.action && <FollowUp />}
-        {waiting && (
-          <View style={[s.between, { backgroundColor: '#EDE7FF', borderRadius: 20, padding: 12 }]}>
-            <Thinking label={t(planning ? 'Plan my day' : 'Let’s think it through together.')} />
-            <Round label={t('Stop')} onPress={stopRun} active icon="stop" size={36} />
-          </View>
+        {!recovery && !waiting && !listening && !messages.at(-1)?.action && <FollowUp />}
+        {waiting ? (
+          <WaitingTurn planning={planning} stop={stopRun} />
+        ) : (
+          recovery && (
+            <ChatRecovery disabled={busy || capturing || !!work} focus={() => input.current?.focus()} />
+          )
         )}
-        {!typing && !capturing && !waiting && !planning && (starters || listening) && (
+        {!recovery && !typing && !capturing && !waiting && !planning && (starters || listening) && (
           <View style={[s.chips, { marginTop: 9 }, welcome && { justifyContent: 'center' }]}>
             {starters && level >= 5 && !listening && !recall.focus && (
               <Tap
@@ -403,7 +414,10 @@ export function Chat() {
                     : t('Message') + ' ' + name + '…'
                 }
                 placeholderTextColor={sub}
-                onChangeText={write}
+                onChangeText={(value) => {
+                  if (missedTurn && draft.trim() === missedTurn.text.trim()) dismissTurn()
+                  write(value)
+                }}
                 onFocus={() => log.current?.scrollToEnd({ animated: false })}
               />
             )}

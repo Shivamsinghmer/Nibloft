@@ -6,6 +6,8 @@ import agentCopy from '../data/agent-copy.json'
 import signalCopy from '../data/signal-copy.json'
 import flowCopy from '../data/workflow-copy.json'
 import writes from '../data/write-copy.json'
+import reset from '../data/reset-copy.json'
+import recovery from '../data/recovery-copy.json'
 import labels from '../data/labels.json'
 import phrases from '../data/phrases.json'
 import play from '../data/play-copy.json'
@@ -26,6 +28,8 @@ export function getLanguage(lang: number, who: number) {
     rtl = ['ar', 'he', 'fa', 'ur'].includes(languageKey)
   const appLabels = (connected as Record<string, string[]>)[languageKey]
   const t = (key: string) =>
+    reset[lang - 1]?.[reset[0].indexOf(key)] ||
+    recovery[lang - 1]?.[recovery[0].indexOf(key)] ||
     copy[languageKey]?.[key] ||
     appLabels?.[connected.en.indexOf(key)] ||
     googleCopy[lang - 1]?.[googleCopy[0].indexOf(key)] ||

@@ -1,3 +1,4 @@
+import { boundedReply, chatFailure, recoverText, type ChatFailure, type CallExit } from '../services/recovery'
 import { statusReply } from '../services/actionReply'
 import { appThread } from '../services/appFollowUp'
 import { taskFollowUp, taskProposal } from '../services/taskFollowUp'
@@ -67,6 +68,20 @@ export function useChat(
   const [messages, setMessages] = useState<Message[]>([])
   const [appContext] = useState(appThread)
   const [draft, write] = useState('')
+  const [missed, setMissed] = useState<{ text: string; reason: ChatFailure | 'draft' }[]>([])
+  const [callExit, setCallExit] = useState<CallExit>()
+  const missedTurn = missed.at(-1)
+  function dismissTurn() {
+    setMissed((prev) => prev.slice(0, -1))
+  }
+  function editMissed() {
+    if (!missedTurn || job.current) return
+    const { draft: value, other } = recoverText(draft, missedTurn.text)
+    write(value)
+    setMissed((prev) =>
+      other ? [...prev.slice(0, -1), { text: other, reason: 'draft' }] : prev.slice(0, -1),
+    )
+  }
   const [listening, listen] = useState(false)
   const { disconnected, ...connection } = useLiveReplies(
     liveEligible(prefs.ready, level, restricted),
@@ -127,6 +142,8 @@ export function useChat(
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
   function clearChat() {
+    setMissed([])
+    setCallExit(undefined)
     appContext.clear()
     recall.select(undefined)
     recall.share(false)
@@ -161,7 +178,21 @@ export function useChat(
     }
     stop()
     const fromDraft = value === draft
-    if (fromDraft) write('')
+    if (
+      intent !== 'danger' &&
+      fromDraft &&
+      !live &&
+      missed.some((turn) => turn.text.trim() === text && turn.reason !== 'draft')
+    ) {
+      if (connection.reconnecting) connection.retryLive()
+      else if (!connection.connecting) Alert.alert(t('Offline replies'), t('Your text is still here.'))
+      return
+    }
+    if (fromDraft) {
+      write('')
+      setMissed((prev) => prev.filter((m) => m.text.trim() !== text))
+    }
+    setCallExit(undefined)
     showChat()
     const quiet = mode || intent === 'listen' || listening
     if (quiet || intent === 'danger' || forced !== undefined || planning) appContext.clear()
@@ -332,23 +363,30 @@ export function useChat(
           canKeep(text, intent, quiet) &&
           !attached.length
         ) {
-          const matches = await api.search(text, true).catch(() => [])
+          const matches = await boundedReply(controller.signal, () => api.search(text, true), 5000).catch(
+            () => [],
+          )
           if (job.current !== controller || controller.signal.aborted) throw Error('cancelled')
           attached = matches
             .filter((item) => !item.call && memories.some((v) => v.at === item.at && v.text === item.text))
             .slice(0, 2)
             .map((item) => item.text)
         }
-        const result = await agentReply(
-          { who, level, language: language[0] },
-          text,
-          recentChat(messages),
-          quiet,
-          provider,
+        const result = await boundedReply(
           controller.signal,
-          localTime(new Date()),
-          wantsPlan,
-          attached,
+          (signal) =>
+            agentReply(
+              { who, level, language: language[0] },
+              text,
+              recentChat(messages),
+              quiet,
+              provider,
+              signal,
+              localTime(new Date()),
+              wantsPlan,
+              attached,
+            ),
+          35000,
         )
         if (job.current !== controller) return
         if (controller.signal.aborted) throw Error('cancelled')
@@ -367,18 +405,17 @@ export function useChat(
         if (job.current !== controller) return
         const cancelledByUser = cancelled.current === controller
         const reason = error instanceof Error ? error.message : ''
-        const unavailable = !cancelledByUser && (controller.signal.aborted || reason === 'connection')
-        if (unavailable || reason === 'access') disconnected(reason === 'access')
-        if (!unavailable || wantsPlan) {
-          setMessages((current) => current.filter((m) => m !== mine))
-          if (fromDraft) write((current) => current || text)
-          if (!cancelledByUser) Alert.alert(t('Couldn’t connect. Try again.'))
-          return
-        }
-        // This turn stays local, including after reconnect. Never replay it.
-        mine.remote = false
-        answer = offlineAnswer()
-        answer.text = t('Offline replies') + ' · ' + answer.text
+        const failure = chatFailure(
+          cancelledByUser,
+          controller.signal.aborted || reason === 'timeout',
+          reason,
+        )
+        if (failure === 'access' || failure === 'network' || failure === 'timeout')
+          disconnected(failure === 'access')
+        setMessages((current) => current.filter((m) => m !== mine))
+        if (fromDraft) write((current) => current || text)
+        setMissed((prev) => [...prev.filter((m) => m.text !== text), { text, reason: failure }])
+        return
       } finally {
         clearTimeout(timer)
         if (job.current === controller) {
@@ -479,6 +516,11 @@ export function useChat(
   return {
     offerCallAction,
     appContext,
+    missedTurn,
+    dismissTurn,
+    editMissed,
+    callExit,
+    setCallExit,
     reviewRelated,
     prepareReminder,
     propose,

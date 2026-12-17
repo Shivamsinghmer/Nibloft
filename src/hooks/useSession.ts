@@ -36,7 +36,7 @@ export function useSessionState() {
   const [asking, setAsking] = useState<CallQuestion>()
   const [calling, setCalling] = useState(false)
   const [typing, type] = useState(false)
-  const [settingsPage, setSettingsPage] = useState('')
+  const [settingsPath, setSettingsPath] = useState<string[]>([])
   const [playing, setPlaying] = useState<number | null>(null)
 
   const allowSave = useRef(true)
@@ -95,6 +95,7 @@ export function useSessionState() {
     const saved = at ? recall.findCall(at) : undefined
     const intro = saved ? openingFor(saved, lang) : undefined
     if (at && !intro) return
+    chat.setCallExit(undefined)
     setResumeAt(at)
     recall.select(undefined)
     noteScope.current = scope
@@ -288,7 +289,13 @@ export function useSessionState() {
       return
     }
     if (panel === 'callNote' && id !== 'callNote') stageNote(undefined)
-    setSettingsPage(panel === 'settings' && !inCall && !action ? id : '')
+    setSettingsPath((previous) => {
+      if (!id || id === 'settings' || action || inCall) return []
+      if (panel === 'settings') return ['settings']
+      if (!previous.length) return []
+      if (previous.includes(id)) return previous.slice(0, previous.indexOf(id))
+      return [...previous, panel]
+    })
     setRequest(action)
     if (id === 'brief' || id === 'routine') briefing.refresh()
     if (!id && (inCall || panel === 'brief' || panel === 'routine')) stop()
@@ -305,6 +312,7 @@ export function useSessionState() {
     Keyboard.dismiss()
     stop()
     sheet('')
+    setSettingsPath([])
     route(page)
   }
   function change(delta: Partial<Preferences>) {
@@ -327,7 +335,7 @@ export function useSessionState() {
       change(delta)
       if (home && screen !== 'chat') go('home')
     }
-    if (!inCall && !messages.length && !draft.trim()) {
+    if (!inCall && !messages.length && !draft.trim() && !chat.missedTurn) {
       apply()
       return
     }
@@ -412,7 +420,7 @@ export function useSessionState() {
     next,
     screen,
     panel,
-    returnToSettings: !!panel && settingsPage === panel && !request && !inCall,
+    settingsBack: panel && !request && !inCall ? settingsPath.at(-1) : undefined,
     inCall,
     setCalling,
     request,

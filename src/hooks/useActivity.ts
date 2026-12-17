@@ -7,6 +7,10 @@ import { localDay } from '../services/activities'
 let writes = Promise.resolve()
 // Keep the latest unsaved revision available if a write fails and the tab changes.
 const pending = new Map<string, { data: unknown }>()
+export async function drainActivity() {
+  pending.clear()
+  await writes
+}
 export function useActivity<T>(key: string, initial: T) {
   const [record, set] = useState<{ key: string; data: T }>()
   const [reload, load] = useState(0)

@@ -207,6 +207,13 @@ export function createCloud(storage: Storage) {
         const value = await exchange(create ? 'signup' : 'token?grant_type=password', credentials(key), key)
         return value.user.id
       }),
+    // The reset must also work offline. Leave cloud copies and other devices alone.
+    forgetDevice: () =>
+      queue(async () => {
+        session = undefined
+        expires = 0
+        await storage.write(null)
+      }),
     disconnect: () =>
       queue(async () => {
         const old = await current().catch(() => session)

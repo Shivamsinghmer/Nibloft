@@ -18,6 +18,7 @@ type StageProps = {
   name: string
   language: string
   seconds: number
+  ending?: string
   phase: CallPhase
   expression: number
   muted: boolean
@@ -102,6 +103,7 @@ export function CallStage({
   name,
   language,
   seconds,
+  ending,
   phase,
   expression,
   muted,
@@ -141,16 +143,24 @@ export function CallStage({
             {language}
           </Txt>
         </View>
-        <View style={styles.clock}>
-          <Icon n="clock" color="#E9E7FF" size={17} />
-          <Txt
-            color="white"
-            size={16}
-            font="Bold"
-            style={{ fontVariant: ['tabular-nums'], writingDirection: 'ltr' }}
-          >
-            {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}
-          </Txt>
+        <View style={{ alignItems: 'flex-end', gap: 3 }}>
+          {ending && (
+            <Txt accessibilityLiveRegion="polite" color="#FFE097" size={13} font="Bold">
+              {ending}
+            </Txt>
+          )}
+          <View style={styles.clock}>
+            <Icon n="clock" color="#E9E7FF" size={17} />
+            <Txt
+              color="white"
+              size={16}
+              font="Bold"
+              style={{ fontVariant: ['tabular-nums'], writingDirection: 'ltr' }}
+            >
+              {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')} /
+              3:00
+            </Txt>
+          </View>
         </View>
       </View>
       <View style={styles.stage} onLayout={(e) => measure(e.nativeEvent.layout.height)}>

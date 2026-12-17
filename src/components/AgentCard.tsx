@@ -1,3 +1,5 @@
+import { RecoveryNotice } from './RecoveryNotice'
+import { unfinished } from '../services/recovery'
 import { clockMessage } from '../services/deviceClock'
 import { AppMarks, marksIn } from './AppMarks'
 import { WorkActivity } from './WorkActivity'
@@ -129,9 +131,11 @@ export function AgentCard({ action }: { action: Action }) {
           )}
           {action.type === 'tool' && !!action.newDue && (!status || resolved) && <Due due={action.newDue} />}
         </View>
-        {status ? (
+        {status === 'unknown' ? (
+          <Icon n="clock" color="#8C510E" size={20} />
+        ) : status ? (
           <Txt color={inks[tone]} size={13} font="Bold">
-            {t(status === 'unknown' ? 'Check the app before retrying' : resolved ? 'Done' : 'Cancel')}
+            {t(resolved ? 'Done' : 'Cancel')}
           </Txt>
         ) : (
           <Icon n="next" color={inks[tone]} />
@@ -317,6 +321,7 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
     busy,
     work,
     reviewWork,
+    pausedRuns,
     cancelWork,
     canWork,
     level,
@@ -329,7 +334,8 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
   const items = tasks.filter((v) => v.run === id)
   const done = items.filter((v) => v.done).length
   const output = items.filter((v) => v.result)
-  const pending = items.filter((v) => !v.done && !v.result)
+  const pending = unfinished(items, id)
+  const paused = pending.length > 0 && canWork ? pausedRuns[id] : undefined
   const active = work?.run === id
   const draftLabel = lang === 1 ? 'Prepare drafts' : lang === 2 ? 'मसौदे बनाएं' : t('Start')
   function undo() {
@@ -367,6 +373,28 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
       </View>
       {level >= 5 && (
         <>
+          {!!paused && !active && (
+            <RecoveryNotice
+              id="work-paused"
+              symbol={paused === 'timeout' ? 'clock' : 'pause'}
+              quiet={paused === 'stopped' || paused === 'background'}
+              title={t(
+                paused === 'timeout' ? 'Response timed out' : paused === 'stopped' ? 'Stopped' : 'Paused',
+              )}
+              detail={[
+                paused === 'network' ? t('Couldn’t connect. Try again.') : null,
+                t('Drafts ready') + ' · ' + output.length + '/' + (pending.length + output.length),
+              ]
+                .filter(Boolean)
+                .join('\n')}
+              action={{
+                icon: 'play',
+                label: t('Continue') + ' · ' + pending.length,
+                disabled: !!work || busy,
+                press: () => reviewWork(id),
+              }}
+            />
+          )}
           {(active || output.length > 0 || (canWork && pending.length > 0)) && (
             <View style={[s.between, { paddingHorizontal: 8, paddingBottom: 6, flexWrap: 'wrap' }]}>
               {active ? (
@@ -375,10 +403,11 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
                   <Txt size={14} numberOfLines={2} style={{ flex: 1 }}>
                     {items.find((v) => v.id === work.task)?.name}
                   </Txt>
-                  <Round icon="stop" label={t('Stop')} size={36} active onPress={cancelWork} />
+                  <Round icon="stop" label={t('Stop')} size={44} active onPress={cancelWork} />
                 </>
               ) : (
                 canWork &&
+                !paused &&
                 pending.length > 0 && (
                   <Tap
                     disabled={!!work || busy}
@@ -387,7 +416,7 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
                   >
                     <Icon n="spark" size={16} color="white" />
                     <Txt font="Bold" color="white" size={14} style={{ marginStart: 6 }}>
-                      {draftLabel + ' · ' + pending.length}
+                      {(output.length ? t('Continue') : draftLabel) + ' · ' + pending.length}
                     </Txt>
                   </Tap>
                 )

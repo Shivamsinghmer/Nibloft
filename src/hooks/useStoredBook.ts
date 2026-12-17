@@ -5,6 +5,7 @@ import { emptyBook, readBook, prune, type Book } from '../services/recall'
 
 // A queued write must complete before a fast profile switch reads the same book.
 let pending = Promise.resolve()
+export const drainBooks = () => pending
 export function useStoredBook(key: string, cloud: boolean, failed: () => void) {
   const [snapshot, show] = useState({ key: '', book: emptyBook })
   const current = useRef(snapshot)

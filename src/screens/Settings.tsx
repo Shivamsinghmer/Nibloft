@@ -11,18 +11,16 @@ import { Pairs } from './Pairs'
 import { Games } from './Games'
 import { Playground } from './Playground'
 import { Study } from './Study'
-import { Alert } from '../services/dialogs'
-import { Image, StyleSheet, Switch, View, useWindowDimensions } from 'react-native'
+import { SettingsHome, PreferencesPanel, PrivacyPanel } from './SettingsHome'
+import { View, useWindowDimensions } from 'react-native'
 import { BuddyList, MoodRow, Stages } from '../components/Choices'
-import { languages, study } from '../data/catalog'
+import { languages } from '../data/catalog'
 import { LiveConnection } from '../components/LiveConnection'
-import { Briefing, RoutineSettings, BriefRow } from '../components/Briefing'
-import copy from '../data/activity-copy.json'
+import { Briefing, RoutineSettings } from '../components/Briefing'
 import { CloudMemory } from '../components/CloudMemory'
 import { MemoryStorage } from '../components/MemoryStorage'
 import { Memory } from '../components/Memory'
-import { Horizon } from '../components/Horizon'
-import { Action, Icon, Mascot, Row, SettingGroup, Tap, Txt, purple, sub, rooms, useTheme } from '../ui'
+import { Action, Row, Txt, sub } from '../ui'
 
 import { useSession } from '../hooks/useSession'
 export function Settings() {
@@ -30,7 +28,6 @@ export function Settings() {
     prefs,
     screen,
     live,
-    go,
     restricted,
     draftNote,
     inCall,
@@ -38,9 +35,7 @@ export function Settings() {
     playing,
     words,
     resolveTool,
-    review,
     panel,
-    reduce,
     lang,
     level,
     who,
@@ -48,18 +43,12 @@ export function Settings() {
     open,
     changeProfile,
     t,
-    name,
-    language,
-    messages,
-    liveEnabled,
-    clearChat,
     recall,
     choose,
     chosen,
   } = useSession()
 
   const { height } = useWindowDimensions()
-  const { mature } = useTheme()
   const setup = !!prefs.setup && screen === 'home'
   switch (panel) {
     case 'storage':
@@ -174,161 +163,11 @@ export function Settings() {
     case 'live':
       return level >= 5 ? <LiveConnection /> : null
     case 'settings':
-      return (
-        <>
-          <Tap
-            label={t('Change companion') + ' · ' + name}
-            onPress={() => open('buddy')}
-            style={{ borderRadius: mature ? 20 : 26, overflow: 'hidden' }}
-          >
-            <View
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                gap: 10,
-                backgroundColor: '#262343',
-              }}
-            >
-              {mature ? (
-                <Horizon who={who} />
-              ) : (
-                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                  <Image source={rooms[who]} style={{ width: '100%', height: '100%', opacity: 0.6 }} />
-                </View>
-              )}
-              <View
-                style={[StyleSheet.absoluteFill, { backgroundColor: '#19153445' }]}
-                pointerEvents="none"
-              />
-              <Mascot who={who} size={mature ? 80 : 100} still={prefs.paused} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Txt font="Round" size={24} color="white">
-                  {name}
-                </Txt>
-                <Txt size={14} font="Bold" color="white">
-                  {t('Change companion')}
-                </Txt>
-              </View>
-              <Icon n="next" color="white" size={21} />
-            </View>
-          </Tap>
-          <SettingGroup>
-            {!inCall && !restricted && (
-              <Row
-                icon="sliders"
-                title={copy[lang - 1][0]}
-                onPress={() => {
-                  update({ setup: true })
-                  go('home')
-                }}
-              />
-            )}
-            <Row
-              title={t('Change stage')}
-              subtext={t(study.routes[level][0])}
-              tone={0}
-              icon="cap"
-              onPress={() => open('stage')}
-            />
-            <Row
-              title={t('Change language')}
-              subtext={language[2]}
-              tone={1}
-              icon="language"
-              onPress={() => open('language')}
-            />
-          </SettingGroup>
-          <SettingGroup>
-            <Row
-              title={t('Voice')}
-              icon={prefs.sound ? 'hear' : 'mute'}
-              checked={prefs.sound}
-              onPress={() => open('sound')}
-              end={
-                <Switch
-                  accessible={false}
-                  pointerEvents="none"
-                  value={prefs.sound}
-                  thumbColor="white"
-                  trackColor={{ true: purple }}
-                />
-              }
-            />
-            <Row
-              title={t('Animations')}
-              icon="play"
-              checked={!prefs.paused && !reduce}
-              disabled={reduce}
-              onPress={() => update({ paused: !prefs.paused })}
-              end={
-                <Switch
-                  accessible={false}
-                  pointerEvents="none"
-                  value={!prefs.paused && !reduce}
-                  thumbColor="white"
-                  trackColor={{ true: purple }}
-                />
-              }
-            />
-          </SettingGroup>
-          <SettingGroup>
-            {level >= 5 && !restricted && (
-              <Row
-                title={t('Connected apps')}
-                subtext="Google · Slack"
-                icon="cloud"
-                onPress={() => open('connected')}
-              />
-            )}
-            <BriefRow settings />
-            {level >= 5 && !restricted && (
-              <Row
-                title={t('Important messages')}
-                subtext="Gmail · Slack"
-                icon="bell"
-                tone={1}
-                onPress={() => open('alerts')}
-              />
-            )}
-          </SettingGroup>
-          {level >= 5 && <MemoryStorage />}
-          {level >= 5 && (
-            <SettingGroup>
-              <Row icon="book" title={t('My memory book')} onPress={() => open('memory')} />
-              <Row
-                title={t(liveEnabled ? 'Return to offline replies' : 'Live replies')}
-                icon="cloud"
-                subtext={language[1]}
-                onPress={() => {
-                  review({ type: 'tool', key: 'live' })
-                }}
-              />
-            </SettingGroup>
-          )}
-          {!!messages.length && (
-            <Row
-              icon="newChat"
-              title={t('Clear conversation')}
-              onPress={() =>
-                Alert.alert(t('End this chat?'), '', [
-                  { text: t('Cancel') },
-                  {
-                    text: t('Clear conversation'),
-                    style: 'destructive',
-                    onPress: () => {
-                      clearChat()
-                      open('')
-                    },
-                  },
-                ])
-              }
-            />
-          )}
-        </>
-      )
+      return <SettingsHome />
+    case 'preferences':
+      return <PreferencesPanel />
+    case 'privacy':
+      return <PrivacyPanel />
     default:
       return null
   }

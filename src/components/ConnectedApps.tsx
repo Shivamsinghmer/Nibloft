@@ -1,3 +1,5 @@
+import { RecoveryNotice } from './RecoveryNotice'
+import { connectionIssue, interruptedReview } from '../services/recovery'
 import { useCallQuestion } from '../hooks/useCallQuestion'
 import { spokenDay, spokenTime } from '../services/callQuestions'
 import { cancelledStep, receiptFor } from '../services/actionReply'
@@ -159,6 +161,10 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
   const [origin, remember] = useState<Draft>()
   const [issue, report] = useState('')
   const job = useRef(false)
+  const writing = useRef(false)
+  const [login, signInFor] = useState<AppKey>()
+  const [reload, reloadAccounts] = useState(false)
+  const [loadVersion, refreshAccounts] = useState(0)
   const savedRow = useRef<Entry | undefined>(undefined)
   const createdFile = useRef<Entry | undefined>(undefined)
   const [inline, setInline] = useState<Tool>()
@@ -172,17 +178,40 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
   useEffect(() => {
     const controller = new AbortController()
     life.current = controller
+    wait(true)
+    reloadAccounts(false)
     void Promise.all(keys.map(async (key) => [key, await accountFor(key)] as const))
       .then((rows) => {
         if (!controller.signal.aborted) list(Object.fromEntries(rows))
       })
-      .catch(() => report(t('Couldn’t connect. Try again.')))
-      .finally(() => wait(false))
+      .catch(() => {
+        if (controller.signal.aborted) return
+        report(t('Couldn’t connect. Try again.'))
+        reloadAccounts(true)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) wait(false)
+      })
     return () => {
+      const outcome = interruptedReview(
+        writing.current,
+        history.current.some((e) => !!e.receipt),
+      )
+      if (!controller.signal.aborted && outcome) {
+        // Closing the sheet is not evidence that a remote write was cancelled.
+        const events = history.current
+          .filter((e) => e.state !== 'review')
+          .map((e) => (e.state === 'working' ? { ...e, state: 'issue' as const, ended: Date.now() } : e))
+        if (tool && handoff)
+          resolveTool(tool, outcome, events, undefined, false, outcome === 'dismissed' ? 'other' : undefined)
+        else if (outcome === 'unknown')
+          Alert.alert(t('I couldn’t confirm the last step.'), t('Check the app before retrying'))
+        appContext.clear()
+      }
       controller.abort()
       stop()
     }
-  }, [])
+  }, [loadVersion])
   useEffect(() => {
     if (!draft?.item && !draft?.google?.source) return
     const expires = setTimeout(
@@ -378,6 +407,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     })
   }
   async function complete(status: 'saved' | 'unknown', snapshot: Draft, id: string, fileId?: string) {
+    writing.current = false
     if (life.current.signal.aborted) return
     record(
       status === 'saved' ? 'Done' : 'Check the app before retrying',
@@ -419,30 +449,17 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     )
       return
     job.current = true
+    signInFor(undefined)
     wait(true)
     report('')
     try {
       await fn()
     } catch (error) {
+      if (life.current.signal.aborted) return
       if (history.current.at(-1)?.state === 'working') record('Check the result', 'issue')
-      report(
-        t(
-          error instanceof Error && error.message === 'stale'
-            ? 'Read again'
-            : error instanceof Error && error.message === 'unsupported'
-              ? 'Only files authorized for Nibloft'
-              : error instanceof Error && error.message === 'rejected'
-                ? 'Could not save changes.'
-                : error instanceof Error && error.message === 'unavailable'
-                  ? 'No readable text'
-                  : error instanceof Error && error.message === 'membership'
-                    ? 'Invite Nibloft to this channel'
-                    : error instanceof Error && error.message === 'unconfigured'
-                      ? 'Setup pending'
-                      : 'Couldn’t connect. Try again.',
-        ),
-      )
+      report(t(connectionIssue(error instanceof Error ? error.message : '')))
     } finally {
+      writing.current = false
       job.current = false
       wait(false)
     }
@@ -490,8 +507,10 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     if (!live) return open('live')
     const signIn = () =>
       void run(async () => {
+        signInFor(key)
         const next = await connect(slack ? 'slack' : 'google', life.current.signal)
         if (!next) return
+        signInFor(undefined)
         await clear()
         if (!slack) expand(true)
       })
@@ -657,6 +676,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
                   'working',
                   snapshot.app,
                 )
+                writing.current = true
                 return executeApproved(snapshot, a.id, life.current.signal, undefined, (row) => {
                   savedRow.current = row
                 })
@@ -851,15 +871,45 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     },
     flow?.index,
   )
+  const providerLabel = login === 'slack' ? 'Slack' : 'Google'
   const notice = busy ? (
     trail.at(-1)?.state === 'working' ? null : (
-      <ActivityIndicator color={purple} />
+      <View
+        accessibilityLiveRegion="polite"
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 }}
+      >
+        <ActivityIndicator color={purple} />
+        <Txt color={sub} size={14} style={{ flexShrink: 1 }}>
+          {login ? providerLabel + ' · ' + t('Connecting') + '…' : t('Still working…')}
+        </Txt>
+      </View>
     )
   ) : issue ? (
-    <Txt color="#9F3155" font="Bold">
-      {issue}
-    </Txt>
+    <RecoveryNotice
+      id="integration-recovery"
+      title={login ? providerLabel + ' · ' + issue : issue}
+      symbol={issue === t('Read again') ? 'clock' : 'cloud'}
+      quiet={issue === t('Sign-in cancelled')}
+      detail={issue === t('Invite Nibloft to this channel') ? accounts.slack?.channel : undefined}
+      action={
+        reload
+          ? {
+              icon: 'refresh',
+              label: t('Try again'),
+              press: () => {
+                report('')
+                refreshAccounts((n) => n + 1)
+              },
+            }
+          : login && !inCall && issue !== t('Setup pending') && issue !== t('Live replies')
+            ? { icon: 'refresh', label: t('Try again'), press: () => manage(login, true) }
+            : issue === t('Live replies') && !inCall
+              ? { icon: 'key', label: t('Live replies'), press: () => open('live') }
+              : undefined
+      }
+    />
   ) : null
+  if (reload) return notice
   if (planning)
     return (
       <>
@@ -966,6 +1016,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
   if (!draft || !app)
     return (
       <>
+        {notice}
         <ConnectionHub
           setup={setup}
           accounts={accounts}
@@ -983,7 +1034,6 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
           plan={() => plan(true)}
           alerts={() => open('alerts')}
         />
-        {notice}
       </>
     )
   const format = draft.lookup?.format || draft.google?.format
@@ -1436,7 +1486,10 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
           work={draft.google}
           chatResult={chatResult}
           trail={trail}
-          starting={(label) => record(label, 'working', format || app)}
+          starting={(label) => {
+            writing.current = true
+            record(label, 'working', format || app)
+          }}
           dismiss={() => finish('dismissed')}
           draft={draft}
           account={account}
@@ -1508,6 +1561,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
           <Txt color={sub} size={14}>
             {scope(draft, t)}
           </Txt>
+          {notice}
           {account && !upgrade && (
             <Action
               id="read-connected"
@@ -1645,7 +1699,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
           )}
         </>
       )}
-      {notice}
+      {!browsing && notice}
       {draft.item && draft.item.expires <= Date.now() && (
         <Action
           text={t('Read again')}

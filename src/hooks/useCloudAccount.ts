@@ -15,6 +15,8 @@ const client = createCloud({
       : SecureStore.deleteItemAsync(key),
 })
 
+export const forgetDeviceSession = client.forgetDevice
+export const currentOwner = client.cachedOwner
 export function useCloudAccount(scope: string, deviceFirst = false) {
   const [owner, setOwner] = useState('')
   const [busy, setBusy] = useState(true)

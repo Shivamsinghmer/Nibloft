@@ -46,6 +46,10 @@ export const Alert = {
     if (queue.length === 1) notify()
   },
 }
+export function discardDialogs() {
+  queue.length = 0
+  notify()
+}
 export function decideDialog(dialog: Dialog, index?: number) {
   if (queue[0] !== dialog) return
   const choice =

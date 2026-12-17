@@ -22,7 +22,7 @@ let released = Promise.resolve()
 export function startCall(
   identity: Identity,
   state: (phase: CallPhase) => void,
-  ended: (failed: boolean) => void,
+  ended: (failed: boolean, limitReached: boolean) => void,
   onTurn: (text: string) => boolean,
   reviewing: () => boolean,
   memory?: {
@@ -367,7 +367,7 @@ export function startCall(
   let ready = false
   let opened = false
   const timeout = setTimeout(() => finish(true), 12000)
-  const limit = setTimeout(() => finish(false), 180000)
+  const limit = setTimeout(() => finish(false, true), 180000)
   function hush(startedAt = 0) {
     if (signal.aborted || !ready) return
     if (!startedAt || speaking) unanswered = undefined
@@ -508,7 +508,7 @@ export function startCall(
     }
     return muted
   }
-  function finish(failed = false) {
+  function finish(failed = false, limitReached = false) {
     if (signal.aborted) return
     controller.abort()
     relay?.close()
@@ -530,7 +530,7 @@ export function startCall(
         await input.resetAudioMode().catch(() => {})
       })()
     }
-    ended(failed)
+    ended(failed, limitReached)
   }
   async function connect() {
     warmConnection()

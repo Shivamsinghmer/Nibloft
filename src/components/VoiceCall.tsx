@@ -21,7 +21,8 @@ import { activityNames, localTime, parseAction } from '../services/actions'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { proposalName } from '../services/connected'
 import { Alert, currentDialog } from '../services/dialogs'
-import { AppState, Keyboard, View } from 'react-native'
+import { RecoveryNotice } from './RecoveryNotice'
+import { AppState, Keyboard, Linking, View } from 'react-native'
 import { intentOf, conversationMotion, responseFor } from '../model'
 import { useSession } from '../hooks/useSession'
 import { microphoneReady } from '../services/microphone'
@@ -125,6 +126,7 @@ export function CallSetup() {
   const words = callWords(lang)
   const mounted = useRef(true)
   const requesting = useRef(false)
+  const [denied, deny] = useState(false)
   const [starting, start] = useState(false)
   useEffect(() => {
     mounted.current = true
@@ -146,7 +148,7 @@ export function CallSetup() {
     if (!mounted.current) return
     start(false)
     if (AppState.currentState !== 'active') return
-    if (!ready) return Alert.alert(t('Microphone access was declined. You can still type in Chat.'))
+    if (!ready) return deny(true)
     beginCall(at)
   }
   if (!canCall || !live || level < 5 || !regional) return null
@@ -183,6 +185,23 @@ export function CallSetup() {
       <Txt color={sub} size={15} style={{ lineHeight: 22, paddingHorizontal: 4 }}>
         {info}
       </Txt>
+      {denied && (
+        <RecoveryNotice
+          id="mic-denied"
+          symbol="micOff"
+          title={t('Voice unavailable')}
+          detail={t('Microphone access was declined. You can still type in Chat.')}
+          action={{
+            label: t('Settings'),
+            icon: 'gear',
+            press: () =>
+              void Linking.openSettings().catch(() =>
+                Alert.alert(t('Settings'), t('Microphone access was declined. You can still type in Chat.')),
+              ),
+          }}
+          close={{ label: t('Close'), press: () => deny(false) }}
+        />
+      )}
       {recall.ready && !listening && (
         <Tap
           style={{ padding: 10, borderRadius: 14, backgroundColor: '#EEE9FF' }}
@@ -408,15 +427,18 @@ export function CallRoom() {
         if (alive) prepare(false)
       }
     }
+    let background = false
     const end = startCall(
       { who, level, language: code },
       setPhase,
-      (failed) => {
+      (failed, limitReached) => {
         if (!alive) return
         alive = false
         job.current?.abort()
         setCalling(false)
-        if (failed) Alert.alert(t('Voice unavailable'))
+        latest.current.setCallExit(
+          background ? 'background' : limitReached ? 'limit' : failed ? 'failed' : undefined,
+        )
       },
       (text) => {
         if (!alive) return false
@@ -516,6 +538,7 @@ export function CallRoom() {
     feedback.transport.current = end
     const watcher = AppState.addEventListener('change', (value) => {
       if (value === 'background') {
+        background = true
         if (!latest.current.recall.book.calls) latest.current.notebook.current?.discard()
         end()
       }
@@ -529,14 +552,21 @@ export function CallRoom() {
       end()
     }
   }, [who, level, code, live, setCalling])
+  const voiceIndex = code === 'hi-IN' ? 1 : code === 'hinglish' ? 2 : 0
   const statusLabel = pending
     ? t('Let’s think it through together.')
-    : failedReply
-      ? t('Couldn’t connect. Try again.')
+    : failedReply && !muted && !panel && phase === 'listening'
+      ? [
+          'I missed that. Please say it again.',
+          'मैं सुन नहीं पाया। फिर से कहें।',
+          'Sun nahi paaya. Phir se kahein.',
+        ][voiceIndex]
       : preparing
         ? t('Plan my day') + '…'
         : phase === 'connecting'
-          ? connecting
+          ? seconds >= 6
+            ? t('Still working…')
+            : connecting
           : phase === 'speaking'
             ? speaking
             : muted
@@ -548,13 +578,14 @@ export function CallRoom() {
       name={name}
       language={language[1]}
       seconds={seconds}
+      ending={seconds >= 160 ? ['Ending soon', 'जल्द समाप्त', 'Jald khatam'][voiceIndex] : undefined}
       phase={phase}
       expression={expression}
       muted={muted}
       micOff={micOff}
       status={statusLabel}
       pending={pending || preparing}
-      error={failedReply}
+      error={failedReply && !muted && !panel && phase === 'listening'}
       paused={!!panel}
       controls={[
         { icon: 'plus', label: t('Explore'), disabled: preparing, onPress: () => open('tools') },

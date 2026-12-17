@@ -1,3 +1,4 @@
+import { boundedReply } from './recovery.ts'
 import {
   containsSecret,
   unsafeInstruction,
@@ -87,6 +88,8 @@ export async function connectionRequest(body: object, signal: AbortSignal, code?
     redirect: 'error',
   })
   if (response.status === 503 || response.status === 404) throw Error('unconfigured')
+  if (response.status === 401) throw Error('access')
+  if (response.status === 403 && 'op' in body && body.op === 'claim') throw Error('expired')
   if (!response.ok) throw Error('connection')
   return response.json()
 }
@@ -114,15 +117,17 @@ export async function suggestApps(
   signal: AbortSignal,
   provider: Provider,
 ) {
-  const response = await post(
-    '/chat',
-    identity,
-    { text, mode: 'think', appPlan, history: [], provider },
-    signal,
-  )
-  const { reply } = await response.json()
-  if (typeof reply !== 'string' || signal.aborted) throw Error('plan')
-  return reply as string
+  return boundedReply(signal, async (signal) => {
+    const response = await post(
+      '/chat',
+      identity,
+      { text, mode: 'think', appPlan, history: [], provider },
+      signal,
+    )
+    const { reply } = await response.json()
+    if (typeof reply !== 'string' || signal.aborted) throw Error('plan')
+    return reply as string
+  })
 }
 export async function draftStep(
   identity: Identity,
@@ -131,15 +136,17 @@ export async function draftStep(
   signal: AbortSignal,
   provider: Provider = 'Sarvam',
 ) {
-  const response = await post(
-    '/chat',
-    identity,
-    { text, mode: 'think', draft: true, provider, history: history.slice(-10) },
-    signal,
-  )
-  const { reply } = await response.json()
-  if (typeof reply !== 'string' || !reply.trim() || unsafeReply(reply)) throw Error('draft')
-  return reply.trim().slice(0, 3000) as string
+  return boundedReply(signal, async (signal) => {
+    const response = await post(
+      '/chat',
+      identity,
+      { text, mode: 'think', draft: true, provider, history: history.slice(-10) },
+      signal,
+    )
+    const { reply } = await response.json()
+    if (typeof reply !== 'string' || !reply.trim() || unsafeReply(reply)) throw Error('draft')
+    return reply.trim().slice(0, 3000) as string
+  })
 }
 export async function agentReply(
   identity: Identity,

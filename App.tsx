@@ -1,3 +1,4 @@
+import { ResetBoundary } from './src/components/ResetBoundary'
 import { callWords } from './src/components/CallNotes'
 import { CallRoom, CallPrivacy } from './src/components/VoiceCall'
 import { useFonts } from 'expo-font'
@@ -40,7 +41,9 @@ const brand = require('./assets/mark.png')
 export default function App() {
   return (
     <SafeAreaProvider>
-      <Mobile />
+      <ResetBoundary>
+        <Mobile />
+      </ResetBoundary>
     </SafeAreaProvider>
   )
 }
@@ -122,23 +125,27 @@ function Mobile() {
           <Panel
             visible={!!panel}
             onBack={
-              session.returnToSettings && !dialog && !session.busy && !session.briefing.saving
-                ? () => open('settings')
+              session.settingsBack && !dialog && !session.busy && !session.briefing.saving
+                ? () => open(session.settingsBack!)
                 : undefined
             }
             overlay={popup}
             title={
-              panel === 'storage'
-                ? session.recall.storage.labels[0]
-                : panel === 'callStart'
-                  ? session.name + ' · ' + callWords(session.lang).call
-                  : panel === 'callNote'
-                    ? callWords(session.lang).title
-                    : panel === 'brief'
-                      ? t('Your day')
-                      : panel === 'routine'
-                        ? session.briefing.labels[0]
-                        : t(titles[panel] || '')
+              panel === 'preferences'
+                ? t('Preferences')
+                : panel === 'privacy'
+                  ? t(session.level >= 5 && !session.restricted ? 'Memory & privacy' : 'Chat')
+                  : panel === 'storage'
+                    ? session.recall.storage.labels[0]
+                    : panel === 'callStart'
+                      ? session.name + ' · ' + callWords(session.lang).call
+                      : panel === 'callNote'
+                        ? callWords(session.lang).title
+                        : panel === 'brief'
+                          ? t('Your day')
+                          : panel === 'routine'
+                            ? session.briefing.labels[0]
+                            : t(titles[panel] || '')
             }
             onClose={() => {
               if (dialog) return cancelPopup()

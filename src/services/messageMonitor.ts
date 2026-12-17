@@ -134,6 +134,15 @@ export async function configureMonitor(grants: Grants, preferred: Preference, ti
     return data
   })
 }
+export function resetMonitor() {
+  active?.abort()
+  return queue(async () => {
+    await SecureStore.deleteItemAsync(job)
+    signals?.sync(false, false)
+    await clearNotice()
+    await registration(false)
+  })
+}
 export function removeMonitor(source?: Channel) {
   active?.abort()
   return queue(async () => {

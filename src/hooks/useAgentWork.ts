@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { unfinished, type PauseReason } from '../services/recovery'
 import { Alert } from '../services/dialogs'
 import { AppState } from 'react-native'
 import { draftStep, type Provider } from '../services/api'
@@ -16,52 +17,64 @@ export function useAgentWork(
 ) {
   const { who, level } = prefs
   const [work, status] = useState<Work | null>(null)
-  const job = useRef<AbortController | null>(null)
+  const [pausedRuns, pause] = useState<Record<string, PauseReason>>({})
+  const job = useRef<{ controller: AbortController; run: string } | null>(null)
   const current = useRef(tasks)
   current.current = tasks
   const enabled = live && provider === 'Sarvam' && level >= 5
   const context = useRef(0)
-  function cancelWork() {
-    job.current?.abort()
+  function interrupt(reason: PauseReason) {
+    if (!job.current) return
+    const { controller, run } = job.current
+    pause((current) => ({ ...current, [run]: reason }))
+    controller.abort()
     job.current = null
     status(null)
   }
   useEffect(() => {
-    cancelWork()
+    status(null)
+    pause({})
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'background') cancelWork()
+      if (s === 'background') interrupt('background')
     })
     return () => {
       context.current++
-      job.current?.abort()
+      job.current?.controller.abort()
+      job.current = null
       sub.remove()
     }
   }, [who, level, language, enabled])
   async function startWork(run: string, allowed: Task[], epoch: number) {
     if (!enabled || epoch !== context.current || job.current || AppState.currentState !== 'active') return
     const controller = new AbortController()
-    job.current = controller
+    job.current = { controller, run }
+    pause((prev) => {
+      const next = { ...prev }
+      delete next[run]
+      return next
+    })
     const history: string[] = []
     try {
       for (const item of allowed) {
         if (controller.signal.aborted) return
         if (!current.current.some((v) => v === item && !v.done && !v.result)) continue
         status({ run, task: item.id })
-        const timeout = setTimeout(() => controller.abort(), 34000)
-        let result: string
-        try {
-          result = await draftStep({ who, level, language }, item.name, history, controller.signal)
-        } finally {
-          clearTimeout(timeout)
-        }
-        if (job.current !== controller || controller.signal.aborted) return
+        const result = await draftStep({ who, level, language }, item.name, history, controller.signal)
+        if (job.current?.controller !== controller) return
+        if (controller.signal.aborted) return interrupt('timeout')
+        if (!current.current.some((v) => v === item && !v.done && !v.result)) continue
         setTasks((prev) => prev.map((v) => (v === item ? { ...v, result } : v)))
         history.push(item.name, result)
       }
-    } catch {
-      if (job.current === controller) Alert.alert(t('Couldn’t connect. Try again.'))
+    } catch (error) {
+      if (job.current?.controller === controller)
+        interrupt(
+          controller.signal.aborted || (error instanceof Error && error.message === 'timeout')
+            ? 'timeout'
+            : 'network',
+        )
     } finally {
-      if (job.current === controller) {
+      if (job.current?.controller === controller) {
         job.current = null
         status(null)
       }
@@ -69,7 +82,7 @@ export function useAgentWork(
   }
   function reviewWork(run: string) {
     if (!enabled || job.current) return
-    const allowed = tasks.filter((v) => v.run === run && !v.result && !v.done)
+    const allowed = unfinished(tasks, run)
     if (!allowed.length) return
     const epoch = context.current
     const notice =
@@ -89,5 +102,5 @@ export function useAgentWork(
       ],
     )
   }
-  return { work, reviewWork, cancelWork, canWork: enabled }
+  return { work, reviewWork, cancelWork: () => interrupt('stopped'), pausedRuns, canWork: enabled }
 }

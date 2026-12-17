@@ -8,6 +8,7 @@ export async function restore() {
 
 // Serialize writes so a slower previous save cannot overwrite a newer task list.
 let saving = Promise.resolve()
+export const drainProfile = () => saving.catch(() => {})
 export function persist(prefs: Preferences, tasks: Task[]) {
   const data = JSON.stringify({ prefs, tasks })
   saving = saving.catch(() => {}).then(() => AsyncStorage.setItem(key, data))

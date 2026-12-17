@@ -63,9 +63,10 @@ export async function connect(app: 'google' | 'slack', signal: AbortSignal) {
       : 'https://accounts.google.com/o/oauth2/v2/auth?'
   if (signal.aborted || typeof url !== 'string' || !url.startsWith(expected)) throw Error()
   const result = await openAuthSessionAsync(url, callback)
-  if (result.type !== 'success' || signal.aborted) return
+  if (signal.aborted) return
+  if (result.type !== 'success') throw Error('cancelled')
   const receipt = /^nibloft:\/\/connect\?receipt=([a-f0-9]{64})$/.exec(result.url)?.[1]
-  if (!receipt) throw Error()
+  if (!receipt) throw Error('expired')
   const { label, handle, channel, twoWay } = await broker(
     { op: 'claim', app, state, receipt, verifier },
     signal,

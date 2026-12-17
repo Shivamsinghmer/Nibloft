@@ -13,8 +13,29 @@ import com.facebook.react.uimanager.ViewManager
 
 class DeviceSpeechPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
-        listOf(DeviceSpeech(context))
+        listOf(DeviceSpeech(context), DeviceReset(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
+}
+
+// Expo SecureStore has no key listing API. Old, disconnected profiles may
+// have private books under owner IDs that are no longer known to JS.
+class DeviceReset(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+    override fun getName() = "NibloftDeviceReset"
+
+    @ReactMethod
+    fun removeLocalBooks(promise: Promise) {
+        try {
+            val prefs = context.getSharedPreferences("SecureStore", android.content.Context.MODE_PRIVATE)
+            val edit = prefs.edit()
+            val owned = Regex("""(^|-)nibloft\.(recall|locations)\.v1\.""")
+            prefs.all.keys.filter { owned.containsMatchIn(it) }.forEach { edit.remove(it) }
+            check(edit.commit())
+            check(prefs.all.keys.none { owned.containsMatchIn(it) })
+            promise.resolve(true)
+        } catch (error: Exception) {
+            promise.reject("RESET", "Local memory could not be removed", error)
+        }
+    }
 }
 
 class DeviceSpeech(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
