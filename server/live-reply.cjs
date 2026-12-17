@@ -11,7 +11,7 @@ const {
 } = require('../supabase/functions/_shared/guardrails.ts')
 
 const callStyle =
-  ' Live call. Give the answer first in one natural sentence, usually 6 to 10 words. For feelings, acknowledge the specific experience. For stories, tell one tiny tale with an ending. Skip preambles, lists, extra imagery, follow-ups and claims of performing actions.'
+  ' Live call. Treat fragments after a pause as one thought. Answer directly in one natural sentence of up to ten words. For feelings, acknowledge the specific experience. For stories, tell one tiny tale with an ending. Skip preambles, follow-up questions and claims of performing actions.'
 
 // Only ordinary conversation can take the shortcut. Never invoke tools here,
 // even when an apparent question turns out to be a request for an action.
@@ -50,7 +50,7 @@ function liveReplies(key, request, reserve) {
     if (!context || !conversational(context, text)) return
     const release = reserve()
     if (!release) return
-    return async () => {
+    return async (confirmed) => {
       try {
         const { level, who, language, history } = context
         const messages = buildMessages(
@@ -58,7 +58,10 @@ function liveReplies(key, request, reserve) {
           false,
         )
         messages[0].content += callStyle
+        const started = performance.now()
         const reply = await chat(key, request, messages, signal, undefined, false, true)
+        const generated = performance.now()
+        if (confirmed && !(await confirmed)) return
         if (signal.aborted || typeof reply !== 'string' || !reply.trim() || unsafeReply(reply))
           throw Error('reply')
         const line = reply.trim().replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
@@ -70,14 +73,20 @@ function liveReplies(key, request, reserve) {
             emit({
               event: 'audio',
               data: Buffer.from(chunk.subarray(i, i + 12000)).toString('base64'),
-              ...(bytes === chunk.length && !i ? { reply: line } : {}),
+              ...(bytes === chunk.length && !i
+                ? {
+                    reply: line,
+                    generationMs: Math.round(generated - started),
+                    speechMs: Math.round(performance.now() - generated),
+                  }
+                : {}),
             })
           }
         }
         if (bytes < 4800 || bytes % 2) throw Error('incomplete')
         emit({ event: 'done' })
       } catch {
-        emit({ event: 'unavailable' })
+        if (!signal.aborted && (!confirmed || (await confirmed))) emit({ event: 'unavailable' })
       } finally {
         release()
       }

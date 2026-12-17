@@ -7,7 +7,7 @@ export function callCapture(
   finish: (wav: ArrayBuffer, quietMs: number, voicedMs: number) => void,
   tooLong: () => void,
   stream?: (frame: Int16Array) => void,
-  endpoint?: { early: () => void; begin: () => void },
+  endpoint?: { early: () => void; begin: () => void; pauseMs?: () => number },
 ) {
   let noise = 65,
     hot = 0,
@@ -83,12 +83,13 @@ export function callCapture(
     // Keep recognition overlapped even on short questions with several
     // pauses. Bound replay work more tightly on long utterances.
     const short = total <= 64000
-    const gap = !restarts ? 960 : restarts === 1 ? 1600 : 2240
+    const gap = restarts < 2 ? 960 : 1600
     if (endpoint && !provisional && restarts < (short ? 4 : 2) && total <= 160000 && quiet >= gap) {
       provisional = true
       endpoint.early()
     }
     if (quiet < (endpoint && short ? 4160 : 5600)) return
+    if (provisional && quiet < (endpoint?.pauseMs?.() ?? 0) * 16) return
     const pcm = new Int16Array(total)
     let at = 0
     for (const chunk of chunks) {

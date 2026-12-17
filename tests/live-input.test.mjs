@@ -146,6 +146,34 @@ test('a pause-heavy question still overlaps recognition and only the complete tu
   frames(0, 6)
   assert.deepEqual(await Promise.all(completed), ['Why do birds fly?'])
 })
+test('a 460 ms pause discards early audio and preserves both halves of a question', async (t) => {
+  const { input, wire, sent, receive } = setup(t, () => ({ who: 1, history: [] }))
+  const event = (msg) => wire.onmessage({ data: JSON.stringify(msg) })
+  event({ event: 'ready', replies: true })
+  const accepted = []
+  const capture = callCapture(
+    input.begin,
+    () => accepted.push(input.finish()),
+    () => assert.fail(),
+    input.write,
+    input,
+  )
+  const frames = (value, n) => {
+    for (let i = 0; i < n; i++) capture.push(new Int16Array(320).fill(value), false)
+  }
+  frames(1900, 15)
+  frames(0, 6)
+  event({ event: 'final', id: 1, text: 'Tell me about.', audio: true })
+  frames(0, 17)
+  assert.equal(accepted.length, 0)
+  frames(1900, 15)
+  assert.equal(input.audio(), undefined)
+  assert.ok(sent.includes('cancel'))
+  frames(0, 6)
+  receive(2, 'Tell me about the planet Jupiter.')
+  frames(0, 22)
+  assert.deepEqual(await Promise.all(accepted), ['Tell me about the planet Jupiter.'])
+})
 test('a dropped socket yields the turn to the clip fallback without waiting for a retry', async (t) => {
   const { input, wire, ready } = setup(t)
   ready()

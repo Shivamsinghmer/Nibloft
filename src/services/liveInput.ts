@@ -36,6 +36,7 @@ export function liveInput(
   let timer: ReturnType<typeof setTimeout> | undefined
   let deadline: ReturnType<typeof setTimeout> | undefined
   let ending = false
+  let unfinished = false
   let tentative: Promise<string | undefined> | undefined
   function settle(text?: string) {
     clearTimeout(timer)
@@ -99,6 +100,10 @@ export function liveInput(
               settle('')
             } else if (msg.event === 'final' && typeof msg.text === 'string' && msg.text.length <= 700) {
               if (replies && msg.audio === true) audio = liveAudio(id)
+              unfinished =
+                /\b(?:about|because|the|a|an|my|to|for|with|of|and|or|how do|what is|why does)[.,!?…]*$/i.test(
+                  msg.text.trim(),
+                )
               settle(msg.text.trim())
             } else lost()
           }
@@ -119,6 +124,7 @@ export function liveInput(
   function begin() {
     cancel()
     blocked = false
+    unfinished = false
     if (!socket) return
     id = ++next
     if (ready) send('start ' + id)
@@ -157,5 +163,23 @@ export function liveInput(
     lost()
   }
   open()
-  return { begin, write, early, finish, cancel, close, audio: () => audio, discard, blocked: () => blocked }
+  // Recognition and generation may run while we wait for more speech.
+  // Allow extra time for a dangling phrase, but never delay a stop command.
+  function pauseMs() {
+    if (unfinished) return 700
+    if ((ending && replies) || audio) return 520
+    return 0
+  }
+  return {
+    begin,
+    write,
+    early,
+    finish,
+    cancel,
+    close,
+    audio: () => audio,
+    discard,
+    blocked: () => blocked,
+    pauseMs,
+  }
 }

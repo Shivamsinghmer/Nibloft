@@ -91,8 +91,12 @@ test(
       assert.equal(await r.text(), 'ok')
       await new Promise((r) => setImmediate(r))
     }
-    assert.equal(connections, 1)
-    assert.equal(writes, 2)
+    const audio = await pool.request('https://api.sarvam.ai/text-to-speech/stream', {
+      signal: AbortSignal.timeout(1300),
+    })
+    assert.equal(await audio.text(), 'ok')
+    assert.equal(connections, 2)
+    assert.equal(writes, 3)
   },
 )
 test('a paired session warms the connection used by fallback transcription', { timeout: 4000 }, async (t) => {
@@ -206,7 +210,7 @@ test('only paired calls receive their own finalized transcripts on the hosted re
     ws.send(Buffer.alloc(1600))
     ws.send('end ' + JSON.stringify({ who: 2, history, prefix }))
     while (frames.length < id * 3) await new Promise((r) => setTimeout(r, 3))
-    msg('transcript.partial', 'Why does glass reflect light?')
+    msg('transcript.partial', 'Why does glass')
     msg('transcript.final', text)
     await once(ws, 'message')
   }
@@ -233,6 +237,45 @@ test('only paired calls receive their own finalized transcripts on the hosted re
   await turn(10, 'in a glass?', [], 'Why does water bend light')
   assert.equal(received.find((m) => m.id === 10 && m.event === 'final').text, 'in a glass?')
   assert.equal(jobs[2].messages.at(-1).content, 'Why does water bend light in a glass?')
+  // A complete-looking partial can generate text but cannot send anything
+  // to the phone or synthesizer until the final matches exactly.
+  async function provisional(id, text) {
+    ws.send('start ' + id)
+    ws.send(Buffer.alloc(1600))
+    ws.send('end ' + JSON.stringify({ who: 1, history: [] }))
+    while (frames.length < id * 3) await new Promise((r) => setTimeout(r, 3))
+    msg('transcript.partial', text)
+    msg('transcript.partial', text)
+    await new Promise((r) => setImmediate(r))
+    assert.equal(
+      received.some((m) => m.id === id),
+      false,
+    )
+  }
+  await provisional(11, 'Why does glass reflect light?')
+  assert.equal(jobs.length, 5)
+  msg('transcript.final', 'Stop')
+  await once(ws, 'message')
+  assert.equal(jobs.length, 5)
+  assert.equal(received.at(-1).audio, undefined)
+  await provisional(12, 'Why does water bend light?')
+  assert.equal(jobs.length, 6)
+  msg('transcript.final', 'Why does water bend light?')
+  await once(ws, 'message')
+  assert.equal(jobs.length, 7)
+  assert.equal(jobs.at(-1).text, 'Water bends light.')
+  await provisional(13, 'Why does water bend light?')
+  msg('transcript.final', 'Why does ice float?')
+  await once(ws, 'message')
+  assert.equal(jobs.length, 10)
+  assert.equal(jobs.at(-2).messages.at(-1).content, 'Why does ice float?')
+  await provisional(14, 'Why does glass reflect light?')
+  ws.send('cancel')
+  await new Promise((r) => setTimeout(r, 20))
+  msg('transcript.final', 'Why does glass reflect light?')
+  await once(ws, 'message')
+  assert.equal(jobs.length, 11)
+  assert.equal(received.at(-1).audio, undefined)
   ws.send('start 2')
   await once(ws, 'close')
 })

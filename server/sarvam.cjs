@@ -63,18 +63,41 @@ async function chat(key, request, messages, signal, localTime, plan = false, spo
       ' The device local time is ' +
       localTime +
       '. Use tools for explicit requests to plan, add tasks, show the agenda, open an activity or set reminders. Include times only when requested. Ask a question for a missing or ambiguous reminder time. Never claim an action is done. Offer no tools during emotional support or casual chat. Keep titles in the selected language.'
-  const question = messages.at(-1).content.trim()
+  // A restatement such as "explain it simply" is still one question.
+  // Keep compound, sensitive and narrative requests on the full reply path.
+  const question = messages
+    .at(-1)
+    .content.trim()
+    .replace(
+      /[?.!,]?\s+(?:please )?(?:explain (?:it )?simply|in simple (?:terms|words)|in brief|briefly)[.!?]*$/i,
+      '',
+    )
   const single =
     spoken &&
     !enabled &&
-    /^(?:what|why|when|where|who|which|how (?:does|do|many|much|far|long))\b/i.test(question) &&
-    !/\b(?:and|or|my|me|i|we|should|steps|list|story|advice|health|medicine|dose)\b|\?.+\w/i.test(question)
+    /^(?:what|why|when|where|who|which|explain|tell me about|how (?:does|do|many|much|far|long))\b/i.test(
+      question,
+    ) &&
+    !/\b(?:and|or|my|me|i|we|should|steps|list|story|advice|health|medicine|dose)\b|\?.+\w/i.test(
+      question.replace(/^tell me about\s+/i, ''),
+    )
   const result = await request(base + '/v2/chat/completions', {
     method: 'POST',
     headers: { ...auth(key), 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model,
-      messages,
+      messages:
+        single && messages[0].role === 'system'
+          ? messages.map((m, i) =>
+              i === 0
+                ? {
+                    ...m,
+                    content:
+                      m.content + ' Answer the whole question in one short sentence. Use everyday words.',
+                  }
+                : m,
+            )
+          : messages,
       max_tokens: enabled ? 640 : spoken ? 96 : 280,
       ...(single ? { stream: true } : {}),
       ...(enabled

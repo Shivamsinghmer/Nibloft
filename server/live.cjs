@@ -45,6 +45,28 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
         answer?.abort()
         answer = undefined
       }
+      function prepareTurn(turn, text, tentative) {
+        const { id, context } = turn
+        if (!text || !context || id !== last || !prepare) return
+        const controller = new AbortController()
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
+        const question = context.prefix ? context.prefix + ' ' + text : text
+        const run = prepare(context, question, signal, (packet) => {
+          if (closed || answer !== controller || last !== id || signal.aborted) return
+          if (client.bufferedAmount > 512000) return close()
+          tell({ ...packet, id })
+        })
+        if (!run) return
+        answer = controller
+        if (!tentative) return run
+        // A late partial can start text generation only. Gate synthesis and
+        // playback on the exact final, including punctuation and corrections.
+        const confirmed = new Promise((resolve) => {
+          turn.draft = { text, controller, confirm: () => resolve(true) }
+          signal.addEventListener('abort', () => resolve(false), { once: true })
+        })
+        void run(confirmed).catch(close)
+      }
       function tell(payload) {
         if (client.readyState === 1) client.send(JSON.stringify(payload))
       }
@@ -81,27 +103,23 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
             warm?.()
             tell({ event: 'ready', ...(prepare ? { replies: true, continuations: true } : {}) })
           } else if (msg.event === 'error') close()
-          else if (msg.event === 'transcript.final') {
+          else if (msg.event === 'transcript.partial') {
+            const turn = finals[0]
+            if (!turn || turn.draft || turn.id !== last || !turn.context) return
+            const text = typeof msg.text === 'string' ? msg.text.trim() : ''
+            if (text.length <= 700 && /[?!.।]$/u.test(text) && !containsSecret(text))
+              prepareTurn(turn, text, true)
+          } else if (msg.event === 'transcript.final') {
             const turn = finals.shift()
             if (!turn) return close()
-            const { id, context } = turn
+            const { id, draft } = turn
             const text = typeof msg.text === 'string' ? msg.text.trim() : ''
+            const matches = draft && draft.text === text && !draft.controller.signal.aborted && id === last
+            if (draft && !matches) draft.controller.abort()
             if (text.length > 700 || containsSecret(text)) return tell({ event: 'blocked', id })
-            let run
-            if (text && context && id === last && prepare) {
-              const controller = new AbortController()
-              const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
-              // Only the conversational model gets the joined question.
-              // The phone still checks and routes the new utterance alone.
-              const question = context.prefix ? context.prefix + ' ' + text : text
-              run = prepare(context, question, signal, (packet) => {
-                if (closed || answer !== controller || last !== id) return
-                if (client.bufferedAmount > 512000) return close()
-                tell({ ...packet, id })
-              })
-              if (run) answer = controller
-            }
-            tell({ event: 'final', id, text, ...(run ? { audio: true } : {}) })
+            const run = matches ? undefined : prepareTurn(turn, text, false)
+            tell({ event: 'final', id, text, ...(matches || run ? { audio: true } : {}) })
+            if (matches) draft.confirm()
             if (run) void run().catch(close)
           }
         } catch {
