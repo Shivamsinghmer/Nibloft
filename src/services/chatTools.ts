@@ -41,6 +41,7 @@ export type ActivityStep = {
   state: 'working' | 'done' | 'review' | 'issue'
 }
 export type Tool = {
+  setupOnly?: true
   cancelledStep?: 'slackPost' | 'mail' | 'calendar' | 'read' | 'other'
   continuation?: true
   services?: NonNullable<ActivityStep['source']>[]

@@ -14,6 +14,7 @@ import { WorkspacePreview } from './WorkspacePreview'
 import { Action, Txt, styles as s, sub, purple } from '../ui'
 
 type Props = {
+  followRead?: (text: string) => boolean
   capture: (item: import('../services/lookups').Entry) => void
   chatResult: boolean
   starting: (label: string) => void
@@ -31,6 +32,7 @@ type Props = {
 }
 
 export function GoogleEditor({
+  followRead,
   capture,
   draft,
   dismiss,
@@ -52,7 +54,8 @@ export function GoogleEditor({
   const isMail = draft.app === 'gmail',
     share = w.kind === 'share',
     reply = w.kind === 'reply'
-  const allowed = !!account?.twoWay && live && !restricted && level >= 5 && !busy
+  const allowed =
+    !!account && (w.kind === 'read' || !!account.twoWay) && live && !restricted && level >= 5 && !busy
   const label = (send: boolean) =>
     t(
       isMail
@@ -167,7 +170,8 @@ export function GoogleEditor({
           : isMail && !w.body.trim()
             ? 'body'
             : undefined
-  useCallQuestion(missing, (text) => {
+  useCallQuestion(allowed && reading && followRead ? 'goal' : missing, (text) => {
+    if (reading && followRead && allowed && !signal.aborted) return followRead(text)
     if (!missing || signal.aborted || !allowed) return false
     const value = missing === 'recipient' ? spokenAddress(text) : text
     if (!value || (missing === 'title' && value.length > 200)) return false
@@ -287,7 +291,8 @@ export function GoogleEditor({
           )}
         </Txt>
         {!!w.source?.sender && <Txt size={14}>{w.source.sender}</Txt>}
-        {(isMail || share) &&
+        {!reading &&
+          (isMail || share) &&
           field(
             'to',
             draft.workflow?.guided && !reply && !w.to ? t('Who should receive this?') : t('Recipient'),
@@ -305,6 +310,7 @@ export function GoogleEditor({
           </Txt>
         )}
         {reading && w.file && <Txt>{w.file.before}</Txt>}
+        {reading && isMail && <Txt>{w.body}</Txt>}
         {w.preview && <WorkspacePreview work={w} set={set} busy={busy} />}
         {w.kind === 'create' && w.format === 'sheets' && (
           <Txt size={14} color={sub}>

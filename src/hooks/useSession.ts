@@ -11,7 +11,7 @@ import { useBriefing } from './useBriefing'
 import { useRecall } from './useRecall'
 import { useAgentWork } from './useAgentWork'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { callReads } from '../services/callReads'
+import { sessionReads } from '../services/sessionReads'
 import { Alert } from '../services/dialogs'
 import { AccessibilityInfo, BackHandler, Keyboard } from 'react-native'
 import { initial, type Preferences, type Task } from '../model'
@@ -46,6 +46,8 @@ export function useSessionState() {
   const { stop, speak } = playback
   const [restricted, restrict] = useState(false)
   const recall = useRecall(restricted ? { ...prefs, ready: false } : prefs, t, tasks)
+  const appReads = useRef<ReturnType<typeof sessionReads> | null>(null)
+  const [chatRevision, restartChat] = useState(0)
   const chat = useChat(
     prefs,
     language,
@@ -59,6 +61,7 @@ export function useSessionState() {
     tasks,
     restrictSession,
     restricted,
+    (tool) => appReads.current?.offer(tool),
   )
   const { clearChat, disableLive, messages, draft } = chat
   const inCall = calling && chat.live && screen === 'chat' && level >= 5 && language.provider === 'Sarvam'
@@ -69,20 +72,22 @@ export function useSessionState() {
   const [resumeAt, setResumeAt] = useState<number>()
   const [draftNote, stageNote] = useState<CallNote>()
   const scope = bookKey(prefs)
-  const voiceReads = useRef<ReturnType<typeof callReads> | null>(null)
   useLayoutEffect(() => {
-    if (!inCall || !scope || restricted || chat.listening || AppState.currentState !== 'active') return
-    const access = callReads()
-    voiceReads.current = access
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') access.end()
-    })
+    if (screen !== 'chat' || !chat.live || !scope || restricted || chat.listening) return
+    function foreground(state: string) {
+      if (state === 'active') appReads.current ??= sessionReads()
+      else {
+        appReads.current?.end()
+        appReads.current = null
+      }
+    }
+    foreground(AppState.currentState)
+    const sub = AppState.addEventListener('change', foreground)
     return () => {
-      access.end()
-      voiceReads.current = null
+      foreground('inactive')
       sub.remove()
     }
-  }, [inCall, scope, restricted, chat.listening])
+  }, [screen, inCall, scope, restricted, chat.live, chat.listening, chatRevision])
   const noteScope = useRef('')
   function beginCall(at?: number) {
     if (!scope || !chat.live || screen !== 'chat' || inCall) return
@@ -133,7 +138,8 @@ export function useSessionState() {
     )
   }
   function resetConversation() {
-    voiceReads.current?.end()
+    appReads.current?.end()
+    restartChat((v) => v + 1)
     notebook.current?.discard()
     stageNote(undefined)
     clearChat()
@@ -418,9 +424,9 @@ export function useSessionState() {
     ...language,
     ...playback,
     ...chat,
-    voiceReads,
+    appReads,
     offerCallAction(action: Action) {
-      if (action.type === 'tool') voiceReads.current?.offer(action)
+      if (action.type === 'tool') appReads.current?.offer(action)
       chat.offerCallAction(action)
     },
     disableLive: async () => {

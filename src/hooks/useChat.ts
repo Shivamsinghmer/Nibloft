@@ -59,6 +59,7 @@ export function useChat(
   tasks: Task[],
   restrictSession: () => void,
   restricted: boolean,
+  offerLookup: (tool: Tool) => void,
 ) {
   const { who, level } = prefs
   const audible = useRef(false)
@@ -417,6 +418,8 @@ export function useChat(
     if (available) recall.select(lastCall?.at)
     if (fromDraft) planMode(false)
     answer.motion = answer.action ? 5 : expression
+    if (live && chatVisible && !wantsPlan && local?.type === 'tool' && answer.action === local)
+      offerLookup(local)
     setMessages((current) => [...current.filter((m) => m !== mine), mine, answer])
     if (answer.remote && audible.current) void speakReply(answer.text, answer.motion)
     if (prefs.sound && answer.scene !== undefined) speak(who, answer.scene, expression)

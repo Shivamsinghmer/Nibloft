@@ -86,7 +86,9 @@ function safe(text: string) {
 export function connectedProposal(raw: string, level: number, now: number): Tool | undefined {
   if (![5, 6, 7].includes(level) || raw.length > 700 || !safe(raw)) return
   const q = raw.trim().replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
-  return offerPlan(q, directProposal(q, now))
+  const tool = offerPlan(q, directProposal(q, now))
+  if (tool?.external?.lookup && /^(?:connect|link)\b/i.test(q)) tool.setupOnly = true
+  return tool
 }
 
 function directProposal(q: string, now: number): Tool | undefined {

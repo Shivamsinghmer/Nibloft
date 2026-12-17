@@ -11,12 +11,15 @@ import { formats } from '../services/workspace'
 import type { Entry } from '../services/lookups'
 import type { Tool } from '../services/chatTools'
 import { Alert } from '../services/dialogs'
+import { withReadSignal, type ReadRequest } from '../services/sessionReads'
+import { reviewRead } from '../services/readReview'
 import { Action, Tap, Txt, Icon, styles as s, sub, purple } from '../ui'
 import { AppMark } from './AppMarks'
 import { details } from './ConnectedResults'
 
 export function AppFollowUp({
   tool,
+  previewAccess,
   account,
   busy,
   signal,
@@ -25,6 +28,7 @@ export function AppFollowUp({
   cancel,
 }: {
   tool: Tool
+  previewAccess: (row: Entry) => ReadRequest | undefined
   account?: Account | null
   busy: boolean
   signal: AbortSignal
@@ -32,7 +36,7 @@ export function AppFollowUp({
   enter: (draft: Draft) => void
   cancel: () => void
 }) {
-  const { t, appContext, live, restricted, level } = useSession()
+  const { t, appContext, live, restricted, level, lang, inCall } = useSession()
   const plan = appContext.get(tool)
   const ready = !!(
     plan &&
@@ -47,7 +51,8 @@ export function AppFollowUp({
     if (busy || !ready || !plan || !account || signal.aborted || appContext.get(tool) !== plan) return
     const { intent } = plan
     const needs = needsRead(row, intent)
-    const proceed = () =>
+    const access = intent.kind === 'prepare' ? previewAccess(row) : undefined
+    const proceed = (grant = false) =>
       void run(async () => {
         const check = async () => {
           const current = await accountFor(row.app)
@@ -55,16 +60,22 @@ export function AppFollowUp({
             throw Error('stale')
         }
         await check()
+        if (grant && !access?.allow()) throw Error('stale')
         let prepared: GoogleWork | undefined
         if (needs) {
-          if (intent.kind === 'prepare') prepared = await prepareSelected(intent.work, row, signal)
+          if (intent.kind === 'prepare' && !(row.app === 'gmail' && intent.work.kind === 'read'))
+            prepared = await withReadSignal(signal, access, (abort) =>
+              prepareSelected(intent.work, row, abort),
+            )
           else if (row.app === 'drive') prepared = await prepareSelected(freshWork('read'), row, signal)
           else {
             const { id, app, expires, accountId } = row
-            const result = await executeApproved(
-              { ...blank(app), lookup: { message: { id, app, expires, accountId } } },
-              accountId,
-              signal,
+            const result = await withReadSignal(signal, access, (abort) =>
+              executeApproved(
+                { ...blank(app), lookup: { message: { id, app, expires, accountId } } },
+                accountId,
+                abort,
+              ),
             )
             if (
               !Array.isArray(result) ||
@@ -75,21 +86,21 @@ export function AppFollowUp({
               result[0].accountId !== accountId
             )
               throw Error('stale')
-            prepared = { ...freshWork('read'), source: row, body: result[0].body }
+            prepared = { ...freshWork('read'), title: row.text, source: row, body: result[0].body }
           }
           await check()
+          if (access && !access.valid()) throw Error('stale')
         }
         enter(followDraft(plan, row, Date.now(), prepared))
       })
     if (!needs) return proceed()
-    Alert.alert(
-      t('Read') + ' · ' + (row.format ? formats[row.format].name : apps[row.app]),
-      [account.label, details(row, t), row.text, t('Read only')].filter(Boolean).join('\n\n'),
-      [
-        { text: t('Cancel'), style: 'cancel', onPress: cancel },
-        { text: t('Read'), onPress: proceed },
-      ],
-    )
+    const summary = [account.label, details(row, t), row.text, t('Read only')].filter(Boolean).join('\n\n')
+    if (access && (access.permitted || (intent.kind === 'prepare' && intent.work.kind === 'read')))
+      return reviewRead(access, lang, inCall, t, summary, proceed, cancel)
+    Alert.alert(t('Read') + ' · ' + (row.format ? formats[row.format].name : apps[row.app]), summary, [
+      { text: t('Cancel'), style: 'cancel', onPress: cancel },
+      { text: t('Read'), onPress: () => proceed() },
+    ])
   }
   useCallQuestion(
     ready && !busy && plan && plan.rows.length > 1 ? 'choice' : undefined,

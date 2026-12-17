@@ -80,6 +80,7 @@ function intentFor(q: string, row: Entry, now: number): Intent | undefined {
   if (app !== 'tasks' && /^(?:add|save|put) it (?:to|in|on) (?:my )?google tasks$/i.test(q))
     return { kind: 'transfer', target: { app: 'tasks' } }
   if (app === 'gmail') {
+    if (/^(?:read|open|show) it$/i.test(q)) return { kind: 'prepare', work: freshWork('read') }
     const reply =
       /^(draft a reply|reply|respond|send a reply)(?: to it)?(?:(?:,? (?:saying|with|that)|:)\s+(.+))?$/i.exec(
         q,
