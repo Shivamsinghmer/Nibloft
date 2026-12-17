@@ -20,7 +20,7 @@ With live replies enabled, try “Help me prepare a pitch deck about solar power
 
 - The planner receives the displayed goal and the names of available integrations. Nibloft masks email addresses, channel tags and web links before planning. Check the preview for other private information.
 - A plan can include one initial source lookup and up to five steps in total. Select which result to use. You can keep the excerpt on the device or approve using the displayed text for AI drafting.
-- Each lookup and write has its own approval. Check the destination, wording, dates and times. Sharing a file link preserves its existing permissions. A Slack channel must include the Nibloft app.
+- In a live call, ask “Show my calendar” or “Show my Slack messages”. Choose **Read once** for just that request or **Allow for this call** for the displayed calendar and Slack channel. This permission ends when the call ends or the app leaves the foreground. Chat, other apps and multi-step plans still ask separately. Every connected-app write requires a tap. Sharing a link keeps the file’s permissions. Add Nibloft to the Slack channel first.
 - For new items, Nibloft checks the returned record in Google or the Slack post receipt. This confirms the provider's record. It cannot tell whether someone opened the email or file. If a result is uncertain, check the destination before trying again. Cancelling leaves earlier approved steps in place.
 
 ## Actions in Chat

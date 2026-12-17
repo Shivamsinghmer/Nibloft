@@ -10,7 +10,8 @@ import { AppState } from 'react-native'
 import { useBriefing } from './useBriefing'
 import { useRecall } from './useRecall'
 import { useAgentWork } from './useAgentWork'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { callReads } from '../services/callReads'
 import { Alert } from '../services/dialogs'
 import { AccessibilityInfo, BackHandler, Keyboard } from 'react-native'
 import { initial, type Preferences, type Task } from '../model'
@@ -68,6 +69,20 @@ export function useSessionState() {
   const [resumeAt, setResumeAt] = useState<number>()
   const [draftNote, stageNote] = useState<CallNote>()
   const scope = bookKey(prefs)
+  const voiceReads = useRef<ReturnType<typeof callReads> | null>(null)
+  useLayoutEffect(() => {
+    if (!inCall || !scope || restricted || chat.listening || AppState.currentState !== 'active') return
+    const access = callReads()
+    voiceReads.current = access
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') access.end()
+    })
+    return () => {
+      access.end()
+      voiceReads.current = null
+      sub.remove()
+    }
+  }, [inCall, scope, restricted, chat.listening])
   const noteScope = useRef('')
   function beginCall(at?: number) {
     if (!scope || !chat.live || screen !== 'chat' || inCall) return
@@ -118,6 +133,7 @@ export function useSessionState() {
     )
   }
   function resetConversation() {
+    voiceReads.current?.end()
     notebook.current?.discard()
     stageNote(undefined)
     clearChat()
@@ -402,6 +418,11 @@ export function useSessionState() {
     ...language,
     ...playback,
     ...chat,
+    voiceReads,
+    offerCallAction(action: Action) {
+      if (action.type === 'tool') voiceReads.current?.offer(action)
+      chat.offerCallAction(action)
+    },
     disableLive: async () => {
       if (prefs.routine?.sources)
         update({ routine: { ...prefs.routine, sources: undefined, automation: undefined } })

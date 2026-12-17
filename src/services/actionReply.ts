@@ -1,6 +1,6 @@
 import type { Action } from './actions'
 import type { Draft } from './connected'
-import type { ActivityStep } from './chatTools'
+import type { ActivityStep, Tool } from './chatTools'
 import type { Message } from '../model'
 
 // These facts are recorded only after the provider confirms a write.
@@ -22,6 +22,33 @@ export function receiptFor(d: Draft) {
 }
 
 type Receipt = NonNullable<ReturnType<typeof receiptFor>>
+export function cancelledStep(d?: Draft): NonNullable<Tool['cancelledStep']> {
+  if (!d) return 'other'
+  if (d.lookup || d.google?.kind === 'read') return 'read'
+  if (d.app === 'slack' && !d.item) return 'slackPost'
+  if (d.app === 'gmail' && d.google) return 'mail'
+  if (d.app === 'calendar') return 'calendar'
+  return 'other'
+}
+const cancelled = {
+  slackPost: [
+    'I cancelled the Slack post.',
+    'Slack पर पोस्ट करना रद्द कर दिया।',
+    'Slack post cancel kar di.',
+  ],
+  mail: [
+    'I cancelled the email. Nothing was sent.',
+    'ईमेल रद्द कर दिया। कुछ नहीं भेजा।',
+    'Email cancel kar di. Kuch nahi bheja.',
+  ],
+  calendar: [
+    'I cancelled that calendar change.',
+    'कैलेंडर में बदलाव रद्द कर दिया।',
+    'Calendar ka change cancel kar diya.',
+  ],
+  read: ['I closed the search.', 'खोज बंद कर दी।', 'Search band kar di.'],
+  other: ['I cancelled that step.', 'यह कदम रद्द कर दिया।', 'Ye step cancel kar diya.'],
+}
 type Translate = (s: string) => string
 const confirmations: Record<Receipt, [string, string]> = {
   email: ['I sent the email.', 'Send'],
@@ -81,10 +108,34 @@ export function actionReply(action: Action | undefined, t: Translate, lang: numb
       : ['I removed that reminder from My day.', 'रिमाइंडर हटा दिया।', 'Reminder hata diya.'][which]
   }
   const english = lang === 0 || lang === 1
+  const voiceLang = lang === 2 ? 1 : lang === 3 ? 2 : 0
   const steps =
     action.type === 'tool' && action.key === 'connected'
       ? confirmedSteps(action.activity || [], t, english)
       : ''
+  if (action.type === 'tool' && action.key === 'connected' && action.status !== 'unknown') {
+    const last = action.activity?.at(-1)
+    if (
+      last?.label === 'Search' &&
+      last.state === 'done' &&
+      last.count === 0 &&
+      (action.status === 'saved' || action.cancelledStep === 'read')
+    ) {
+      const empty =
+        last.source === 'calendar' && lang <= 3
+          ? [
+              'I found no events in that time range.',
+              'इस समय में कोई इवेंट नहीं मिला।',
+              'Is time mein koi event nahi mila.',
+            ][voiceLang]
+          : [last.source && services[last.source], t('No results')].filter(Boolean).join(' · ')
+      return [steps, empty].filter(Boolean).join(' ')
+    }
+    if (action.status === 'dismissed' && action.cancelledStep) {
+      const reason = lang <= 3 ? cancelled[action.cancelledStep][voiceLang] : t('Cancel') + ' · ' + t('Done')
+      return [steps, reason].filter(Boolean).join(' ')
+    }
+  }
   if (action.status !== 'saved') {
     const reason =
       action.status === 'unknown'

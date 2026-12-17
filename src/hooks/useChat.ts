@@ -100,6 +100,7 @@ export function useChat(
     activity?: Tool['activity'],
     reviewedDue?: number,
     selectedResult?: boolean,
+    cancelledStep?: Tool['cancelledStep'],
   ) {
     const savedAt = status === 'saved' ? Date.now() : undefined
     setMessages((old) =>
@@ -112,6 +113,7 @@ export function useChat(
                 ...tool,
                 status,
                 activity,
+                ...(cancelledStep ? { cancelledStep } : {}),
                 savedAt,
                 ...(selectedResult ? { selectedResult: true as const } : {}),
                 ...(reviewedDue ? { newDue: reviewedDue } : {}),

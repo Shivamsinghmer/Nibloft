@@ -1,6 +1,8 @@
 import { useCallQuestion } from '../hooks/useCallQuestion'
 import { spokenDay, spokenTime } from '../services/callQuestions'
-import { receiptFor } from '../services/actionReply'
+import { cancelledStep, receiptFor } from '../services/actionReply'
+import { directCallRead, type CallRead } from '../services/callReads'
+import { callReadCopy } from '../services/callReadCopy'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   applyComposition,
@@ -97,6 +99,9 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     appContext,
     live,
     inCall,
+    lang,
+    voiceReads,
+    offerCallAction,
     screen,
     messages,
     stop,
@@ -240,6 +245,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         history.current.filter((e) => e.state !== 'review'),
         undefined,
         !!selection,
+        status === 'dismissed' ? cancelledStep(draft) : undefined,
       )
     open('')
   }
@@ -267,6 +273,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       rows.some((row) => row.app !== app || row.accountId !== account.id)
     )
       return false
+    // A fresh spoken lookup can replace the list without selecting an item.
+    const lookup = connectedProposal(text, level, Date.now())
+    if (lookup && directCallRead(lookup) && voiceReads.current) {
+      finish('saved')
+      offerCallAction(lookup)
+      return true
+    }
     appContext.remember(rows)
     const next = appContext.ask(text)
     if (!next) return false
@@ -526,7 +539,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         ]
       : [{ text: t('Cancel'), style: 'cancel' as const }]
   }
-  function approveRead(d: Draft, a: Account) {
+  function approveRead(d: Draft, a: Account, call?: CallRead) {
     if (
       job.current ||
       !d.lookup ||
@@ -538,10 +551,58 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     const expires = Date.now() + 120000
     const confirmed = {
       ...freezeReview(d, accounts),
-      channel: d.transferTo === 'slack' ? undefined : d.channel,
+      channel: call && d.app === 'slack' ? a.channel : d.transferTo === 'slack' ? undefined : d.channel,
       lookup: { ...d.lookup, anchor: Date.now() },
     }
     const single = canReadSingle(confirmed)
+    const read = (grant = false) =>
+      void run(async () => {
+        if (Date.now() >= expires || (call && !call.valid())) throw Error('stale')
+        if (grant && !call?.allow()) throw Error('stale')
+        const controller = new AbortController()
+        const abort = () => controller.abort()
+        const signal = life.current.signal
+        signal.addEventListener('abort', abort)
+        call?.signal.addEventListener('abort', abort)
+        try {
+          record('Search', 'working', d.lookup?.format || d.app)
+          const result = await executeApproved(confirmed, a.id, controller.signal)
+          if (!Array.isArray(result)) throw Error()
+          if (controller.signal.aborted) throw Error('stale')
+          record('Search', 'done', d.lookup?.format || d.app, result.length)
+          if (call && !result.length) return finish('saved')
+          remember(d)
+          if (confirmed.workflow?.guided) set(confirmed)
+          show(result)
+          if (single && result.length === 1 && Date.now() < expires)
+            await prepareSelectedEmail(confirmed, a, result[0])
+          else if (confirmed.workflow?.guided)
+            record(result.length ? 'Which one should I use?' : 'No results', 'review', d.app)
+        } finally {
+          signal.removeEventListener('abort', abort)
+          call?.signal.removeEventListener('abort', abort)
+        }
+      })
+    if (call) {
+      if (call.permitted) return read()
+      const copy = callReadCopy(lang)
+      const targets = call.scopes.map(({ app, label, channel }) =>
+        [apps[app], label, channel && !label.includes(channel) ? channel : ''].filter(Boolean).join(' · '),
+      )
+      return Alert.alert(
+        call.scopes.map((s) => apps[s.app]).join(' + '),
+        [
+          t('Read') + ' · ' + connectedName(d) + '\n' + scope(confirmed, t),
+          copy.info,
+          targets.join('\n'),
+        ].join('\n\n'),
+        [
+          { text: copy.allow, onPress: () => read(true) },
+          { text: copy.once, onPress: () => read() },
+          { text: t('Cancel'), style: 'cancel', onPress: () => finish('dismissed') },
+        ],
+      )
+    }
     const review = [
       a.label,
       d.workflow?.guided ? proposalTitle(d) : '',
@@ -553,29 +614,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     Alert.alert(
       t('Read') + ' · ' + connectedName(d),
       review,
-      [
-        ...reviewOptions(d),
-        {
-          text: t('Read'),
-          onPress: () =>
-            void run(async () => {
-              if (Date.now() > expires) throw Error()
-              record('Search', 'working', d.lookup?.format || d.app)
-              const result = await executeApproved(confirmed, a.id, life.current.signal)
-              if (!Array.isArray(result)) throw Error()
-              if (!life.current.signal.aborted) {
-                record('Search', 'done', d.lookup?.format || d.app, result.length)
-                remember(d)
-                if (confirmed.workflow?.guided) set(confirmed)
-                show(result)
-                if (single && result.length === 1 && Date.now() < expires)
-                  await prepareSelectedEmail(confirmed, a, result[0])
-                else if (confirmed.workflow?.guided)
-                  record(result.length ? 'Which one should I use?' : 'No results', 'review', d.app)
-              }
-            }),
-        },
-      ],
+      [...reviewOptions(d), { text: t('Read'), onPress: () => read() }],
       undefined,
       history.current,
     )
@@ -665,8 +704,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       history.current,
     )
   }
-  // Only open the next preview. All reads and writes still enter through
-  // the original one-shot dialog callbacks with fresh account checks.
+  // Only a fresh caller request can consume the call's read-only approval.
+  // All writes still enter through one-shot previews.
   useEffect(() => {
     if (
       busy ||
@@ -682,6 +721,26 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       suggested.current.add('plan')
       preparePlan()
       return
+    }
+    if (
+      inCall &&
+      chatResult &&
+      tool &&
+      draft &&
+      draft === tool.external &&
+      account &&
+      !planning &&
+      !items &&
+      !issue &&
+      !busy &&
+      !suggested.current.has('call-read')
+    ) {
+      const call = voiceReads.current?.take(tool, accounts)
+      if (call) {
+        suggested.current.add('call-read')
+        approveRead(draft, account, call)
+        return
+      }
     }
     if (
       planning ||
@@ -700,7 +759,21 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     suggested.current.add(key)
     if (draft.lookup) approveRead(draft, account)
     else if (payload(draft, Date.now())) approve(draft, account)
-  }, [busy, live, restricted, level, planning, flow?.index, account?.id, items, issue, draft])
+  }, [
+    busy,
+    live,
+    restricted,
+    level,
+    planning,
+    flow?.index,
+    account?.id,
+    items,
+    issue,
+    draft,
+    inCall,
+    chatResult,
+    tool,
+  ])
   function connectionLabel(key: AppKey, grouped = false) {
     const a = accounts[key]
     if (!a) return t('Connect')
