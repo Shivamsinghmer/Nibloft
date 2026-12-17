@@ -9,6 +9,9 @@ src/*
 !src/data/
 src/data/*
 !src/data/languages.json
+!src/services/
+src/services/*
+!src/services/spokenText.ts
 !supabase/
 supabase/*
 !supabase/functions/

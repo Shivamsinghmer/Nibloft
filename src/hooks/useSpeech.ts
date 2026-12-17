@@ -11,6 +11,7 @@ import { clips } from '../assets'
 import { voiceIndex, type Preferences } from '../model'
 import { synthesize } from '../services/api'
 import { characterReply } from '../services/characterVoice'
+import { spokenText } from '../services/spokenText'
 import { toWave } from '../services/wave'
 import { devicePCM } from '../services/deviceVoice'
 
@@ -20,7 +21,7 @@ async function phoneVoice(locale: string, text: string, who: number, signal: Abo
   const cancel = () => device.cancel()
   signal.addEventListener('abort', cancel, { once: true })
   try {
-    const uri = await device.render(locale, text, who)
+    const uri = await device.render(locale, spokenText(text), who)
     if (!uri) return
     const file = new File(uri)
     try {
@@ -114,7 +115,8 @@ export function useSpeech(
     stop()
     const id = generation.current
     const rate = [1.05, 0.93, 0.88][who]
-    let cues = wordCues(text, rate)
+    const spoken = spokenText(text)
+    let cues = wordCues(spoken, rate)
     let anchor = Date.now()
     const finish = () => {
       if (id === generation.current) {
@@ -122,10 +124,10 @@ export function useSpeech(
         onFinish?.()
       }
     }
-    Speech.speak(text, {
+    Speech.speak(spoken, {
       language: locale,
       rate,
-      pitch: [1.45, 1.21, 1.32][who],
+      pitch: [1.54, 1.46, 1.39][who],
       onStart: () => {
         if (id !== generation.current) return
         anchor = Date.now()
@@ -133,7 +135,7 @@ export function useSpeech(
       },
       onBoundary: ({ charIndex, charLength }: { charIndex: number; charLength: number }) => {
         if (id !== generation.current || !Number.isFinite(charIndex)) return
-        cues = wordCues(text.slice(charIndex, charIndex + (charLength || 1)), rate)
+        cues = wordCues(spoken.slice(charIndex, charIndex + (charLength || 1)), rate)
         anchor = Date.now()
       },
       onDone: finish,

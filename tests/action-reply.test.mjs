@@ -29,6 +29,7 @@ test('saving a draft, sending, editing, sharing, and adding a plan have distinct
   assert.match(reply('saved', event(receiptFor({ app: 'drive', google: { kind: 'edit' } }))), /edits/)
   assert.match(reply('saved', event(receiptFor({ app: 'drive', google: { kind: 'share' } }))), /shared/)
   assert.equal(actionReply({ type: 'plan', status: 'saved' }, t, 1), 'I added your plan to My day.')
+  assert.equal(actionReply({ type: 'plan', status: 'removed' }, t, 1), 'My day · Removed')
   assert.equal(
     actionReply({ type: 'tool', key: 'complete', status: 'saved' }, t, 1),
     'I marked the task as done.',

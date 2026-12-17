@@ -1,9 +1,10 @@
 // Shift only the companion's output. The two read heads run faster than real
 // time and crossfade at similar waveforms, keeping every network frame intact.
 const characters = [
-  { semitones: 5.5, brightness: 0.33, echo: 0, delay: 0 },
-  { semitones: 3.5, brightness: -0.18, echo: 0.07, delay: 0.019 },
-  { semitones: 4.25, brightness: 0.08, echo: 0.16, delay: 0.052 },
+  // Keep playback at 1x. Zippy is bright, Folio round, Inky soft and airy.
+  { semitones: 7.5, brightness: 0.19, echo: 0, delay: 0 },
+  { semitones: 6.5, brightness: -0.08, echo: 0.05, delay: 0.019 },
+  { semitones: 5.75, brightness: 0.05, echo: 0.1, delay: 0.043 },
 ]
 export function characterVoice(who: number, rate: number) {
   const profile = characters[who]

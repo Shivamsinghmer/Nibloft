@@ -1,6 +1,6 @@
 {
   "name": "nibloft",
-  "version": "1.44.0",
+  "version": "1.44.1",
   "main": "index.ts",
   "private": true,
   "scripts": {

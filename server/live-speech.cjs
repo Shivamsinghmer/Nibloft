@@ -1,6 +1,7 @@
 'use strict'
 const { WebSocket } = require('ws')
 const { speechConfig } = require('./voice.cjs')
+const { spokenText } = require('../src/services/spokenText.ts')
 
 // Some 24 kHz streams start with a tiny transient followed by ~100 ms of
 // silence. Examine only the first packet, keep 12 ms before the first
@@ -99,7 +100,7 @@ function liveSpeech(key, dial = (url, options) => new WebSocket(url, options)) {
         }
         try {
           ws.send(JSON.stringify({ type: 'config', data: speechConfig(input, true) }))
-          ws.send(JSON.stringify({ type: 'text', data: { text: input.text } }))
+          ws.send(JSON.stringify({ type: 'text', data: { text: spokenText(input.text) } }))
           ws.send(JSON.stringify({ type: 'flush' }))
         } catch {
           cancel()

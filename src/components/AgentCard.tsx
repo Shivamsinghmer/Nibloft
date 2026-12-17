@@ -135,7 +135,7 @@ export function AgentCard({ action }: { action: Action }) {
           <Icon n="clock" color="#8C510E" size={20} />
         ) : status ? (
           <Txt color={inks[tone]} size={13} font="Bold">
-            {t(resolved ? 'Done' : 'Cancel')}
+            {t(resolved ? 'Done' : status === 'removed' ? 'Removed' : 'Cancel')}
           </Txt>
         ) : (
           <Icon n="next" color={inks[tone]} />
@@ -317,6 +317,7 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
   const {
     tasks,
     undoRun,
+    closePlan,
     t,
     busy,
     work,
@@ -341,7 +342,13 @@ export function RunSummary({ id, onPress }: { id: string; onPress?: () => void }
   function undo() {
     Alert.alert(t('Delete') + ' · ' + items.length, items.map((v) => v.name).join('\n'), [
       { text: t('Cancel'), style: 'cancel' },
-      { text: t('Delete'), style: 'destructive', onPress: () => void undoRun(id) },
+      {
+        text: t('Delete'),
+        style: 'destructive',
+        onPress: async () => {
+          if (await undoRun(id)) closePlan(id, 'removed')
+        },
+      },
     ])
   }
   return (

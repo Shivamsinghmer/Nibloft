@@ -2,6 +2,7 @@
 const { WebSocket, WebSocketServer } = require('ws')
 const { pipeline } = require('node:stream/promises')
 const { Readable } = require('node:stream')
+const { spokenText } = require('../src/services/spokenText.ts')
 
 // All provider addresses, model IDs, voices and audio formats are server-owned.
 const { globalListen, world } = require('./international.cjs')
@@ -141,7 +142,7 @@ function speechConfig({ who, text, language }, stream) {
   }
 }
 async function speechBody(input, key, request, signal, stream) {
-  const payload = { model: 'bulbul:v4-flash', text: input.text, ...speechConfig(input, stream) }
+  const payload = { model: 'bulbul:v4-flash', text: spokenText(input.text), ...speechConfig(input, stream) }
   const upstream = await request('https://api.sarvam.ai/text-to-speech/stream', {
     method: 'POST',
     headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },

@@ -8,7 +8,7 @@ export type Plan = {
   steps: Step[]
   voiceReminder?: boolean
   savedAt?: number
-  status?: 'saved' | 'dismissed'
+  status?: 'saved' | 'dismissed' | 'removed'
 }
 export type Action = Plan | Tool | { type: 'day' | 'game' | 'study' | 'moods' | 'memory' }
 export const activityNames = {

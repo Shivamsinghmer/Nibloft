@@ -649,7 +649,7 @@ export function CallRoom() {
                 n={
                   status === 'unknown'
                     ? 'refresh'
-                    : status === 'dismissed'
+                    : status === 'dismissed' || status === 'removed'
                       ? 'close'
                       : status
                         ? 'check'
@@ -672,7 +672,9 @@ export function CallRoom() {
                         ? 'Check the app before retrying'
                         : status === 'saved'
                           ? 'Done'
-                          : 'Cancel',
+                          : status === 'removed'
+                            ? 'Removed'
+                            : 'Cancel',
                     ) + ' · '
                   : '') + lastTitle}
               </Txt>

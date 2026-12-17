@@ -36,6 +36,22 @@ function setup(t) {
   return { connections, synthesis }
 }
 const input = { language: 'en-IN', who: 2, text: 'Water bends light.' }
+test('socket and HTTP speak headings as words without rewriting the visible answer', async (t) => {
+  const { synthesis, connections } = setup(t)
+  const line = { ...input, text: 'STEP 1: Read the PDF step-by-step.' }
+  const expected = 'step 1: Read the PDF step by step.'
+  const controller = new AbortController()
+  const stream = synthesis.stream(line, controller.signal)
+  assert.equal(connections[0].sent[1].data.text, expected)
+  await stream.cancel()
+  const { speechBody } = require('../voice.cjs')
+  const request = async (_, init) => {
+    assert.equal(JSON.parse(init.body).text, expected)
+    return new Response(new Uint8Array(4), { headers: { 'content-type': 'audio/pcm' } })
+  }
+  for (const live of [true, false]) await speechBody(line, 'test', request, controller.signal, live)
+  assert.equal(line.text, 'STEP 1: Read the PDF step-by-step.')
+})
 test('an individual call reuses speech only after final and preserves mascot settings', async (t) => {
   const { synthesis, connections } = setup(t)
   const ws = connections[0]

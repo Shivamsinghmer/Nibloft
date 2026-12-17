@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.44.0",
+    "version": "1.44.1",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -24,7 +24,7 @@
         "backgroundColor": "#F6F2FF"
       },
       "package": "app.nibloft.companion",
-      "versionCode": 56,
+      "versionCode": 57,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [

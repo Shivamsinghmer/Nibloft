@@ -86,7 +86,7 @@ function buildMessages(
         ' ' +
         speech +
         (spoken
-          ? ''
+          ? ' Speak in character using natural sentence case. Avoid headings and emphasis in capitals. Only spell words letter by letter when asked.'
           : ' Stay in character in every language. Express this personality using natural local phrasing, without English catchphrases or translations in parentheses. Keep it easy to say aloud, usually one or two short sentences.'),
     },
     ...history.map((content, i) => ({ role: i % 2 ? 'assistant' : 'user', content })),
