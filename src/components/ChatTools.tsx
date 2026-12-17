@@ -1,5 +1,9 @@
 import { useCallQuestion } from '../hooks/useCallQuestion'
 import { reminderAnswer } from '../services/callQuestions'
+import { changedTime, matchesTask } from '../services/taskFollowUp'
+import { clockMessage } from '../services/deviceClock'
+import { Due } from './AgentCard'
+import { dueTime, type Task } from '../model'
 import React, { useState } from 'react'
 import { TextInput, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -134,7 +138,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
     liveEnabled,
   } = useSession()
   const { key, enabled } = tool
-  const task = tasks.find((v) => v.id === tool.taskId && (key === 'remove' || !v.done))
+  const task = tasks.find((v) => matchesTask(tool, v) && (key === 'remove' || !v.done))
   const [label, icon] = tools[key]
   const destructive = key === 'clear' || key === 'remove' || key === 'live'
   const title =
@@ -219,6 +223,7 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
     }
   }
   if (tool.taskId && !task) return <Action text={t('My tasks')} onPress={() => open('day')} />
+  if (key === 'reschedule' && task) return <TaskTimeReview key={task.id} task={task} tool={tool} />
   if (key === 'live' && !liveEnabled) return <Action text={t('Live replies')} onPress={() => open('live')} />
   return (
     <>
@@ -241,6 +246,12 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
           <Txt selectable>
             {task.name}
             {task.alarm ? ' · ' + t('Remove reminder') : ''}
+          </Txt>
+        )}
+        {task?.due && <Due due={task.due} daily={task.daily} />}
+        {(task?.clock === 'alarm' || task?.clock === 'timer') && (
+          <Txt color={sub} size={14}>
+            {clockMessage(prefs.lang, 'manage')}
           </Txt>
         )}
         {(key === 'clear' || key === 'live') && <Txt color={sub}>{t('End this chat?')}</Txt>}
@@ -271,6 +282,132 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
         </Txt>
       </Tap>
       <Action soft disabled={locked} icon="close" text={t('Cancel')} onPress={() => finish('dismissed')} />
+    </>
+  )
+}
+
+function TaskTimeReview({ task, tool }: { task: Task; tool: Tool }) {
+  const { t, lang, edit, resolveTool, open, busy, restricted, level } = useSession()
+  const [due, choose] = useState(tool.newDue)
+  const [value, write] = useState('')
+  const [invalid, flag] = useState(false)
+  const [pending, lock] = useState(false)
+  const removing = !!tool.clearAlert
+  const locked = busy || pending || restricted || level < 5
+  function preview(at: number) {
+    choose(at)
+    flag(false)
+    write('')
+  }
+  function parse(text: string) {
+    const at = changedTime(text, task, Date.now())
+    if (!at || at === task.due) return false
+    preview(at)
+    return true
+  }
+  useCallQuestion(!locked && !removing && !due ? 'when' : undefined, parse, task.id)
+  async function apply() {
+    if (locked || !matchesTask(tool, task)) return
+    if (!removing && (!due || due <= Date.now() || due === task.due)) {
+      choose(undefined)
+      flag(true)
+      return
+    }
+    lock(true)
+    try {
+      if (await edit(task, removing ? 'remove' : { due: due! })) {
+        resolveTool(tool, 'saved', undefined, removing ? undefined : due)
+        open('')
+      }
+    } finally {
+      lock(false)
+    }
+  }
+  return (
+    <>
+      <View style={[s.card, { padding: 18, gap: 14 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ padding: 12, backgroundColor: '#EEE8FF', borderRadius: 16 }}>
+            <Icon n="clock" color={purple} size={22} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Txt font="Bold" size={18}>
+              {task.name}
+            </Txt>
+            {task.due && <Due due={task.due} />}
+          </View>
+        </View>
+        {removing ? (
+          <Txt font="Bold">{t('Remove reminder')}</Txt>
+        ) : due ? (
+          <View style={{ padding: 14, borderRadius: 16, backgroundColor: '#F5F2FF', gap: 8 }}>
+            <View style={s.between}>
+              <Txt color={purple} font="Bold">
+                {t('Remind me')}
+              </Txt>
+              <Tap disabled={locked} onPress={() => choose(undefined)} style={s.chip}>
+                <Txt color={purple} size={13}>
+                  {t('Choose a time')}
+                </Txt>
+              </Tap>
+            </View>
+            <Due due={due} />
+          </View>
+        ) : (
+          <>
+            <Txt font="Bold" color={purple}>
+              {t('Choose a time')}
+            </Txt>
+            <TextInput
+              accessibilityLabel={t('Choose a time')}
+              style={[s.input, { flex: 0 }]}
+              value={value}
+              placeholder="18:30"
+              placeholderTextColor={sub}
+              maxLength={70}
+              editable={!locked}
+              onChangeText={(text) => {
+                flag(false)
+                write(text)
+              }}
+              onSubmitEditing={() => flag(!parse(value))}
+            />
+            {invalid && <Txt color="#AB2751">{t('Choose a time')} · 18:30</Txt>}
+            <View style={s.chips}>
+              {[10, 60, 0].map((m, i) => (
+                <Tap key={m} style={s.chip} disabled={locked} onPress={() => preview(dueTime(Date.now(), m))}>
+                  <Txt color={purple} size={14} font="Bold">
+                    {t(['In 10 minutes', 'In 1 hour', 'Tomorrow morning'][i])}
+                  </Txt>
+                </Tap>
+              ))}
+            </View>
+          </>
+        )}
+        {(task.clock === 'alarm' || task.clock === 'timer') && (
+          <Txt color={sub} size={14}>
+            {clockMessage(lang, 'manage')}
+          </Txt>
+        )}
+      </View>
+      {!due && !removing ? (
+        <Action text={t('Next')} disabled={locked || !value.trim()} onPress={() => flag(!parse(value))} />
+      ) : (
+        <Action
+          text={t(removing ? 'Remove reminder' : 'Save changes')}
+          disabled={locked}
+          onPress={() => void apply()}
+        />
+      )}
+      <Action
+        soft
+        text={t('Cancel')}
+        disabled={busy || pending}
+        onPress={() => {
+          resolveTool(tool, 'dismissed')
+          open('')
+        }}
+      />
     </>
   )
 }

@@ -1,4 +1,5 @@
 import { statusReply } from '../services/actionReply'
+import { taskFollowUp, taskProposal } from '../services/taskFollowUp'
 import {
   containsSecret,
   unsafeInstruction,
@@ -24,6 +25,7 @@ import {
 } from '../model'
 import {
   containsSyncKey,
+  continuedMemory,
   nextStep,
   canKeep,
   explicitMemory,
@@ -77,19 +79,30 @@ export function useChat(
     job.current?.abort()
   }
   function closePlan(id: string, status: Plan['status']) {
+    const savedAt = status === 'saved' ? Date.now() : undefined
     setMessages((old) =>
       old.map((m) =>
         m.action?.type === 'plan' && m.action.id === id
-          ? { ...m, motion: status === 'saved' ? 1 : 0, action: { ...m.action, status } }
+          ? { ...m, motion: status === 'saved' ? 1 : 0, action: { ...m.action, status, savedAt } }
           : m,
       ),
     )
   }
-  function resolveTool(tool: Tool, status: 'dismissed' | 'saved' | 'unknown', activity?: Tool['activity']) {
+  function resolveTool(
+    tool: Tool,
+    status: 'dismissed' | 'saved' | 'unknown',
+    activity?: Tool['activity'],
+    reviewedDue?: number,
+  ) {
+    const savedAt = status === 'saved' ? Date.now() : undefined
     setMessages((old) =>
       old.map((m) =>
         m.action === tool
-          ? { ...m, motion: status === 'saved' ? 1 : 0, action: { ...tool, status, activity } }
+          ? {
+              ...m,
+              motion: status === 'saved' ? 1 : 0,
+              action: { ...tool, status, activity, savedAt, ...(reviewedDue ? { newDue: reviewedDue } : {}) },
+            }
           : m,
       ),
     )
@@ -166,7 +179,10 @@ export function useChat(
     let local: Action | undefined
     if (!quiet && forced === undefined) {
       if (level >= 5 && !restricted)
-        local = connectedProposal(text, level, Date.now()) ?? localAction(text, Date.now())
+        local =
+          (!wantsPlan ? taskFollowUp(text, messages.at(-1)?.action, tasks, Date.now()) : undefined) ??
+          connectedProposal(text, level, Date.now()) ??
+          localAction(text, Date.now())
       if (!local && !wantsPlan) local = chatTool(text, level, tasks, t, briefCopy[prefs.lang - 1][0])
     }
     if (wantsPlan && (!live || provider !== 'Sarvam') && !local) {
@@ -200,7 +216,16 @@ export function useChat(
     const available =
       recall.ready && !quiet && forced === undefined && text !== example(0) && text !== example(1)
     const memories = available ? recall.book.entries : []
-    const selected = available && !local && !explicit ? matchMemories(memories, text, recall.focus?.at) : []
+    const continued =
+      !wantsPlan && (!local || local.type === 'day')
+        ? continuedMemory(memories, text, messages.at(-1)?.memoryAt, recall.focus?.at)
+        : undefined
+    if (continued) local = undefined
+    const selected = continued
+      ? [continued]
+      : available && !local && !explicit
+        ? matchMemories(memories, text, recall.focus?.at)
+        : []
     const focus = selected.find((item) => item.call && item.at === recall.focus?.at)
     let attached =
       focus && recall.once
@@ -229,11 +254,14 @@ export function useChat(
       answer = { mine: false, text: resultText }
     } else if (local) {
       answer = { mine: false, text: actionLabel(local), action: local }
+    } else if (continued && (!live || !attached.length)) {
+      answer = { mine: false, text: nextStep(continued, who, prefs.lang, t), recalled: true }
     } else if (lastCall && !wantsPlan) {
       answer = {
         mine: false,
         text: [lastCall.text, lastCall.reply].filter(Boolean).join('\n'),
         recalled: true,
+        memoryAt: lastCall.at,
       }
     } else if (
       available &&
@@ -252,6 +280,7 @@ export function useChat(
         mine: false,
         text: selected.length ? selected.map((v) => '“' + v.text + '”').join('\n') : t('My memory book'),
         recalled: !!selected.length,
+        memoryAt: selected.length === 1 ? selected[0].at : undefined,
         action: selected.length ? undefined : { type: 'memory' },
       }
     } else if (!live && available && !intent && isPersonal(text) && canKeep(text, intent, false)) {
@@ -382,6 +411,26 @@ export function useChat(
       { mine: false, text: t('Your companion'), motion: 5, action },
     ])
   }
+  function reviewRelated(task: Task, key: 'complete' | 'reschedule') {
+    if (
+      level < 5 ||
+      restricted ||
+      waiting ||
+      listening ||
+      job.current ||
+      recall.related !== task ||
+      !tasks.includes(task)
+    )
+      return
+    const action = taskProposal(task, key)
+    setMessages((old) => [
+      ...old,
+      { mine: true, text: t(tools[key][0]) },
+      { mine: false, motion: 5, text: t('My day'), action },
+    ])
+    recall.select(undefined)
+    planMode(false)
+  }
   function prepareReminder(value: string) {
     if (level < 5 || waiting || listening || job.current || recall.focus?.text !== value) return
     propose(value, 0, t('Tomorrow morning'))
@@ -407,6 +456,7 @@ export function useChat(
   }
   return {
     offerCallAction,
+    reviewRelated,
     prepareReminder,
     propose,
     planning,

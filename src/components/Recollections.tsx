@@ -1,4 +1,5 @@
 import { CallContinuation, callWords } from './CallNotes'
+import { Due } from './AgentCard'
 import React, { useEffect, useState } from 'react'
 import { CloudMemory, CloudSearch } from './CloudMemory'
 import { Alert } from '../services/dialogs'
@@ -250,9 +251,11 @@ export function FollowUp() {
     open,
     live,
     canPlan,
+    reviewRelated,
     prepareReminder,
   } = useSession()
   const item = recall.focus
+  const related = recall.related
   if (!item) return null
   return (
     <View style={{ gap: 9, borderRadius: 19, padding: 15, backgroundColor: tints[who] }}>
@@ -264,29 +267,55 @@ export function FollowUp() {
       </View>
       <Txt>“{item.text}”</Txt>
       {item.call ? <CallContinuation item={item} /> : <Txt size={15}>{nextStep(item, who, lang, t)}</Txt>}
-      <View style={s.chips}>
-        <Tap
-          style={s.chip}
-          disabled={!!draft || waiting || planning}
-          onPress={() => {
-            write(live && canPlan ? item.text : item.text.slice(0, 110))
-            planMode(true)
-          }}
-        >
-          <Icon n="plan" size={16} color={purple} />
-          <Txt color={purple} size={14}>
-            {' '}
-            {t('Plan my day')}
+      {related ? (
+        <View style={{ backgroundColor: '#FFFDF8', gap: 7, padding: 12, borderRadius: 14 }}>
+          <Txt size={13} font="Bold" color={inks[who]}>
+            {t('My day')}
           </Txt>
-        </Tap>
-        <Tap style={s.chip} disabled={waiting} onPress={() => prepareReminder(item.text)}>
-          <Icon n="bell" size={16} color={purple} />
-          <Txt color={purple} size={14}>
-            {' '}
-            {t('Tomorrow morning')}
-          </Txt>
-        </Tap>
-      </View>
+          <Txt font="Bold">{related.name}</Txt>
+          {related.due && <Due due={related.due} />}
+          <View style={s.chips}>
+            {(['reschedule', 'complete'] as const).map((key) => (
+              <Tap
+                key={key}
+                style={s.chip}
+                disabled={waiting || planning}
+                onPress={() => reviewRelated(related, key)}
+              >
+                <Icon n={key === 'complete' ? 'check' : 'clock'} size={16} color={purple} />
+                <Txt color={purple} size={14}>
+                  {' '}
+                  {t(key === 'complete' ? 'Done' : 'Remind me')}
+                </Txt>
+              </Tap>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <View style={s.chips}>
+          <Tap
+            style={s.chip}
+            disabled={!!draft || waiting || planning}
+            onPress={() => {
+              write(live && canPlan ? item.text : item.text.slice(0, 110))
+              planMode(true)
+            }}
+          >
+            <Icon n="plan" size={16} color={purple} />
+            <Txt color={purple} size={14}>
+              {' '}
+              {t('Plan my day')}
+            </Txt>
+          </Tap>
+          <Tap style={s.chip} disabled={waiting} onPress={() => prepareReminder(item.text)}>
+            <Icon n="bell" size={16} color={purple} />
+            <Txt color={purple} size={14}>
+              {' '}
+              {t('Tomorrow morning')}
+            </Txt>
+          </Tap>
+        </View>
+      )}
       {live && !item.call && (
         <Tap style={{ alignSelf: 'flex-start', paddingVertical: 5 }} onPress={() => open('memory')}>
           <Icon n="cloud" size={16} color={purple} />

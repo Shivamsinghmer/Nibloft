@@ -44,7 +44,7 @@ export function useSessionState() {
   const playback = useSpeech(prefs, language)
   const { stop, speak } = playback
   const [restricted, restrict] = useState(false)
-  const recall = useRecall(restricted ? { ...prefs, ready: false } : prefs, t)
+  const recall = useRecall(restricted ? { ...prefs, ready: false } : prefs, t, tasks)
   const chat = useChat(
     prefs,
     language,
@@ -140,7 +140,7 @@ export function useSessionState() {
     go('day')
     if (brief) sheet('brief')
   }
-  const planner = usePlanner(prefs, tasks, setTasks, allowSave, language, sheet, showDay)
+  const planner = usePlanner(prefs, tasks, setTasks, allowSave, language, sheet, showDay, recall.plannerScope)
   const briefing = useBriefing(prefs, tasks, language, update, () => showDay(true))
   function update(delta: Partial<Preferences>) {
     save((v) => ({ ...v, ...delta }))
@@ -213,7 +213,9 @@ export function useSessionState() {
       const saved = await planner.approvePlan(plan, plan.steps)
       if (scope === noteScope.current)
         chat.offerCallAction(
-          saved ? { ...plan, voiceReminder: true, status: 'saved' } : { ...plan, voiceReminder: false },
+          saved
+            ? { ...plan, voiceReminder: true, status: 'saved', savedAt: Date.now() }
+            : { ...plan, voiceReminder: false },
         )
     } finally {
       savingReminder.current = false
@@ -225,6 +227,7 @@ export function useSessionState() {
       if (action.status || !permitted(action.key, level)) return
       if (action.key === 'live' && action.enabled === chat.liveEnabled) return open('settings')
       if (action.key === 'reschedule') {
+        if (action.expectedName !== undefined) return open('request', action)
         if (!tasks.some((item) => item.id === action.taskId && !item.done)) return open('day')
         planner.select(action.taskId!)
         return open('reminder')

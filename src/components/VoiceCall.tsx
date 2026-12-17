@@ -14,6 +14,7 @@ import { callWords } from './CallNotes'
 import { callExcerpts, openingFor } from '../services/callNotes'
 import { tools } from '../services/chatTools'
 import { voiceProposal } from '../services/callActions'
+import { taskFollowUp } from '../services/taskFollowUp'
 import { agentReply } from '../services/api'
 import { activityNames, localTime, parseAction } from '../services/actions'
 import { VoiceMeter } from './VoiceMeter'
@@ -348,6 +349,7 @@ export function CallRoom() {
       return
     }
     let alive = true
+    let unrelatedTurn: typeof initialAction.current
     const timer = setInterval(() => setSeconds((n) => n + 1), 1000)
     function offer(action: Parameters<typeof offerCallAction>[0]) {
       if (!alive || latest.current.panel || !latest.current.inCall) return
@@ -430,31 +432,39 @@ export function CallRoom() {
           recent?.type === 'plan' &&
           recent.voiceReminder &&
           recent.status === 'saved' &&
-          /^(?:undo(?: that(?: reminder)?)?|cancel (?:that|the last) reminder|वो रिमाइंडर हटाओ)[.!।]*$/i.test(
-            text.trim(),
-          )
+          recent !== unrelatedTurn &&
+          /^undo(?: that(?: reminder)?)?[.!।]*$/i.test(text.trim())
         ) {
           void undo(recent.id)
           return true
         }
-        const action = voiceProposal(
-          text,
-          {
-            level,
-            t,
-            tasks: current.tasks,
-            briefing: current.briefing.labels[0],
-            intent,
-            memoryReady: current.recall.ready,
-            listening: current.listening,
-          },
-          Date.now(),
-        )
+        const followUp =
+          current.listening || current.restricted || intent === 'listen'
+            ? undefined
+            : taskFollowUp(text, recent === unrelatedTurn ? undefined : recent, current.tasks, Date.now())
+        const action =
+          followUp ??
+          voiceProposal(
+            text,
+            {
+              level,
+              t,
+              tasks: current.tasks,
+              briefing: current.briefing.labels[0],
+              intent,
+              memoryReady: current.recall.ready,
+              listening: current.listening,
+            },
+            Date.now(),
+          )
         const question =
           action?.type === 'memory' && current.resumeAt && /^(?:what|do you|can you)\b/i.test(text)
         current.notebook.current?.hear(text, !!action, current.listening, Date.now())
         if (question) return false
-        if (!action) return false
+        if (!action) {
+          unrelatedTurn = recent
+          return false
+        }
         if (action.type === 'draftPlan') void plan(action.text)
         else if (action.type === 'plan' && action.voiceReminder) void current.saveVoiceReminder(action)
         else offer(action)

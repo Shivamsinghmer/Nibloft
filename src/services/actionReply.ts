@@ -94,6 +94,21 @@ export function actionReply(action: Action | undefined, t: Translate, lang: numb
   }
   if (action.type === 'plan') return t('I added your plan to My day.')
   if (action.type !== 'tool') return ''
+  if (action.key === 'reschedule') {
+    if (lang === 2)
+      return action.clearAlert
+        ? 'रिमाइंडर हटा दिया। काम अभी भी मेरी दिनचर्या में है।'
+        : 'रिमाइंडर का समय बदल दिया।'
+    if (lang === 3)
+      return action.clearAlert
+        ? 'Reminder hata diya. Task abhi bhi My day mein hai.'
+        : 'Reminder ka time badal diya.'
+    if (english)
+      return action.clearAlert
+        ? 'I removed the reminder and kept the task in My day.'
+        : 'I updated the reminder time.'
+    return [t(action.clearAlert ? 'Remove reminder' : 'Remind me'), t('Done')].join(' · ')
+  }
   if (steps) return steps
   if (english && action.key === 'audio') return action.enabled ? 'Sound is on.' : 'Sound is off.'
   if (english && action.key === 'motion')

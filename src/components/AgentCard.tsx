@@ -79,9 +79,11 @@ export function AgentCard({ action }: { action: Action }) {
                 ? proposalName(action.external)
                 : action.key === 'routine' || action.key === 'disableRoutine'
                   ? briefing.labels[0]
-                  : action.key === 'audio'
-                    ? t('Voice')
-                    : t(tools[action.key][0]),
+                  : action.clearAlert
+                    ? t('Remove reminder')
+                    : action.key === 'audio'
+                      ? t('Voice')
+                      : t(tools[action.key][0]),
             tools[action.key][1],
           ]
         : [
@@ -91,7 +93,12 @@ export function AgentCard({ action }: { action: Action }) {
   const resolved = status === 'saved'
   const tone = resolved ? 1 : who
   const detail =
-    plan?.steps[0].title || (action.type === 'day' ? tasks.find((task) => !task.done)?.name : undefined)
+    plan?.steps[0].title ||
+    (action.type === 'tool'
+      ? action.expectedName
+      : action.type === 'day'
+        ? tasks.find((task) => !task.done)?.name
+        : undefined)
   const brands = marksIn(action.type === 'tool' && action.external ? proposalName(action.external) : title)
   return (
     <View style={{ gap: 5 }}>
@@ -117,6 +124,7 @@ export function AgentCard({ action }: { action: Action }) {
               {detail}
             </Txt>
           )}
+          {action.type === 'tool' && !!action.newDue && (!status || resolved) && <Due due={action.newDue} />}
         </View>
         {status ? (
           <Txt color={inks[tone]} size={13} font="Bold">

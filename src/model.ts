@@ -22,6 +22,7 @@ export const initial: Preferences = {
 }
 export type Task = {
   id: string
+  plannerScope?: string
   name: string
   done: boolean
   alarm?: string
@@ -38,6 +39,7 @@ export type Message = {
   remote?: boolean
   keepsake?: string
   recalled?: boolean
+  memoryAt?: number
   motion?: number
   action?: Action
 }
@@ -275,6 +277,8 @@ export function decodeProfile(raw: string | null) {
         continue
       const { id, name, done, alarm, due } = task
       const saved: Task = { id, name, done }
+      if (typeof task.plannerScope === 'string' && /^[a-f0-9]{64}$/.test(task.plannerScope))
+        saved.plannerScope = task.plannerScope
       if (typeof alarm === 'string' && Number.isFinite(due)) Object.assign(saved, { alarm, due })
       if (typeof task.run === 'string' && /^run-\d+$/.test(task.run)) saved.run = task.run
       if (saved.run && typeof task.result === 'string' && task.result.length <= 3000)

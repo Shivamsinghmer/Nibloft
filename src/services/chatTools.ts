@@ -52,6 +52,12 @@ export type Tool = {
   goal?: string
   external?: import('./connected').Draft
   taskId?: string
+  savedAt?: number
+  expectedName?: string
+  expectedDue?: number
+  expectedAlarm?: string
+  newDue?: number
+  clearAlert?: boolean
   note?: string
   status?: 'saved' | 'dismissed' | 'unknown'
 }

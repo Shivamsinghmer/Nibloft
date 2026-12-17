@@ -119,7 +119,7 @@ const common = new Set(
     ' ',
   ),
 )
-function words(s: string) {
+export function words(s: string) {
   const keys = normalized(s).split(/[\s,;:!?'"()[\]।。！、，？.؟،/\\-]+/u)
   return new Set(
     keys.flatMap((word) => {
@@ -130,13 +130,19 @@ function words(s: string) {
     }),
   )
 }
+function continuingTopic(text: string) {
+  return /^(?:keep going|continue|and then|let's continue(?: that)?|what next|what's next|what now|what should i do next|tell me more(?: about (?:it|that))?|go on|आगे|फिर क्या|अब क्या करूँ|aur batao|ab kya karu)[.!?। ]*$/iu.test(
+    normalized(text),
+  )
+}
+export function continuedMemory(entries: MemoryItem[], text: string, previous?: number, focus?: number) {
+  if (!previous || (focus && focus !== previous) || !continuingTopic(text)) return
+  return entries.find((item) => item.at === previous)
+}
 export function matchMemories(entries: MemoryItem[], text: string, focus?: number) {
   const tokens = words(text)
   const recall = recallQuery(text)
-  const continuation =
-    /^(?:keep going|continue|and then|let's continue|what next|what's next|what now|tell me more|go on|आगे|फिर क्या)[.!? ]*$/iu.test(
-      normalized(text),
-    )
+  const continuation = continuingTopic(text)
   const ranked = entries
     .map((item) => {
       const keys = words(item.text)
@@ -217,12 +223,13 @@ export function followPrompt(
   lang: number,
   t: (key: string) => string,
   now = Date.now(),
+  upcoming = false,
 ) {
   const { at, text } = entry
   const nextDay = new Date(at).toDateString() !== new Date(now).toDateString()
   const hindi = lang === 2
   if (lang !== 1 && !hindi) return t(['What’s next?', 'What happened next?', 'Want to talk about it?'][who])
-  if (nextDay && /\b(?:today|tomorrow|tonight)\b|आज |कल /iu.test(text)) {
+  if (!upcoming && nextDay && /\b(?:today|tomorrow|tonight)\b|आज |कल /iu.test(text)) {
     if (hindi) return 'पिछली बार की बात पर कुछ नया हुआ?'
     return [
       'Quick check-in! How did it go?',

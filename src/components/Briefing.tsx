@@ -246,6 +246,7 @@ export function Briefing() {
     stop,
     recall,
     resumeMemory,
+    listening,
     edit,
     select,
     work,
@@ -277,7 +278,7 @@ export function Briefing() {
     month: 'short',
     day: 'numeric',
   })
-  const goal = recall.suggestion
+  const goal = listening ? undefined : recall.suggestion
   return (
     <>
       <LinearGradient
@@ -326,10 +327,10 @@ export function Briefing() {
       {goal && (
         <Row
           title={t('A quick check-in')}
-          icon="bookmark"
+          icon={goal.task ? 'clock' : 'bookmark'}
           tone={who}
-          subtext={goal.text}
-          onPress={() => resumeMemory(goal.at)}
+          subtext={goal.task?.name ?? goal.note.text}
+          onPress={() => resumeMemory(goal.note.at)}
         />
       )}
       {plan.total > 0 && (

@@ -2,7 +2,9 @@ import storageCopy from '../data/storage-copy.json'
 import cloudCopy from '../data/cloud-copy.json'
 import { useCloudAccount } from './useCloudAccount'
 import { safeNote, storeCall, type CallNote } from '../services/callNotes'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
+import { digestStringAsync, CryptoDigestAlgorithm } from 'expo-crypto'
+import { personalCheckIn } from '../services/personalCheckIn'
 import { useMemoryLocations } from './useMemoryLocations'
 import { useStoredBook } from './useStoredBook'
 import {
@@ -14,15 +16,30 @@ import {
 } from '../services/memoryStorage'
 import { Alert } from '../services/dialogs'
 import { AppState } from 'react-native'
-import type { Preferences } from '../model'
-import { bookKey, emptyBook, prune, remember, checkIn, type MemoryItem } from '../services/recall'
+import type { Preferences, Task } from '../model'
+import { bookKey, emptyBook, prune, remember, type MemoryItem } from '../services/recall'
 
-export function useRecall(prefs: Preferences, t: (s: string) => string) {
+export function useRecall(prefs: Preferences, t: (s: string) => string, tasks: Task[]) {
   const copy = cloudCopy[prefs.lang - 1] ?? cloudCopy[0]
   const profile = bookKey(prefs)
   const cloud = useCloudAccount(profile)
   const { notebook, account } = cloud
   const key = !profile || cloud.blocked ? '' : account ? profile + '.outbox.' + account : profile
+  const [scope, setScope] = useState<{ key: string; id: string }>()
+  useEffect(() => {
+    if (!key) return
+    let active = true
+    void digestStringAsync(CryptoDigestAlgorithm.SHA256, 'planner.' + key)
+      .then((id) => {
+        if (active) setScope({ key, id })
+      })
+      .catch(() => {
+        if (active) setScope(undefined)
+      })
+    return () => {
+      active = false
+    }
+  }, [key])
   const [remote, setRemote] = useState<{ key: string; entries: MemoryItem[] }>({ key: '', entries: [] })
   const [syncError, setError] = useState(false)
   const [syncing, setSyncing] = useState(false)
@@ -43,20 +60,35 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
   const [sharing, share] = useState(false)
   const [now, clock] = useState(Date.now)
   const ready = main.ready && !cloud.busy && storage.ready && (!account || device.ready)
-  const pendingNotes = main.book.entries.filter((item) => inCloud(item, locations))
-  const book = !ready
-    ? emptyBook
-    : notebook
-      ? {
-          ...main.book,
-          entries: visibleNotes(
-            locations,
-            device.book.entries,
-            pendingNotes,
-            remote.key === key ? remote.entries : [],
-          ),
-        }
-      : main.book
+  const plannerScope = ready && scope?.key === key ? scope.id : undefined
+  const pendingNotes = useMemo(
+    () => main.book.entries.filter((item) => inCloud(item, locations)),
+    [main.book, locations],
+  )
+  const book = useMemo(
+    () =>
+      !ready
+        ? emptyBook
+        : notebook
+          ? {
+              ...main.book,
+              entries: visibleNotes(
+                locations,
+                device.book.entries,
+                pendingNotes,
+                remote.key === key ? remote.entries : [],
+              ),
+            }
+          : main.book,
+    [ready, notebook, main.book, locations, device.book.entries, pendingNotes, remote, key],
+  )
+  const suggestions = useMemo(
+    () => ({
+      suggestion: personalCheckIn(book, tasks, plannerScope, now),
+      related: focus ? personalCheckIn(book, tasks, plannerScope, now, focus)?.task : undefined,
+    }),
+    [book, tasks, plannerScope, now, focus],
+  )
   function failed() {
     Alert.alert(t('Could not save changes.'))
   }
@@ -70,7 +102,13 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
   useEffect(() => {
     if (!ready) return
     const timer = setInterval(() => clock(Date.now()), 60000)
-    return () => clearInterval(timer)
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') clock(Date.now())
+    })
+    return () => {
+      clearInterval(timer)
+      sub.remove()
+    }
   }, [ready])
   // Only unsent notes for active cloud destinations may leave this phone.
   useEffect(() => {
@@ -226,7 +264,8 @@ export function useRecall(prefs: Preferences, t: (s: string) => string) {
     share,
     sharing: ready && sharing,
     focus: book.entries.find((e) => e.at === focus),
-    suggestion: checkIn(book, now),
+    plannerScope,
+    ...suggestions,
     dismiss,
   }
 }

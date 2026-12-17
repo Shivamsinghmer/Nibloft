@@ -22,6 +22,7 @@ import {
 const light = require('../../assets/light.png')
 
 import { MoodRow } from '../components/Choices'
+import { Due } from '../components/AgentCard'
 import type { CompanionFlow as Flow } from '../types'
 export function Bubble({ who, text, onSound }: { who: number; text: string; onSound: () => void }) {
   const { t } = useTheme()
@@ -90,9 +91,16 @@ export function Home({
   const [beat, setBeat] = useState(0)
   const { who } = prefs
   const { briefing, recall, resumeMemory, listening, waiting, lang } = useSession()
-  const follow = !listening && !waiting && !beat && height > 610 ? recall.suggestion : undefined
+  const suggestion = !listening && !waiting && !beat && height > 610 ? recall.suggestion : undefined
+  const follow = suggestion?.note
+  const linked = suggestion?.task
   const morning = briefing.morning && !listening && !waiting
-  const prompt = morning ? briefing.summary : follow ? followPrompt(follow, who, lang, t) : ''
+  const now = Date.now()
+  const prompt = morning
+    ? briefing.summary
+    : follow
+      ? followPrompt(follow, who, lang, t, now, !!linked?.due && linked.due > now)
+      : ''
   const [space, setSpace] = useState(height * 0.36)
   const small = height < 760
   const line = beat
@@ -181,14 +189,15 @@ export function Home({
             ]}
           >
             <Tap style={{ flex: 1, paddingHorizontal: 4 }} onPress={() => resumeMemory(follow.at)}>
-              <Icon n="bookmark" size={20} color={inks[who]} />
+              <Icon n={linked ? 'clock' : 'bookmark'} size={20} color={inks[who]} />
               <View style={{ flex: 1, marginHorizontal: 10, gap: 2 }}>
                 <Txt color={inks[who]} size={13} font="Bold">
-                  {t('A quick check-in')}
+                  {t(linked ? 'My day' : 'A quick check-in')}
                 </Txt>
                 <Txt font="Bold" size={15} numberOfLines={2}>
-                  {follow.text}
+                  {linked?.name ?? follow.text}
                 </Txt>
+                {linked?.due && <Due due={linked.due} />}
               </View>
               <Icon n="next" size={17} color={purple} />
             </Tap>

@@ -18,6 +18,7 @@ export function usePlanner(
   { t, name }: Language,
   sheet: (panel: string) => void,
   showPlanner: (brief: boolean, alerts?: boolean) => void,
+  plannerScope?: string,
 ) {
   const [newTask, taskText] = useState('')
   const [selected, select] = useState('')
@@ -92,7 +93,8 @@ export function usePlanner(
         items,
         (item, id) => schedule(item.due!, t('Your companion has a reminder for you.'), name, id, item.daily),
         cancel,
-        async (added) => {
+        async (items) => {
+          const added = items.map((item) => ({ ...item, plannerScope }))
           if (current.current.prefs !== prefs || current.current.tasks !== tasks) throw Error('changed')
           await persist(prefs, [...tasks, ...added])
           setTasks((prev) => [...prev, ...added])
@@ -152,21 +154,43 @@ export function usePlanner(
   }, [reminders])
   const add = (title: string) => {
     if (!title.trim() || locked.current) return
-    setTasks((prev) => [...prev, { id: Date.now().toString(), name: title.trim(), done: false }])
+    setTasks((prev) => [
+      ...prev,
+      { id: Date.now().toString(), name: title.trim(), done: false, plannerScope },
+    ])
     taskText('')
     Keyboard.dismiss()
   }
-  async function edit(task: Task, kind: 'delete' | 'check' | 'remove' | number) {
+  async function edit(task: Task, kind: 'delete' | 'check' | 'remove' | number | { due: number }) {
     if (busy || locked.current || !allowSave.current || !current.current.tasks.includes(task)) return false
+    if (
+      typeof kind === 'object' &&
+      (task.daily ||
+        task.done ||
+        !Number.isFinite(kind.due) ||
+        kind.due <= Date.now() ||
+        kind.due > Date.now() + 366 * 86400000)
+    )
+      return false
     locked.current = true
     working(true)
     try {
       let due: number | undefined, alarm: string | undefined
-      if (typeof kind === 'number') {
-        due = dueTime(Date.now(), kind)
+      if (typeof kind === 'number' || typeof kind === 'object') {
+        due = typeof kind === 'number' ? dueTime(Date.now(), kind) : kind.due
         alarm = await schedule(due, t('Your companion has a reminder for you.'), name, task.id)
       }
       try {
+        if (
+          !allowSave.current ||
+          current.current.prefs !== prefs ||
+          !current.current.tasks.includes(task) ||
+          (due && due <= Date.now())
+        ) {
+          await cancel(alarm)
+          Alert.alert(t('Could not save changes.'))
+          return false
+        }
         await cancel(task.alarm)
         stopClock(task)
       } catch (e) {
@@ -189,7 +213,7 @@ export function usePlanner(
                   },
             ),
       )
-      if (typeof kind === 'number') sendClock({ ...task, alarm, due, daily: false }, false, kind > 0)
+      if (due) sendClock({ ...task, alarm, due, daily: false }, false, typeof kind === 'number' && kind > 0)
       sheet('')
       return true
     } catch {
