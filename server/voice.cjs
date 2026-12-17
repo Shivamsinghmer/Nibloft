@@ -130,10 +130,8 @@ function attachVoice(app, key, dial = (url, options) => new WebSocket(url, optio
     })
   })
 }
-async function speechBody({ who, text, language }, key, request, signal, stream) {
-  const payload = {
-    model: 'bulbul:v4-flash',
-    text,
+function speechConfig({ who, text, language }, stream) {
+  return {
     language_code: language === 'hinglish' ? 'hi-IN' : language,
     ...voices[who],
     speaker: regional[language]?.[who] || voices[who].speaker,
@@ -141,6 +139,9 @@ async function speechBody({ who, text, language }, key, request, signal, stream)
     speech_sample_rate: 24000,
     enable_preprocessing: !stream || /[0-9@%₹$]|\b[A-Z]{2,}\b/.test(text),
   }
+}
+async function speechBody(input, key, request, signal, stream) {
+  const payload = { model: 'bulbul:v4-flash', text: input.text, ...speechConfig(input, stream) }
   const upstream = await request('https://api.sarvam.ai/text-to-speech/stream', {
     method: 'POST',
     headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
@@ -183,4 +184,4 @@ async function speak({ level, who, text, language }, key, request, res, end, sig
     res.destroy()
   }
 }
-module.exports = { attachVoice, speak, listenURL, speechBody }
+module.exports = { attachVoice, speak, listenURL, speechBody, speechConfig }

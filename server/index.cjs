@@ -293,6 +293,7 @@ function server(
       dial,
       key ? liveReplies(key, pool?.request ?? request, reserve) : undefined,
       pool?.warm,
+      pool && !dial ? () => require('./live-speech.cjs').liveSpeech(key) : undefined,
     )
   if (pool) app.once('close', () => void pool.close())
   return app

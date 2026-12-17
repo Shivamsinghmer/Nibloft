@@ -7,7 +7,15 @@ const { listenURL } = require('./voice.cjs')
 
 // Only the paired Android client may use this relay. No query-string
 // credentials, caller-controlled destinations, saved notes or tool access.
-function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url, opts), prepare, warm) {
+function attachLive(
+  app,
+  expected,
+  key,
+  dial = (url, opts) => new WebSocket(url, opts),
+  prepare,
+  warm,
+  createSpeech,
+) {
   const server = new WebSocketServer({ noServer: true, maxPayload: 16000, perMessageDeflate: false })
   const opens = []
   app.on('upgrade', (req, socket, head) => {
@@ -40,6 +48,7 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
         total = 0,
         count = 0
       const finals = []
+      const synthesis = createSpeech?.()
       let answer
       function cancelAnswer() {
         answer?.abort()
@@ -76,6 +85,7 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
         closed = true
         cancelAnswer()
         clearTimeout(timeout)
+        synthesis?.close()
         upstream?.close()
         client.close()
       }
@@ -101,6 +111,7 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
             ready = true
             // Overlap the first TLS handshake with the caller getting ready.
             warm?.()
+            synthesis?.warm()
             tell({ event: 'ready', ...(prepare ? { replies: true, continuations: true } : {}) })
           } else if (msg.event === 'error') close()
           else if (msg.event === 'transcript.partial') {
@@ -147,7 +158,7 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
             if (prepare && data.length > 4) {
               const { who, history, prefix } = JSON.parse(data.toString().slice(4))
               if (prefix === undefined || (typeof prefix === 'string' && prefix.length <= 700))
-                context = { who, history, prefix, level: Number(route[1]), language: lang }
+                context = { who, history, prefix, level: Number(route[1]), language: lang, synthesis }
             }
             finals.push({ id: current, context })
             current = 0
@@ -157,6 +168,7 @@ function attachLive(app, expected, key, dial = (url, opts) => new WebSocket(url,
             if (!id || current || id <= last || finals.length >= 2 || ++count > 80) return close()
             cancelAnswer()
             warm?.()
+            synthesis?.warm()
             last = current = id
             turnBytes = 0
             upstream.send(JSON.stringify({ event: 'speech_start' }))

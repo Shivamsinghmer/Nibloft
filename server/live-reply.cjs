@@ -45,6 +45,24 @@ function conversational({ who, history }, text) {
   )
 }
 
+async function* speechChunks(synthesis, input, key, request, signal) {
+  const stream = synthesis?.stream(input, signal)
+  if (stream) {
+    let started = false
+    try {
+      for await (const chunk of stream) {
+        started = true
+        yield chunk
+      }
+      return
+    } catch (error) {
+      // Do not repeat audio or resume a response the caller interrupted.
+      if (signal.aborted || started) throw error
+    }
+  }
+  if (!signal.aborted) yield* await speechBody(input, key, request, signal, true)
+}
+
 function liveReplies(key, request, reserve) {
   return (context, text, signal, emit) => {
     if (!context || !conversational(context, text)) return
@@ -65,14 +83,17 @@ function liveReplies(key, request, reserve) {
         if (signal.aborted || typeof reply !== 'string' || !reply.trim() || unsafeReply(reply))
           throw Error('reply')
         const line = reply.trim().replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
-        const body = await speechBody({ who, text: line, language }, key, request, signal, true)
+        const body = speechChunks(context.synthesis, { who, text: line, language }, key, request, signal)
         let bytes = 0
         for await (const chunk of body) {
           if (signal.aborted || (bytes += chunk.length) > 1152000) throw Error('audio')
-          for (let i = 0; i < chunk.length; i += 12000) {
+          // Let the phone fill both initial 40 ms buffers from one small
+          // message, even when the rest of the frame needs another round trip.
+          for (let i = 0; i < chunk.length; ) {
+            const size = bytes === chunk.length && !i && chunk.length > 7680 ? 3840 : 12000
             emit({
               event: 'audio',
-              data: Buffer.from(chunk.subarray(i, i + 12000)).toString('base64'),
+              data: Buffer.from(chunk.subarray(i, i + size)).toString('base64'),
               ...(bytes === chunk.length && !i
                 ? {
                     reply: line,
@@ -81,6 +102,7 @@ function liveReplies(key, request, reserve) {
                   }
                 : {}),
             })
+            i += size
           }
         }
         if (bytes < 4800 || bytes % 2) throw Error('incomplete')
