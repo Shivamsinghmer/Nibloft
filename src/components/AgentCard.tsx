@@ -99,7 +99,10 @@ export function AgentCard({ action }: { action: Action }) {
       : action.type === 'day'
         ? tasks.find((task) => !task.done)?.name
         : undefined)
-  const brands = marksIn(action.type === 'tool' && action.external ? proposalName(action.external) : title)
+  const brands =
+    action.type === 'tool' && action.services
+      ? action.services
+      : marksIn(action.type === 'tool' && action.external ? proposalName(action.external) : title)
   return (
     <View style={{ gap: 5 }}>
       <Tap

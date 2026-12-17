@@ -427,6 +427,7 @@ export function CallRoom() {
           return true
         }
         const recent = current.messages.at(-1)?.action
+        if (current.listening || current.restricted || intent === 'listen') current.appContext.clear()
         if (
           recent !== initialAction.current &&
           recent?.type === 'plan' &&
@@ -441,7 +442,8 @@ export function CallRoom() {
         const followUp =
           current.listening || current.restricted || intent === 'listen'
             ? undefined
-            : taskFollowUp(text, recent === unrelatedTurn ? undefined : recent, current.tasks, Date.now())
+            : (current.appContext.ask(text) ??
+              taskFollowUp(text, recent === unrelatedTurn ? undefined : recent, current.tasks, Date.now()))
         const action =
           followUp ??
           voiceProposal(
@@ -640,7 +642,11 @@ export function CallRoom() {
             color={purple}
           />
           <AppMarks
-            names={marksIn(last.type === 'tool' && last.external ? proposalName(last.external) : lastTitle)}
+            names={
+              last.type === 'tool' && last.services
+                ? last.services
+                : marksIn(last.type === 'tool' && last.external ? proposalName(last.external) : lastTitle)
+            }
           />
           <Txt
             style={{ flexShrink: 1, marginHorizontal: 10 }}

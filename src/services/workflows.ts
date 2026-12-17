@@ -185,7 +185,7 @@ function advance(d: Draft, id: string, data: Material, now: number): Draft {
     ...prior,
     index,
     bindings: { ...prior.bindings, [d.app]: id },
-    expires: now + 300000,
+    expires: Math.min(prior.expires ?? Infinity, now + 300000),
     link: data.link,
   }
   const next: Draft = { ...empty(step.app), workflow, from: d.app, sourceId: id }

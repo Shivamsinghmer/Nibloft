@@ -11,6 +11,8 @@ export type Lookup = {
   change?: { text?: string; day?: string; clock?: string; completed?: boolean }
 }
 export type Entry = {
+  // Only populated from a verified draft in the active chat.
+  savedMail?: import('./googleWrites').GoogleWork
   format?: import('./workspace').Format
   canReadNative?: boolean
   canEditText?: boolean

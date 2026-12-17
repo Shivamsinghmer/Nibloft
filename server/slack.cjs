@@ -127,10 +127,13 @@ async function slackAction(input, grant, request, signal) {
       )
         return { status: 'unknown' }
     }
-    return {
-      status:
-        data.channel === channel && timestamp(data.ts) && (!update || data.ts === ts) ? 'saved' : 'unknown',
+    if (data.channel !== channel || !timestamp(data.ts) || (update && data.ts !== ts))
+      return { status: 'unknown' }
+    if (input.reference === true && data.message?.ts === data.ts) {
+      const row = item(data.message, bot)
+      if (row?.editable && row.text === text) return { status: 'saved', items: [row] }
     }
+    return { status: 'saved' }
   } catch {
     return { status: 'unknown' }
   }

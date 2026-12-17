@@ -27,35 +27,48 @@ async function readOne(
   return data
 }
 
-export async function checkCreated(d: Draft, id: string, c: Access) {
+export async function checkCreated(d: Draft, id: string, c: Access, capture?: (data: unknown) => void) {
   if (d.app === 'tasks') {
-    const row = await readOne(googleBase.tasks, id, 'fields=id,title,due,deleted,status', c)
-    return (
+    const row = await readOne(googleBase.tasks, id, 'fields=id,title,due,deleted,status,etag', c)
+    const ok =
       !row.deleted &&
       row.status === 'needsAction' &&
       row.title === d.text.trim() &&
       (row.due?.slice(0, 10) || '') === d.day
-    )
+    if (ok) capture?.(row)
+    return ok
   }
   if (d.app === 'calendar') {
-    const row = await readOne(googleBase.calendar, id, 'fields=id,summary,status,start,end', c)
+    const row = await readOne(
+      googleBase.calendar,
+      id,
+      'fields=id,summary,status,start,end,etag,recurringEventId,eventType,organizer(self),attendees(self),attendeesOmitted,locked',
+      c,
+    )
     const start = +new Date(d.day + 'T' + d.clock)
-    return (
+    const ok =
       row.status === 'confirmed' &&
       row.summary === d.text.trim() &&
       Date.parse(row.start?.dateTime) === start &&
       Date.parse(row.end?.dateTime) === start + d.minutes * 60000
-    )
+    if (ok) capture?.(row)
+    return ok
   }
   return false
 }
 
-export async function checkGoogle(w: GoogleWork, id: string, c: Access, messageId?: string) {
+export async function checkGoogle(
+  w: GoogleWork,
+  id: string,
+  c: Access,
+  messageId?: string,
+  version?: (s: string) => void,
+) {
   if (w.kind === 'create') {
     const data = await readOne(
       'https://www.googleapis.com/drive/v3/files',
       id,
-      'fields=id,name,mimeType,trashed',
+      'fields=id,name,mimeType,trashed,version',
       c,
     )
     if (
@@ -64,6 +77,7 @@ export async function checkGoogle(w: GoogleWork, id: string, c: Access, messageI
       data.mimeType !== (w.format ? formats[w.format].mime : 'text/plain')
     )
       return false
+    if (typeof data.version === 'string') version?.(data.version)
     if (w.format !== 'slides') return true
     const deck = await readOne(
       formats.slides.url,

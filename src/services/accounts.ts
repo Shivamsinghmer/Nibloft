@@ -153,6 +153,7 @@ export async function executeApproved(
   id: string,
   signal: AbortSignal,
   created?: (id: string) => void,
+  capture?: (entry: Entry) => void,
 ) {
   const controller = new AbortController()
   const stop = () => controller.abort()
@@ -183,9 +184,10 @@ export async function executeApproved(
         read,
         created,
         true,
+        capture,
       )
     }
-    return await submit(draft, id, read, refresh, controller.signal, fetch, broker, true)
+    return await submit(draft, id, read, refresh, controller.signal, fetch, broker, true, capture)
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', stop)

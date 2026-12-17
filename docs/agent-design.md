@@ -20,6 +20,23 @@ In **My memory book**, enable **Suggest follow-ups on Home**. Save “I have a g
 
 The device compares words in visible notes from the last seven days with tasks saved under the same memory profile. It prioritizes the nearest deadline within the next 48 hours, includes items overdue by up to 24 hours and can also suggest an unscheduled task. It skips ambiguous matches and completed tasks. The local task stores a digest of the profile key. Tasks from earlier versions lack that identifier and remain available in My day. Matching requires no new network request. Chat can also answer a short “What next?” after recalling one note. Voice excerpts still need explicit sharing before use in live replies.
 
+## Follow up across connected apps
+
+In an eligible live session, approve a lookup in Chat or a call. **Next · Chat** or **Next · Voice** selects one result. The numbered Next button keeps the filtered list in its displayed order. Use “the second one” to choose a specific result. When several are possible, the mascot asks which one. During a call, you can also speak the follow-up when the results appear.
+
+| Previous step                    | Follow-up to try                                                                           | Approval                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Select a Gmail message           | “Draft a reply saying I can help.”                                                         | Check the thread and recipient, then review the draft.                                       |
+| Save a Gmail draft               | “Send it.”                                                                                 | Review the recipient, subject and body. A change to the draft in Gmail invalidates the send. |
+| Select an email                  | “Turn it into a presentation and share it on Slack.”                                       | Review reading the body, creating the deck and posting the link separately.                  |
+| Select a personal Calendar event | “Move it to tomorrow at six PM.”                                                           | Check the original event and the proposed time.                                              |
+| Select a Google task             | “Mark it done.”                                                                            | Review the change to the existing task.                                                      |
+| Select a Slack post              | “Turn it into a task.”                                                                     | Review the proposed Google task. Only eligible posts from Nibloft can be edited.             |
+| Select or create a file          | “Change paragraph 2 to Welcome”, “Set cell B4 to 18” or “Change slide 2 title to Results.” | Read the file version, then review the selected change.                                      |
+| Select a Drive file              | “Share it with alex@example.org” or “Post it on Slack.”                                    | An invitation grants viewer access. Posting a link preserves existing permissions.           |
+
+These English shortcuts use a temporary in-memory reference. It lasts up to five minutes and clears on a topic or profile change. A shared link can refer to two things. “Edit the message to say …” targets the Slack post. “Share the document with …” targets the linked file. A saved mail draft keeps the reviewed content in memory for the send preview. The conversation card holds service names and status only. Follow-up matching never submits provider results to the model or memory book. Actions reuse account checks, version checks where available and review dialogs. A tap on an explicit approval is always required for writes.
+
 ## Try the Android preview
 
 1. With a college or higher profile, open **Chat**. Try “Remind me to stretch every day at 8 am” or “Show my tasks”. These English examples work locally. For a local list, tap **Plan my day** and separate short tasks with semicolons.

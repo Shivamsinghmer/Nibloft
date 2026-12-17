@@ -52,6 +52,7 @@ import {
 import { localTime } from '../services/actions'
 import type { Tool, ActivityStep } from '../services/chatTools'
 import { WorkActivity } from './WorkActivity'
+import { AppFollowUp } from './AppFollowUp'
 
 const keys = Object.keys(apps) as AppKey[]
 const tones = { calendar: 2, tasks: 1, slack: 0, gmail: 0, drive: 1 }
@@ -93,6 +94,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     t,
     open,
     resolveTool,
+    appContext,
     live,
     inCall,
     screen,
@@ -152,9 +154,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   const [origin, remember] = useState<Draft>()
   const [issue, report] = useState('')
   const job = useRef(false)
+  const savedRow = useRef<Entry | undefined>(undefined)
+  const createdFile = useRef<Entry | undefined>(undefined)
+  const [inline, setInline] = useState<Tool>()
+  const continuation = inline ?? (tool?.continuation ? tool : undefined)
+  const handoff = !!(tool?.external || tool?.goal || tool?.continuation)
   const life = useRef(new AbortController())
-  const chatResult =
-    !!(tool?.external || tool?.goal) && screen === 'chat' && messages.some((m) => m.action === tool)
+  const chatResult = handoff && screen === 'chat' && messages.some((m) => m.action === tool)
   const flow = draft?.workflow
   const app = draft?.app
   const account = app ? accounts[app] : null
@@ -214,17 +220,61 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     )
     return () => clearTimeout(timeout)
   }, [flow?.expires, draft?.alert?.expires])
-  function finish(status: 'dismissed' | 'saved' | 'unknown') {
+  function finish(status: 'dismissed' | 'saved' | 'unknown', selection?: Entry[]) {
     if (life.current.signal.aborted) return
     life.current.abort()
     stop()
-    if (tool && (tool.external || tool.goal))
+    if (chatResult) {
+      if (status === 'saved' && live && !restricted && level >= 5)
+        appContext.remember(
+          selection ?? (savedRow.current ? [savedRow.current] : []),
+          Date.now(),
+          createdFile.current,
+        )
+      else appContext.clear()
+    }
+    if (tool && handoff)
       resolveTool(
         tool,
         status,
         history.current.filter((e) => e.state !== 'review'),
+        undefined,
+        !!selection,
       )
     open('')
+  }
+  function continueWith(rows: Entry[]) {
+    if (
+      busy ||
+      !account ||
+      !chatResult ||
+      !rows.length ||
+      rows.some((r) => r.accountId !== account.id || r.app !== app || r.expires <= Date.now())
+    )
+      return report(t('Read again'))
+    finish('saved', rows)
+  }
+  function followSpoken(rows: Entry[], text: string) {
+    if (
+      !inCall ||
+      busy ||
+      job.current ||
+      !account ||
+      !chatResult ||
+      restricted ||
+      !live ||
+      level < 5 ||
+      rows.some((row) => row.app !== app || row.accountId !== account.id)
+    )
+      return false
+    appContext.remember(rows)
+    const next = appContext.ask(text)
+    if (!next) return false
+    setInline(next)
+    remember(undefined)
+    show(undefined)
+    set(undefined)
+    return true
   }
   function enter(next: Draft) {
     stop()
@@ -575,7 +625,9 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
                   'working',
                   snapshot.app,
                 )
-                return executeApproved(snapshot, a.id, life.current.signal)
+                return executeApproved(snapshot, a.id, life.current.signal, undefined, (row) => {
+                  savedRow.current = row
+                })
               }
               const result = snapshot.alert ? await withAlertApproval(snapshot, submit) : await submit()
               if (Array.isArray(result)) throw Error()
@@ -816,6 +868,23 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         />
       </>
     )
+  if (!draft && continuation) {
+    const source = appContext.get(continuation)?.rows[0].app
+    return (
+      <>
+        {notice}
+        <AppFollowUp
+          tool={continuation}
+          account={source ? accounts[source] : null}
+          busy={busy}
+          run={run}
+          signal={life.current.signal}
+          enter={enter}
+          cancel={() => finish('dismissed')}
+        />
+      </>
+    )
+  }
   if (!draft || !app)
     return (
       <>
@@ -1163,17 +1232,27 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
                   {t(
                     done
                       ? 'Done'
-                      : i === 0 && (step.read ?? (browsing || draft.google?.kind === 'read'))
-                        ? 'Read'
-                        : step.app === 'drive'
-                          ? 'Create file'
-                          : step.app === 'tasks'
-                            ? 'Add a task'
-                            : step.app === 'calendar'
-                              ? 'Add event'
-                              : step.app === 'gmail' && !step.send
-                                ? 'Save draft'
-                                : 'Send',
+                      : current && draft.item
+                        ? 'Save changes'
+                        : current && draft.google?.kind === 'share'
+                          ? 'Share file'
+                          : current && draft.google?.kind === 'edit'
+                            ? 'Save changes'
+                            : current && draft.google?.kind === 'reply'
+                              ? draft.google.send
+                                ? 'Reply'
+                                : 'Save draft'
+                              : i === 0 && (step.read ?? (browsing || draft.google?.kind === 'read'))
+                                ? 'Read'
+                                : step.app === 'drive'
+                                  ? 'Create file'
+                                  : step.app === 'tasks'
+                                    ? 'Add a task'
+                                    : step.app === 'calendar'
+                                      ? 'Add event'
+                                      : step.app === 'gmail' && !step.send
+                                        ? 'Save draft'
+                                        : 'Send',
                   )}
                 </Txt>
               </View>
@@ -1303,6 +1382,10 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       )}
       {draft.google && !browsing ? (
         <GoogleEditor
+          capture={(row) => {
+            savedRow.current = row
+            if (row.app === 'drive') createdFile.current = row
+          }}
           key={app + draft.google.kind + (flow?.index ?? '')}
           work={draft.google}
           chatResult={chatResult}
@@ -1315,8 +1398,15 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           run={run}
           signal={life.current.signal}
           finish={(status, w, id) => complete(status, { ...draft, google: w }, account!.id, id)}
-          next={flow && draft.google.source ? () => proceed(draft.google!.source!, draft.google) : undefined}
+          next={
+            flow && flow.steps.length > 1 && draft.google.source
+              ? () => proceed(draft.google!.source!, draft.google)
+              : chatResult && draft.google.kind === 'read' && draft.google.source
+                ? () => continueWith([draft.google!.source!])
+                : undefined
+          }
           back={() => {
+            if (continuation) return finish('dismissed')
             stop()
             report('')
             set(origin || blank(app))
@@ -1411,6 +1501,8 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
               twoWay={!!account?.twoWay}
               write={chooseGoogle}
               items={items}
+              continueWith={chatResult && !flow && !draft.transferTo ? continueWith : undefined}
+              followSpoken={followSpoken}
               busy={busy}
               choose={select}
               copyTo={copyTo}

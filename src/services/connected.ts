@@ -349,6 +349,7 @@ export async function submit(
   request = fetch,
   bridge?: Bridge,
   verify = false,
+  capture?: (entry: Entry) => void,
 ) {
   if (searchApp(d.app)) throw Error('readonly')
   const account = await current(d, expectedId, read, signal)
@@ -365,11 +366,16 @@ export async function submit(
         ...slackInput(account),
         op: item ? 'update' : 'post',
         ...(verify && !item ? { verify: true } : {}),
+        ...(capture ? { reference: true } : {}),
         text: d.text.trim(),
         ...(item ? { ts: item.id, version: item.version } : {}),
       }
       try {
-        const { status } = await bridge(command, signal)
+        const { status, items } = await bridge(command, signal)
+        if (status === 'saved' && capture && Array.isArray(items) && items.length === 1) {
+          const [row] = entries('slack', items, expectedId, Date.now())
+          if (row?.editable && row.text === d.text.trim() && (!item || row.id === item.id)) capture(row)
+        }
         if (status === 'stale' || status === 'membership' || status === 'rejected' || status === 'saved')
           return status
         return 'unknown'
@@ -413,10 +419,14 @@ export async function submit(
     if (d.app === 'slack') return (await response.text()).trim() === 'ok' ? 'saved' : 'unknown'
     const result = await response.json()
     if (!result.id || (item && item.id !== result.id)) return 'unknown'
+    const receive = (data: unknown) => {
+      const [row] = entries(d.app, [data], expectedId, Date.now())
+      if (row && row.id === result.id && row.text === d.text.trim()) capture?.(row)
+    }
     if (verify && !item) {
       await current(d, expectedId, read, signal)
-      if (!(await checkCreated(d, result.id, { access, request, signal }))) return 'unknown'
-    }
+      if (!(await checkCreated(d, result.id, { access, request, signal }, receive))) return 'unknown'
+    } else if (item && capture) receive(result)
     return 'saved'
   } catch {
     return 'unknown'

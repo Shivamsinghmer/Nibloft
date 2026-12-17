@@ -1,4 +1,5 @@
 import { statusReply } from '../services/actionReply'
+import { appThread } from '../services/appFollowUp'
 import { taskFollowUp, taskProposal } from '../services/taskFollowUp'
 import {
   containsSecret,
@@ -63,6 +64,7 @@ export function useChat(
   const audible = useRef(false)
   audible.current = chatVisible && prefs.sound
   const [messages, setMessages] = useState<Message[]>([])
+  const [appContext] = useState(appThread)
   const [draft, write] = useState('')
   const [listening, listen] = useState(false)
   const { disconnected, ...connection } = useLiveReplies(
@@ -71,6 +73,10 @@ export function useChat(
     () => Alert.alert(t('Could not save changes.')),
   )
   const { live } = connection
+  useEffect(() => {
+    if (!live || restricted || listening || level < 5) appContext.clear()
+    return appContext.clear
+  }, [appContext, live, restricted, listening, level, who, prefs.lang])
   const [waiting, wait] = useState(false)
   const [planning, planMode] = useState(false)
   const cancelled = useRef<AbortController | null>(null)
@@ -93,6 +99,7 @@ export function useChat(
     status: 'dismissed' | 'saved' | 'unknown',
     activity?: Tool['activity'],
     reviewedDue?: number,
+    selectedResult?: boolean,
   ) {
     const savedAt = status === 'saved' ? Date.now() : undefined
     setMessages((old) =>
@@ -101,7 +108,14 @@ export function useChat(
           ? {
               ...m,
               motion: status === 'saved' ? 1 : 0,
-              action: { ...tool, status, activity, savedAt, ...(reviewedDue ? { newDue: reviewedDue } : {}) },
+              action: {
+                ...tool,
+                status,
+                activity,
+                savedAt,
+                ...(selectedResult ? { selectedResult: true as const } : {}),
+                ...(reviewedDue ? { newDue: reviewedDue } : {}),
+              },
             }
           : m,
       ),
@@ -110,6 +124,7 @@ export function useChat(
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
   function clearChat() {
+    appContext.clear()
     recall.select(undefined)
     recall.share(false)
     planMode(false)
@@ -146,6 +161,7 @@ export function useChat(
     if (fromDraft) write('')
     showChat()
     const quiet = mode || intent === 'listen' || listening
+    if (quiet || intent === 'danger' || forced !== undefined || planning) appContext.clear()
     const mood =
       forced === 0 || text === example(0) ? 'happy' : forced === 1 || text === example(1) ? 'sad' : ''
     const expression = conversationMotion(intent || mood, quiet, text)
@@ -180,6 +196,7 @@ export function useChat(
     if (!quiet && forced === undefined) {
       if (level >= 5 && !restricted)
         local =
+          (live && !wantsPlan ? appContext.ask(text) : undefined) ??
           (!wantsPlan ? taskFollowUp(text, messages.at(-1)?.action, tasks, Date.now()) : undefined) ??
           connectedProposal(text, level, Date.now()) ??
           localAction(text, Date.now())
@@ -456,6 +473,7 @@ export function useChat(
   }
   return {
     offerCallAction,
+    appContext,
     reviewRelated,
     prepareReminder,
     propose,

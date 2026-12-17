@@ -94,6 +94,7 @@ export function actionReply(action: Action | undefined, t: Translate, lang: numb
   }
   if (action.type === 'plan') return t('I added your plan to My day.')
   if (action.type !== 'tool') return ''
+  if (action.selectedResult) return t('What would you like to do?')
   if (action.key === 'reschedule') {
     if (lang === 2)
       return action.clearAlert

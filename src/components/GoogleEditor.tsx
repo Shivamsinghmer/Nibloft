@@ -14,6 +14,7 @@ import { WorkspacePreview } from './WorkspacePreview'
 import { Action, Txt, styles as s, sub, purple } from '../ui'
 
 type Props = {
+  capture: (item: import('../services/lookups').Entry) => void
   chatResult: boolean
   starting: (label: string) => void
   trail: import('../services/chatTools').ActivityStep[]
@@ -30,6 +31,7 @@ type Props = {
 }
 
 export function GoogleEditor({
+  capture,
   draft,
   dismiss,
   chatResult,
@@ -127,9 +129,15 @@ export function GoogleEditor({
                       : 'Create file',
               )
               let fileId: string | undefined
-              const result = await executeApproved({ ...draft, google: snapshot }, a.id, signal, (id) => {
-                fileId = id
-              })
+              const result = await executeApproved(
+                { ...draft, google: snapshot },
+                a.id,
+                signal,
+                (id) => {
+                  fileId = id
+                },
+                capture,
+              )
               if (signal.aborted) return
               if (result === 'stale') throw Error('stale')
               if (result !== 'unknown' && result !== 'saved') throw Error('rejected')
@@ -331,7 +339,10 @@ export function GoogleEditor({
             {t('Review before sending')}
           </Txt>
           {isMail && w.send ? button(true) : button(false)}
-          {isMail && !draft.workflow?.goal && (w.send ? button(false, true) : button(true, true))}
+          {isMail &&
+            !w.savedDraft &&
+            !draft.workflow?.goal &&
+            (w.send ? button(false, true) : button(true, true))}
         </>
       )}
       {reading && next && <Action disabled={busy || !allowed} icon="next" text={t('Next')} onPress={next} />}

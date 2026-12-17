@@ -3,6 +3,44 @@ const assert = require('node:assert/strict')
 const { safePlan, planningMessages } = require('../app-plan.cjs')
 const { slackAction } = require('../slack.cjs')
 
+test('Slack follow-ups return only the confirmed bot post and no credentials', async () => {
+  const grant = { token: 'private-access', bot: 'U1', channel: 'C1' }
+  const ts = '1800000000.123456'
+  const text = 'Science fair'
+  const input = { op: 'post', text, reference: true, verify: true }
+  for (const [user, stamp, expected] of [
+    ['U1', ts, true],
+    ['U2', ts, false],
+    ['U1', '1800000000.654321', false],
+  ]) {
+    const result = await slackAction(
+      input,
+      grant,
+      async () =>
+        Response.json({
+          ok: true,
+          channel: 'C1',
+          ts,
+          message: {
+            ts: stamp,
+            type: 'message',
+            user,
+            blocks: [{ type: 'section', text: { type: 'plain_text', text } }],
+          },
+        }),
+      new AbortController().signal,
+    )
+    assert.equal(result.status, 'saved')
+    assert.equal(!!result.items, expected)
+    if (expected) {
+      assert.equal(result.items[0].id, ts)
+      assert.equal(result.items[0].editable, true)
+      assert.equal(result.items[0].version.length, 64)
+    }
+    assert.ok(!JSON.stringify(result).includes(grant.token))
+  }
+})
+
 test('Planning returns only a closed sequence, with no provider arguments or history', () => {
   const messages = planningMessages('Plan a workshop', ['gmail_read', 'calendar'])
   assert.equal(messages.length, 2)

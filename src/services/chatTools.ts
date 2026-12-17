@@ -41,6 +41,9 @@ export type ActivityStep = {
   state: 'working' | 'done' | 'review' | 'issue'
 }
 export type Tool = {
+  continuation?: true
+  services?: NonNullable<ActivityStep['source']>[]
+  selectedResult?: true
   activity?: ActivityStep[]
   type: 'tool'
   key: ToolKey

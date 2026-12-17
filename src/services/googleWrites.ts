@@ -15,6 +15,7 @@ import { permittedText } from './digest.ts'
 
 export type Operation = 'read' | 'mail' | 'reply' | 'create' | 'edit' | 'share'
 export type GoogleWork = {
+  savedDraft?: { id: string; messageId: string; accountId: string; expires: number }
   kind: Operation
   format?: Format
   preview?: Preview
@@ -140,6 +141,17 @@ export function googleIntent(q: string): Draft | undefined {
 }
 
 export function validWork(w: GoogleWork, app: AppKey, id: string, now: number) {
+  const saved = w.savedDraft
+  if (
+    saved &&
+    (app !== 'gmail' ||
+      !w.send ||
+      !identifier(saved.id) ||
+      !identifier(saved.messageId) ||
+      saved.accountId !== id ||
+      !(saved.expires > now))
+  )
+    return false
   const s = w.source
   if (s && (!identifier(s.id) || s.accountId !== id || s.app !== app || !(s.expires > now))) return false
   if (!oneLine(w.title)) return false
@@ -349,7 +361,51 @@ export async function writeGoogle(
   current: () => Promise<Account | null>,
   created?: (id: string) => void,
   verify = false,
+  capture?: (entry: Entry) => void,
 ): Promise<'unknown' | 'saved' | 'rejected' | 'stale'> {
+  let version = ''
+  const noteVersion = (v: string) => {
+    version = v
+  }
+  function createdFile(id: string) {
+    created?.(id)
+    if (verify && version)
+      capture?.({
+        app: 'drive',
+        id,
+        accountId: account.id,
+        expires: Date.now() + 300000,
+        version,
+        text: w.title,
+        format: w.format,
+        day: '',
+        editable: false,
+      })
+  }
+  // An edit changes the file version. Keep the next reference only if metadata
+  // is still accessible on this account. A missing reference never retries a write.
+  async function refreshFile() {
+    const source = w.source
+    if (!capture || !verify || !source || source.app !== 'drive') return
+    try {
+      if ((await current())?.id !== account.id) return
+      const file = await (
+        await get(files + '/' + source.id + '?fields=id,name,version,trashed,mimeType', c)
+      ).json()
+      if (
+        file.id === source.id &&
+        file.name === source.text &&
+        file.trashed === false &&
+        formatOf(file.mimeType) === source.format &&
+        typeof file.version === 'string' &&
+        file.version &&
+        (w.kind !== 'edit' || file.version !== source.version)
+      )
+        capture({ ...source, version: file.version, expires: Date.now() + 300000 })
+    } catch {
+      /* The write was already acknowledged. */
+    }
+  }
   const valid = () => account.twoWay && !!c.access && validWork(w, app, account.id, Date.now())
   if (!valid() || c.signal.aborted) throw Error('review')
   const headers: Record<string, string> = {
@@ -388,10 +444,15 @@ export async function writeGoogle(
         },
       )
       if (status === 'saved' && w.kind === 'create') {
-        if (verify && ((await current())?.id !== account.id || !(await checkGoogle(w, nativeId, c))))
+        if (
+          verify &&
+          ((await current())?.id !== account.id ||
+            !(await checkGoogle(w, nativeId, c, undefined, noteVersion)))
+        )
           return 'unknown'
-        created?.(nativeId)
+        createdFile(nativeId)
       }
+      if (status === 'saved' && w.kind === 'edit') await refreshFile()
       return status
     } catch {
       return 'unknown'
@@ -402,8 +463,19 @@ export async function writeGoogle(
     method = 'POST'
   if (app === 'gmail') {
     const message = mime(w)
-    url = mail + (w.send ? 'messages/send' : 'drafts')
-    body = JSON.stringify(w.send ? message : { message })
+    if (w.savedDraft) {
+      const { id, messageId } = w.savedDraft
+      const draft = await (
+        await get(mail + 'drafts/' + id + '?format=minimal&fields=id,message(id,labelIds)', c)
+      ).json()
+      if (draft.id !== id || draft.message?.id !== messageId || !draft.message.labelIds?.includes('DRAFT'))
+        return 'stale'
+      url = mail + 'drafts/send'
+      body = JSON.stringify({ id, message })
+    } else {
+      url = mail + (w.send ? 'messages/send' : 'drafts')
+      body = JSON.stringify(w.send ? message : { message })
+    }
   } else if (w.kind === 'create') {
     let boundary = 'nibloft_file'
     while (w.body.includes(boundary) || w.title.includes(boundary)) boundary += '_'
@@ -467,14 +539,48 @@ export async function writeGoogle(
     if (
       verify &&
       (app === 'gmail' || w.kind === 'create') &&
-      ((await current())?.id !== account.id || !(await checkGoogle(w, result.id, c, result.message?.id)))
+      ((await current())?.id !== account.id ||
+        !(await checkGoogle(w, result.id, c, result.message?.id, noteVersion)))
     )
       return 'unknown'
+    if (
+      verify &&
+      capture &&
+      app === 'gmail' &&
+      !w.send &&
+      identifier(result.id) &&
+      identifier(result.message?.id)
+    ) {
+      const expires = Math.min(Date.now() + 300000, w.source?.expires ?? Infinity)
+      const savedDraft = { id: result.id, messageId: result.message.id, accountId: account.id, expires }
+      capture({
+        app,
+        id: result.id,
+        accountId: account.id,
+        expires,
+        version: result.message.id,
+        text: w.title,
+        day: '',
+        editable: false,
+        savedMail: {
+          kind: w.kind,
+          to: w.to,
+          title: w.title,
+          body: w.body,
+          source: w.source,
+          thread: w.thread,
+          send: true,
+          savedDraft,
+        },
+      })
+    }
     if (app === 'drive' && w.kind === 'create') {
       if (!identifier(result.id)) return 'unknown'
-      created?.(result.id)
+      createdFile(result.id)
     }
-    return result.id && (method !== 'PATCH' || result.id === w.source?.id) ? 'saved' : 'unknown'
+    if (!result.id || (method === 'PATCH' && result.id !== w.source?.id)) return 'unknown'
+    if (app === 'drive' && w.kind !== 'create') await refreshFile()
+    return 'saved'
   } catch {
     return 'unknown'
   }

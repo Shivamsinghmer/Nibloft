@@ -35,6 +35,8 @@ export function ConnectedResults({
   copyTo,
   destination,
   proceed,
+  continueWith,
+  followSpoken,
 }: {
   items: Entry[]
   openResult: (row: Entry) => void
@@ -45,6 +47,8 @@ export function ConnectedResults({
   copyTo: (item: Entry, app: AppKey) => void
   destination?: AppKey
   proceed?: (row: Entry) => void
+  continueWith?: (rows: Entry[]) => void
+  followSpoken?: (rows: Entry[], text: string) => boolean
 }) {
   const { t, say, stop, inCall } = useSession()
   const [query, search] = useState('')
@@ -53,10 +57,20 @@ export function ConnectedResults({
     [row.text, row.sender].join(' ').toLowerCase().includes(query.toLowerCase().trim()),
   )
   useCallQuestion(
-    !busy && proceed && filtered.length && !playing ? 'choice' : undefined,
+    !busy && (proceed || continueWith) && filtered.length && !playing
+      ? continueWith && filtered.length === 1
+        ? 'goal'
+        : 'choice'
+      : undefined,
     (text) => {
       const row = filtered[choiceIndex(text, filtered.length)]
-      if (!row || row.expires <= Date.now() || !proceed) return false
+      if (!row && continueWith && followSpoken) return followSpoken(filtered, text)
+      if (!row || row.expires <= Date.now()) return false
+      if (continueWith) {
+        continueWith([row])
+        return true
+      }
+      if (!proceed) return false
       if (row.app === 'gmail' && !row.body) openResult(row)
       else {
         if (row.app === 'drive' && (!twoWay || (!row.canReadNative && !row.canEditText))) return false
@@ -88,6 +102,18 @@ export function ConnectedResults({
           {t('No results')}
         </Txt>
       )}
+      {continueWith && filtered.length > 1 && (
+        <Tap
+          style={[s.chip, { alignSelf: 'flex-start' }]}
+          disabled={busy}
+          onPress={() => continueWith(filtered)}
+        >
+          <Icon n="next" size={17} color={purple} />
+          <Txt color={purple} font="Bold">
+            {t('Next')} · {filtered.length}
+          </Txt>
+        </Tap>
+      )}
       {filtered.map((row, index) => {
         const subtitle = details(row, t)
         const text = row.text || '—'
@@ -107,7 +133,7 @@ export function ConnectedResults({
             <View style={s.between}>
               <AppMark name={row.format || row.app} size={17} />
               <Txt size={13} font="Bold" color={purple} style={{ flex: 1 }}>
-                {inCall && proceed ? index + 1 + ' · ' : ''}
+                {(inCall && proceed) || continueWith ? index + 1 + ' · ' : ''}
                 {subtitle}
               </Txt>
               <Round
@@ -149,6 +175,18 @@ export function ConnectedResults({
                 <Txt font="Bold" size={14} color="#096756">
                   {t(row.app === 'gmail' ? 'Read email' : 'Open file')}
                 </Txt>
+              </Tap>
+            )}
+            {continueWith && (
+              <Tap
+                style={[s.chip, { alignSelf: 'flex-start', backgroundColor: purple }]}
+                disabled={busy}
+                onPress={() => continueWith([row])}
+              >
+                <Txt font="Bold" color="white">
+                  {t('Next')} · {t(inCall ? 'Voice' : 'Chat')}
+                </Txt>
+                <Icon n="next" size={15} color="white" />
               </Tap>
             )}
             {proceed && (row.app !== 'gmail' || !!row.body) && (
