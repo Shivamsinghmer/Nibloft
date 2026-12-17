@@ -22,7 +22,7 @@ import { bookKey, emptyBook, prune, remember, type MemoryItem } from '../service
 export function useRecall(prefs: Preferences, t: (s: string) => string, tasks: Task[]) {
   const copy = cloudCopy[prefs.lang - 1] ?? cloudCopy[0]
   const profile = bookKey(prefs)
-  const cloud = useCloudAccount(profile)
+  const cloud = useCloudAccount(profile, prefs.deviceFirst)
   const { notebook, account } = cloud
   const key = !profile || cloud.blocked ? '' : account ? profile + '.outbox.' + account : profile
   const [scope, setScope] = useState<{ key: string; id: string }>()

@@ -8,6 +8,7 @@ import { AppMark, googleApps } from './AppMarks'
 import { BriefRow } from './Briefing'
 
 type Props = {
+  setup?: boolean
   accounts: Partial<Record<AppKey, Account | null>>
   labels: string[]
   count: number
@@ -88,6 +89,7 @@ export function ConnectionHub({
   busy,
   inCall,
   live,
+  setup,
   expanded,
   expand,
   connectionLabel,
@@ -111,7 +113,7 @@ export function ConnectionHub({
   const loading = busy && !Object.keys(accounts).length
   return (
     <>
-      {live && <Action text={t('Plan with my apps')} icon="spark" onPress={plan} disabled={busy} />}
+      {live && !setup && <Action text={t('Plan with my apps')} icon="spark" onPress={plan} disabled={busy} />}
       <View style={styles.explain}>
         <Icon n="key" size={19} color={purple} />
         <Txt color={sub} size={14} style={{ flexShrink: 1 }}>
@@ -167,7 +169,14 @@ export function ConnectionHub({
               key={service}
               id={'service-' + service}
               disabled={busy}
-              onPress={choose}
+              onPress={
+                setup
+                  ? () => {
+                      if (!complete) manage('gmail', true)
+                      else expand(false)
+                    }
+                  : choose
+              }
               style={styles.service}
             >
               <AppMark name={service} size={22} />
@@ -181,7 +190,7 @@ export function ConnectionHub({
                   </Txt>
                 )}
               </View>
-              <Icon n="next" color={sub} size={17} />
+              {!setup && <Icon n="next" color={sub} size={17} />}
             </Tap>
           ))}
           {primary && (
@@ -204,16 +213,31 @@ export function ConnectionHub({
       <SettingGroup>
         <Row
           title="Slack"
+          end={
+            setup ? (
+              <Txt color={purple} font="Bold" style={{ maxWidth: '43%' }}>
+                {accounts.slack?.twoWay ? t('Remove from device') : t('Connect')}
+              </Txt>
+            ) : undefined
+          }
           disabled={busy}
           lead={<AppMark name="slack" size={26} />}
           subtext={loading ? undefined : connectionLabel('slack')}
-          onPress={() => select(blank('slack'))}
+          onPress={() => (setup ? manage('slack', !accounts.slack?.twoWay) : select(blank('slack')))}
         />
       </SettingGroup>
-      <SettingGroup>
-        <Row title={t('Important messages')} subtext="Gmail · Slack" icon="bell" tone={1} onPress={alerts} />
-        <BriefRow settings />
-      </SettingGroup>
+      {!setup && (
+        <SettingGroup>
+          <Row
+            title={t('Important messages')}
+            subtext="Gmail · Slack"
+            icon="bell"
+            tone={1}
+            onPress={alerts}
+          />
+          <BriefRow settings />
+        </SettingGroup>
+      )}
     </>
   )
 }

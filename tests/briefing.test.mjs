@@ -2,10 +2,17 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initial, decodeProfile } from '../src/model.ts'
-import { applySlots, atMinute, dayPlan, counts, message } from '../src/services/day.ts'
+import { applySlots, atMinute, nextClockTime, dayPlan, counts, message } from '../src/services/day.ts'
 
 const now = +new Date(2026, 11, 15, 7, 10)
 const at = (m) => atMinute(now, m)
+test('Custom reminder times show the next local occurrence and reject invalid clocks', () => {
+  assert.equal(nextClockTime('7:11', now), at(431))
+  assert.equal(nextClockTime('07:10', now), at(1440 + 430))
+  assert.equal(nextClockTime('00:00', +new Date(2026, 11, 31, 23, 59)), +new Date(2027, 0, 1))
+  for (const input of ['', '24:00', '9:5', '29:15', '12:60', '10:20 pm', '-1:09'])
+    assert.equal(nextClockTime(input, now), undefined)
+})
 const task = (id, due, extra = {}) => ({ id, name: 'Private task ' + id, done: false, due, ...extra })
 test('Only today, overdue, recurring and undated items are in the briefing', () => {
   const tasks = [

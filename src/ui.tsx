@@ -113,6 +113,7 @@ type TapProps = {
   style?: StyleProp<ViewStyle>
   label?: string
   disabled?: boolean
+  rowFeedback?: boolean
   checked?: boolean
   selected?: boolean
   expanded?: boolean
@@ -123,6 +124,7 @@ export function Tap({
   style,
   onPress,
   long,
+  rowFeedback,
   label,
   disabled,
   selected,
@@ -142,14 +144,18 @@ export function Tap({
       accessibilityState={{ disabled, selected, checked, expanded }}
       accessibilityLabel={label}
       disabled={disabled}
-      onPressIn={() => move(0.955)}
+      onPressIn={() => move(rowFeedback ? 1 : 0.97)}
       onPressOut={() => move(1)}
       onPress={() => {
         void Haptics.selectionAsync().catch(() => {})
         onPress()
       }}
       onLongPress={long}
-      style={[style, disabled && { opacity: 0.5 }]}
+      style={({ pressed }) => [
+        style,
+        disabled && { opacity: 0.5 },
+        pressed && rowFeedback && { backgroundColor: '#EDE7FF', borderRadius: 12 },
+      ]}
     >
       <Animated.View
         style={{
@@ -436,7 +442,15 @@ export function Cast({ width, onPick }: { width: number; onPick: (i: number) => 
     </View>
   )
 }
-export function Enter({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Enter({
+  children,
+  style,
+  fade = false,
+}: {
+  children: React.ReactNode
+  style?: StyleProp<ViewStyle>
+  fade?: boolean
+}) {
   const y = useRef(new Animated.Value(0)).current,
     { still } = useTheme()
   useEffect(() => {
@@ -446,20 +460,20 @@ export function Enter({ children, style }: { children: React.ReactNode; style?: 
     }
     const enter = Animated.timing(y, {
       toValue: 1,
-      duration: 240,
+      duration: fade ? 130 : 220,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     })
     enter.start()
     return () => enter.stop()
-  }, [still])
+  }, [still, y, fade])
   return (
     <Animated.View
       style={[
         style,
         !still && {
           opacity: y.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }),
-          transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
+          transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [fade ? 0 : 12, 0] }) }],
         },
       ]}
     >
@@ -541,7 +555,7 @@ export function Sheet({
           </View>
           {notice}
           <ScrollView
-            scrollEnabled={page !== 'game'}
+            scrollEnabled={page !== 'game' && page !== 'pairs'}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
             showsVerticalScrollIndicator={false}

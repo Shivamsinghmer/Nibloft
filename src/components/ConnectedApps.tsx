@@ -91,7 +91,7 @@ function scope(d: Draft, t: (s: string) => string) {
   return d.app === 'tasks' ? t('My tasks') + ' · ≤50' : t('Message') + ' · ≤15'
 }
 
-export function ConnectedApps({ tool }: { tool?: Tool }) {
+export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: boolean }) {
   const {
     t,
     open,
@@ -967,6 +967,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     return (
       <>
         <ConnectionHub
+          setup={setup}
           accounts={accounts}
           labels={labels.filter((label): label is string => !!label)}
           count={connectedCount}

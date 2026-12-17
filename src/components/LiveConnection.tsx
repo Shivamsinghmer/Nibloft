@@ -5,7 +5,7 @@ import { useSession } from '../hooks/useSession'
 import { checkProvider, hosted } from '../services/api'
 import { Action, Icon, Txt, sub, purple, tints, styles, line } from '../ui'
 
-export function LiveConnection() {
+export function LiveConnection({ setup = false }: { setup?: boolean }) {
   const { provider, who, t, language, go, enableLive, live, connecting } = useSession()
   const [state, setState] = useState<'ready' | 'checking' | 'offline' | 'access'>('ready')
   const [code, setCode] = useState('')
@@ -34,7 +34,7 @@ export function LiveConnection() {
     [],
   )
   useEffect(() => {
-    if (live) go('chat')
+    if (live && !setup) go('chat')
   }, [live])
   async function start() {
     if (pending.current) return

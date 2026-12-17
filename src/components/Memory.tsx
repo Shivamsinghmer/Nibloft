@@ -7,7 +7,7 @@ import { useSession } from '../hooks/useSession'
 import { Action, Txt, sub, styles as s } from '../ui'
 
 // A student writes the note. It is never added to provider history in the background.
-export function Memory() {
+export function Memory({ setup = false }: { setup?: boolean } = {}) {
   const { t, lang, who, level, name, write, go, open, draft, waiting } = useSession()
   const key = ['nibloft.note.v1', level, lang, who].join('.')
   const [note, edit] = useState('')
@@ -47,7 +47,7 @@ export function Memory() {
       <Txt font="Bold">
         {name} · {t('My memory book')}
       </Txt>
-      <RecallSettings />
+      {setup ? <Txt color={sub}>{t('Remember on this device')}</Txt> : <RecallSettings />}
       <View style={s.card}>
         <TextInput
           accessibilityLabel={t('My memory book')}
@@ -70,7 +70,7 @@ export function Memory() {
         text={t('Save')}
         onPress={() => save(note.trim())}
       />
-      {!!saved && (
+      {!!saved && !setup && (
         <>
           <Action
             soft

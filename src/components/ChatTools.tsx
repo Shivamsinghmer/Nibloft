@@ -1,3 +1,4 @@
+import { ReminderTimes } from './ReminderPicker'
 import { useCallQuestion } from '../hooks/useCallQuestion'
 import { reminderAnswer } from '../services/callQuestions'
 import { changedTime, matchesTask } from '../services/taskFollowUp'
@@ -463,23 +464,7 @@ export function ComposeReminder() {
           placeholder={t('Add a task')}
           style={[s.input, { flex: 0, minHeight: 54 }]}
         />
-        <Txt font="Bold" color={purple}>
-          {t('Choose a time')}
-        </Txt>
-        <View style={s.chips}>
-          {[1, 10, 60, 0].map((m, i) => (
-            <Tap
-              key={m}
-              selected={minutes === m}
-              style={[s.chip, m === minutes && { backgroundColor: purple }]}
-              onPress={() => pick(m)}
-            >
-              <Txt color={m === minutes ? 'white' : purple} size={14} font="Bold">
-                {t(['In 1 minute', 'In 10 minutes', 'In 1 hour', 'Tomorrow morning'][i])}
-              </Txt>
-            </Tap>
-          ))}
-        </View>
+        <ReminderTimes value={minutes} choose={pick} disabled={busy || waiting} />
       </View>
       <Action
         text={t('Next')}

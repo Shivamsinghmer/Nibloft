@@ -263,5 +263,22 @@ export function usePlanner(
       locked.current = false
     }
   }
-  return { saveDay, approvePlan, undoRun, newTask, taskText, select, chosen, busy, add, edit }
+  // Only restore a plain local task. Never replay an alarm or a connected-app action.
+  function restoreTask(task: Task, index: number) {
+    if (
+      locked.current ||
+      !allowSave.current ||
+      task.run ||
+      task.alarm ||
+      task.due ||
+      task.clock ||
+      task.result ||
+      task.daily
+    )
+      return
+    setTasks((prev) =>
+      prev.some((v) => v.id === task.id) ? prev : [...prev.slice(0, index), task, ...prev.slice(index)],
+    )
+  }
+  return { saveDay, approvePlan, undoRun, newTask, taskText, select, chosen, busy, add, edit, restoreTask }
 }

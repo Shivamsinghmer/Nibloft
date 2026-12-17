@@ -5,7 +5,15 @@ import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg
 import { useTheme } from '../ui'
 
 // Quiet twilight landscape for the older stages. Mirror the light with the companion.
-export function Horizon({ who, tall = false }: { who: number; tall?: boolean }) {
+export function Horizon({
+  who,
+  tall = false,
+  shaded = false,
+}: {
+  who: number
+  tall?: boolean
+  shaded?: boolean
+}) {
   const { rtl } = useTheme()
   const glow = ['#FFAD65', '#67E5D9', '#FFAAAE'][who]
   return (
@@ -69,6 +77,7 @@ export function Horizon({ who, tall = false }: { who: number; tall?: boolean }) 
         <Path d="M0 250 Q47 256 91 279 T233 296 Q275 284 314 291 T420 263 V350 H0Z" fill="#504586" />
         <Path d="M0 281 C63 293 90 274 163 307 S331 284 420 294 V350 H0Z" fill="#30295E" />
       </Svg>
+      {shaded && <LinearGradient style={StyleSheet.absoluteFill} colors={['#17123011', '#1712308C']} />}
     </View>
   )
 }

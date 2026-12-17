@@ -5,7 +5,9 @@ import { CallSetup } from '../components/VoiceCall'
 import React from 'react'
 import { ChatTools, PermissionRequest, ComposeReminder } from '../components/ChatTools'
 import { Review } from '../components/AgentCard'
+import { ReminderPicker } from '../components/ReminderPicker'
 import { Planner } from './Planner'
+import { Pairs } from './Pairs'
 import { Games } from './Games'
 import { Playground } from './Playground'
 import { Study } from './Study'
@@ -15,6 +17,8 @@ import { BuddyList, MoodRow, Stages } from '../components/Choices'
 import { languages, study } from '../data/catalog'
 import { LiveConnection } from '../components/LiveConnection'
 import { Briefing, RoutineSettings, BriefRow } from '../components/Briefing'
+import copy from '../data/activity-copy.json'
+import { CloudMemory } from '../components/CloudMemory'
 import { MemoryStorage } from '../components/MemoryStorage'
 import { Memory } from '../components/Memory'
 import { Horizon } from '../components/Horizon'
@@ -24,12 +28,13 @@ import { useSession } from '../hooks/useSession'
 export function Settings() {
   const {
     prefs,
+    screen,
+    live,
+    go,
     restricted,
     draftNote,
     inCall,
     request,
-    notes,
-    setNotes,
     playing,
     words,
     resolveTool,
@@ -51,13 +56,25 @@ export function Settings() {
     recall,
     choose,
     chosen,
-    busy,
-    edit,
   } = useSession()
 
   const { height } = useWindowDimensions()
   const { mature } = useTheme()
+  const setup = !!prefs.setup && screen === 'home'
   switch (panel) {
+    case 'storage':
+      return level >= 5 && !restricted ? (
+        <>
+          {recall.cloud.connected ? <MemoryStorage /> : <Txt color={sub}>{t('Remember on this device')}</Txt>}
+          <CloudMemory />
+          <Action
+            text={t('Done')}
+            disabled={recall.cloud.busy || recall.storage.saving}
+            icon="check"
+            onPress={() => open('')}
+          />
+        </>
+      ) : null
     case 'callStart':
       return <CallSetup />
     case 'callNote':
@@ -71,6 +88,15 @@ export function Settings() {
         <MessageAlerts tool={request?.type === 'tool' && request.key === 'alerts' ? request : undefined} />
       ) : null
     case 'connected':
+      if (setup && level >= 5 && !restricted)
+        return live ? (
+          <>
+            <ConnectedApps setup />
+            <Action text={t('Done')} onPress={() => open('')} />
+          </>
+        ) : (
+          <LiveConnection setup />
+        )
       return level >= 5 && !restricted ? (
         <ConnectedApps tool={request?.type === 'tool' ? request : undefined} />
       ) : null
@@ -81,16 +107,21 @@ export function Settings() {
     case 'day':
       return <Planner />
     case 'study':
-      return (
-        <Study
-          prefs={prefs}
-          update={update}
-          notes={notes}
-          writeNote={(id, value) => setNotes((prev) => ({ ...prev, [id]: value }))}
-        />
-      )
+      return <Study prefs={prefs} update={update} />
     case 'play':
       return <Games />
+    case 'pairs':
+      return (
+        <View
+          style={{
+            height: Math.max(320, height * (inCall ? 0.55 : 0.7)),
+            borderRadius: 22,
+            overflow: 'hidden',
+          }}
+        >
+          <Pairs embedded />
+        </View>
+      )
     case 'game':
       return (
         <View
@@ -100,7 +131,7 @@ export function Settings() {
             borderRadius: 24,
           }}
         >
-          <Playground who={playing ?? who} copy={words} exit={() => open('play')} />
+          <Playground embedded who={playing ?? who} copy={words} exit={() => open('play')} />
         </View>
       )
     case 'brief':
@@ -137,35 +168,9 @@ export function Settings() {
     case 'moods':
       return <MoodRow all choose={choose} />
     case 'reminder':
-      return (
-        chosen && (
-          <>
-            <Txt font="Bold" color={sub}>
-              {chosen.name}
-            </Txt>
-            {[1, 10, 60, 0].map((min, i) => (
-              <Row
-                key={min}
-                title={t(['In 1 minute', 'In 10 minutes', 'In 1 hour', 'Tomorrow morning'][i])}
-                icon={i < 3 ? 'clock' : 'sun'}
-                tone={i % 3}
-                onPress={() => edit(chosen, min)}
-              />
-            ))}
-            {chosen.alarm && (
-              <Action
-                disabled={busy}
-                soft
-                text={t('Remove reminder')}
-                icon="close"
-                onPress={() => edit(chosen, 'remove')}
-              />
-            )}
-          </>
-        )
-      )
+      return chosen && <ReminderPicker key={chosen.id} task={chosen} />
     case 'memory':
-      return level >= 5 ? <Memory /> : null
+      return level >= 5 && !restricted ? <Memory setup={setup} /> : null
     case 'live':
       return level >= 5 ? <LiveConnection /> : null
     case 'settings':
@@ -211,6 +216,16 @@ export function Settings() {
             </View>
           </Tap>
           <SettingGroup>
+            {!inCall && !restricted && (
+              <Row
+                icon="sliders"
+                title={copy[lang - 1][0]}
+                onPress={() => {
+                  update({ setup: true })
+                  go('home')
+                }}
+              />
+            )}
             <Row
               title={t('Change stage')}
               subtext={t(study.routes[level][0])}

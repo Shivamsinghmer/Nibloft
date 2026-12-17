@@ -13,6 +13,18 @@ export function atMinute(date: number, minute: number) {
   d.setHours(0, minute, 0, 0)
   return +d
 }
+// A typed clock time means its next local occurrence. Reject nonexistent DST times.
+export function nextClockTime(value: string, now: number) {
+  const match = /^(\d{1,2}):([0-5]\d)$/.exec(value.trim())
+  if (!match || Number(match[1]) > 23) return
+  const h = Number(match[1]),
+    m = Number(match[2])
+  const date = new Date(now)
+  if (h * 60 + m <= date.getHours() * 60 + date.getMinutes()) date.setDate(date.getDate() + 1)
+  date.setHours(h, m, 0, 0)
+  if (date.getHours() === h && date.getMinutes() === m && +date > now) return +date
+}
+
 // Fixed reminders are anchors. Reserve one focus block and a 5 minute break
 // around each one. Daily tasks recur at their local time, even across DST.
 export function dayPlan(tasks: Task[], now: number, start: number, duration: number, skip: string[] = []) {

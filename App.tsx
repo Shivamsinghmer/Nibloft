@@ -20,6 +20,8 @@ const titles: Record<string, string> = {
   review: 'Add to My day',
   request: 'Your companion',
   day: 'My day',
+  storage: 'Save to cloud',
+  pairs: 'Play',
   compose: 'Set a reminder',
   study: 'Study',
   play: 'Play',
@@ -76,9 +78,16 @@ function Mobile() {
   })
   const session = useSessionState()
   const dialog = useSyncExternalStore(subscribeDialogs, currentDialog)
-  const Panel = ['memory', 'live', 'callNote', 'callStart', 'connected', 'brief', 'routine'].includes(
-    session.panel,
-  )
+  const Panel = [
+    'memory',
+    'storage',
+    'live',
+    'callNote',
+    'callStart',
+    'connected',
+    'brief',
+    'routine',
+  ].includes(session.panel)
     ? ProtectedSheet
     : Sheet
   const { prefs, loaded, screen, panel, reduce, typing, open, go, t, rtl } = session
@@ -88,7 +97,7 @@ function Mobile() {
         <Image source={brand} style={{ width: 92, height: 92 }} resizeMode="contain" />
       </View>
     )
-  const dark = prefs.ready && !session.inCall && !['home', 'game'].includes(screen)
+  const dark = prefs.ready && !session.inCall && !['home', 'game', 'pairs'].includes(screen)
   const popup = dialog ? <CompanionDialog key={dialog.id} dialog={dialog} who={session.who} /> : null
   const cancelPopup = () => {
     if (dialog) decideDialog(dialog)
@@ -102,12 +111,14 @@ function Mobile() {
           style={{ flex: 1, backgroundColor: paper, direction: rtl ? 'rtl' : 'ltr' }}
           behavior="padding"
         >
-          <Enter key={screen + '-' + prefs.ready} style={{ flex: 1 }}>
+          <Enter fade={main.includes(screen)} key={screen + '-' + prefs.ready} style={{ flex: 1 }}>
             {session.inCall ? <CallRoom /> : <Router />}
           </Enter>
-          {!session.inCall && prefs.ready && main.includes(screen) && !typing && (
-            <Dock current={screen} go={go} />
-          )}
+          {!session.inCall &&
+            prefs.ready &&
+            !(screen === 'home' && prefs.setup) &&
+            main.includes(screen) &&
+            !typing && <Dock current={screen} go={go} />}
           <Panel
             visible={!!panel}
             onBack={
@@ -117,15 +128,17 @@ function Mobile() {
             }
             overlay={popup}
             title={
-              panel === 'callStart'
-                ? session.name + ' · ' + callWords(session.lang).call
-                : panel === 'callNote'
-                  ? callWords(session.lang).title
-                  : panel === 'brief'
-                    ? t('Your day')
-                    : panel === 'routine'
-                      ? session.briefing.labels[0]
-                      : t(titles[panel] || '')
+              panel === 'storage'
+                ? session.recall.storage.labels[0]
+                : panel === 'callStart'
+                  ? session.name + ' · ' + callWords(session.lang).call
+                  : panel === 'callNote'
+                    ? callWords(session.lang).title
+                    : panel === 'brief'
+                      ? t('Your day')
+                      : panel === 'routine'
+                        ? session.briefing.labels[0]
+                        : t(titles[panel] || '')
             }
             onClose={() => {
               if (dialog) return cancelPopup()

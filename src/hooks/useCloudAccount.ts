@@ -15,7 +15,7 @@ const client = createCloud({
       : SecureStore.deleteItemAsync(key),
 })
 
-export function useCloudAccount(scope: string) {
+export function useCloudAccount(scope: string, deviceFirst = false) {
   const [owner, setOwner] = useState('')
   const [busy, setBusy] = useState(true)
   const [blocked, block] = useState(false)
@@ -31,7 +31,10 @@ export function useCloudAccount(scope: string) {
     setBusy(true)
     client
       .cachedOwner()
-      .then((id) => id || client.automatic(async () => formatKey(await getRandomBytesAsync(32))))
+      // Fresh installs can finish setup offline. A linked account still restores by owner.
+      .then((id) =>
+        id || deviceFirst ? id : client.automatic(async () => formatKey(await getRandomBytesAsync(32))),
+      )
       .then((id) => {
         if (active) {
           setOwner(id)
@@ -47,7 +50,7 @@ export function useCloudAccount(scope: string) {
     return () => {
       active = false
     }
-  }, [enabled, retry])
+  }, [enabled, retry, deviceFirst])
   useEffect(() => {
     if (!enabled || !blocked || busy) return
     const wake = () => again((n) => n + 1)

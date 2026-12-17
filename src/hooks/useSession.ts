@@ -38,7 +38,7 @@ export function useSessionState() {
   const [typing, type] = useState(false)
   const [settingsPage, setSettingsPage] = useState('')
   const [playing, setPlaying] = useState<number | null>(null)
-  const [notes, setNotes] = useState<Record<string, string>>({})
+
   const allowSave = useRef(true)
   const { lang, level, who } = prefs
   const language = getLanguage(lang, who)
@@ -275,7 +275,10 @@ export function useSessionState() {
     if (added && action && screen === 'chat' && !panel && !planner.busy) review(action)
   }, [messages])
   function open(id: string, action?: Action) {
-    if (restricted && ['memory', 'live', 'callStart', 'callNote', 'connected', 'alerts'].includes(id)) {
+    if (
+      restricted &&
+      ['memory', 'storage', 'live', 'callStart', 'callNote', 'connected', 'alerts'].includes(id)
+    ) {
       restrictSession()
       return
     }
@@ -293,7 +296,7 @@ export function useSessionState() {
     sheet(id)
   }
   function go(page: string) {
-    if (screen === 'chat' && panel && ['day', 'study', 'play', 'game'].includes(page)) {
+    if (screen === 'chat' && panel && ['day', 'study', 'play', 'game', 'pairs'].includes(page)) {
       open(page)
       return
     }
@@ -349,8 +352,12 @@ export function useSessionState() {
       }
       return false
     }
+    if (screen === 'home' && prefs.setup) {
+      update({ setup: undefined })
+      return true
+    }
     if (screen !== 'home') {
-      go(screen === 'game' ? 'play' : 'home')
+      go(screen === 'game' || screen === 'pairs' ? 'play' : 'home')
       return true
     }
     return false
@@ -417,8 +424,7 @@ export function useSessionState() {
     who,
     playing,
     setPlaying,
-    notes,
-    setNotes,
+
     flow,
     update,
     open,

@@ -2,7 +2,9 @@ import { LinearGradient } from 'expo-linear-gradient'
 import React, { useState } from 'react'
 import { Image, ImageBackground, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { languages } from '../data/catalog'
+import { Progress, Options } from '../components/StageControls'
+import { Horizon } from '../components/Horizon'
+import { languages, study } from '../data/catalog'
 import { names } from '../model'
 import {
   Action,
@@ -43,7 +45,8 @@ export function Intro({
       : step === 1
         ? Math.min(height * 0.265, 250)
         : Math.min(height * 0.34, 318)
-  const compact = height < 730
+  const compact = height < 750
+  const mature = step === 2 && prefs.level >= 3
   function pick(i: number) {
     update({ who: i })
     set((c) => c + 1)
@@ -52,6 +55,7 @@ export function Intro({
   return (
     <View style={{ flex: 1 }}>
       <ImageBackground source={step === 2 ? rooms[who] : loft} style={{ height: hero + 34 }}>
+        {mature && <Horizon who={who} shaded />}
         <LinearGradient colors={['#321F6744', 'transparent']} style={StyleSheet.absoluteFillObject} />
         <View style={[s.between, s.wrap, { paddingTop: inset.top + 11 }]}>
           {step ? (
@@ -65,7 +69,7 @@ export function Intro({
               maxWidth: '55%',
               backgroundColor: '#FFFDFBFA',
               paddingHorizontal: 13,
-              height: 42,
+              height: 44,
               justifyContent: 'center',
               borderRadius: 24,
             }}
@@ -150,20 +154,8 @@ export function Intro({
               </View>
             ) : (
               <>
-                <View style={{ flexDirection: 'row', gap: 7, marginBottom: 7 }}>
-                  {[1, 2].map((i) => (
-                    <View
-                      key={i}
-                      style={{
-                        flex: 1,
-                        height: 6,
-                        borderRadius: 6,
-                        backgroundColor: step >= i ? purple : '#E8E1F4',
-                      }}
-                    />
-                  ))}
-                </View>
-                <Txt font="Round" size={30}>
+                <Progress count={step} total={3} />
+                <Txt font="Round" size={mature ? 26 : 28}>
                   {t(step === 1 ? 'Which stage are you at?' : 'Choose a companion')}
                 </Txt>
                 <Txt color={sub} size={15} style={{ marginBottom: 6 }}>
@@ -185,13 +177,32 @@ export function Intro({
                 ) : (
                   <>
                     <BuddyList current={who} choose={pick} />
-                    <View style={{ height: 2 }} />
-                    <Action text={t('Let’s go')} onPress={() => update({ ready: true })} />
+                    {prefs.level >= 0 && prefs.level < 5 && (
+                      <View style={{ gap: 7 }}>
+                        <Txt size={14} color={sub} font="Bold">
+                          {t(study.routes[prefs.level][0])}
+                        </Txt>
+                        <Options
+                          labels={study.classes[prefs.level].map((v) => t(v))}
+                          index={prefs.year}
+                          choose={(year) => update({ year })}
+                        />
+                      </View>
+                    )}
                   </>
                 )}
               </>
             )}
           </ScrollView>
+          {step === 2 && (
+            <View style={[s.wrap, { paddingTop: 8, paddingBottom: Math.max(inset.bottom + 8, 16) }]}>
+              <Action
+                text={t('Next')}
+                icon="arrow"
+                onPress={() => update({ ready: true, setup: true, deviceFirst: true })}
+              />
+            </View>
+          )}
         </Enter>
       </View>
     </View>

@@ -10,6 +10,8 @@ import { Study } from './Study'
 import { useSession } from '../hooks/useSession'
 import { games } from '../model'
 import { Chat } from './Chat'
+import { Setup } from './Setup'
+import { Pairs } from './Pairs'
 import { Games } from './Games'
 import { Planner } from './Planner'
 export function Router() {
@@ -21,8 +23,6 @@ export function Router() {
     screen,
     who,
     playing,
-    notes,
-    setNotes,
     update,
     open,
     go,
@@ -35,6 +35,7 @@ export function Router() {
   } = useSession()
 
   if (!prefs.ready) return <Intro {...flow} step={step} next={next} />
+  if (screen === 'home' && prefs.setup) return <Setup />
   if (screen === 'home')
     return (
       <Home
@@ -48,6 +49,7 @@ export function Router() {
       />
     )
   if (screen === 'chat') return <Chat />
+  if (screen === 'pairs') return <Pairs />
   if (screen === 'game') return <Playground who={playing ?? who} copy={words} exit={() => go('play')} />
   return (
     <>
@@ -65,12 +67,7 @@ export function Router() {
         ) : screen === 'play' ? (
           <Games />
         ) : (
-          <Study
-            prefs={prefs}
-            update={update}
-            notes={notes}
-            writeNote={(id, value) => setNotes((prev) => ({ ...prev, [id]: value }))}
-          />
+          <Study prefs={prefs} update={update} />
         )}
       </ScrollView>
     </>
