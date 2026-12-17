@@ -1,157 +1,278 @@
 # Nibloft
 
-Nibloft is a student companion for Android and iOS. Choose Zippy, Folio or Inky, check in about your day, plan a task, play a short game or work through a study prompt.
+**A student companion for talking things through, planning a day and getting things done.** Pick Zippy, Folio or Inky. You can talk about how you're feeling, organise a project, practise a subject or take a break together.
+
+[Download the Android preview](https://github.com/Shivamsinghmer/Nibloft/releases/download/v1.44.1/Nibloft-1.44.1-arm64.apk) · [All releases](https://github.com/Shivamsinghmer/Nibloft/releases) · [Run locally](#run-locally) · [High-level design](#high-level-design) · [Low-level design](#low-level-design) · [Developer guide](docs/architecture.md)
+
+**v1.44.1 · Android ARM64 preview** · Built with Expo SDK 54, React Native and TypeScript. The repository also includes an iOS target and a separate [website and waitlist](landing/README.md). Android is the tested phone experience. Live calls, Clock integration and instant notification signals require native Android features.
 
 <p align="center">
-  <img width="29%" alt="Nibloft welcome screen with the three companions" src="docs/welcome.png" />
-  <img width="29%" alt="Companion picker showing Folio in the library" src="docs/companions.png" />
-  <img width="29%" alt="Inky’s home screen with mood check-in" src="docs/home.png" />
+  <img width="29%" alt="Welcome to Nibloft with Zippy, Folio and Inky" src="docs/welcome.png" />
+  <img width="29%" alt="Choosing Folio as a companion" src="docs/companions.png" />
+  <img width="29%" alt="Checking in with Inky at home" src="docs/home.png" />
 </p>
 
-See [security and privacy controls](SECURITY.md) for preview limits, student safety, and release checks.
+<sub>Earlier preview screens. The current layout changes with the student's stage.</sub>
 
-## Interactive companions
+**Explore** · [Student stages](#what-changes-with-the-student) · [Daily use](#everyday-features) · [Connected apps](#connected-apps-and-approvals) · [Memory and privacy](#memory-and-privacy) · [Troubleshooting](#when-something-goes-wrong) · [Code map](#find-the-code)
 
-Drag the 3D characters to turn them and tap for a signature gesture. Chat keeps the companion visible during speech. In eligible profiles, try “Remind me to stretch in 10 minutes”, or open **Plan my day** to create a task list. [See the agent walkthrough and interaction review](docs/agent-design.md).
+## Try it in five minutes
 
-## Plan with my apps
+1. **Choose a language, education stage and companion.** Pick your school year where offered. In **Make it yours**, review morning briefings. You can change sound in **Settings → Preferences → Voice**. Eligible profiles can also connect apps and choose where to keep memories. You can come back through **Settings → Preferences → Make it yours**.
+2. **Start on Home.** Choose a mood, tap the mascot or drag to turn it. Try **Just listen** when you want to talk without being given a plan.
+3. **Open My day.** Add “Prepare a five-minute talk” and set a reminder with the bell. Open the morning briefing to see how it fits around your other tasks.
+4. **Try Study and Play.** Answer a practice question or make a flashcard, then try the daily matching game. Both work without a live connection.
+5. **For a connected example**, ask “Search Gmail for rehearsal,” pick a result, then say “Turn that into a Google Task.” Check the account and title. Cancel to try the flow without creating anything.
 
-With live replies enabled, try “Help me prepare a pitch deck about solar power and share it on Slack” in Chat or a live call. You can also open **Connected apps → Plan with my apps**. Review the request, then choose **Plan with my apps** to prepare editable drafts.
+The installed preview works over Wi-Fi or mobile data without a computer. Local features work without a preview code. Live replies require an eligible profile, adult confirmation and a private preview code. **Never enter an AI service key in the app.**
 
-- The planner receives the displayed goal and the names of available integrations. Nibloft masks email addresses, channel tags and web links before planning. Check the preview for other private information.
-- A plan can include one initial source lookup and up to five steps in total. Select which result to use. You can keep the excerpt on the device or approve using the displayed text for AI drafting.
-- In Chat or a live call, ask “Show my calendar”, “Search Gmail for rehearsal” or “Find Google Slides for rehearsal”. **Read once** covers the current lookup only. **Allow for this chat** or **Allow for this call** covers searches and selected previews across the accounts shown, including Google Calendar, Tasks, Gmail, Drive, Docs, Sheets, Slides and the connected Slack channel. Files must already be accessible to Nibloft. Add Nibloft to the Slack channel first.
-- Each call and foreground chat has its own permission. Leaving Chat, clearing it, starting or ending a call, changing profile or putting Nibloft in the background ends that permission. If you name the source and destination in a multi-step request, the search and selected source can use that permission. Try “Read my Slack messages and create a task”. Generated plans, scheduled jobs, opening external links and using source text for AI drafting keep their own reviews. Every connected-app write requires a tap. Posting a link keeps the file’s permissions.
-- For new items, Nibloft checks the returned record in Google or the Slack post receipt. This confirms the provider's record. It cannot tell whether someone opened the email or file. If a result is uncertain, check the destination before trying again. Cancelling leaves earlier approved steps in place.
+## What changes with the student
 
-## Actions in Chat
+| Education stage                    | Experience                                                                                                                               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Early years and primary            | Guided chat choices, simple prompts, playful interactions and practice with an adult where appropriate.                                  |
+| Middle school                      | Typed local chat, subject practice, hints and flashcards.                                                                                |
+| Secondary and senior secondary     | A quieter layout, school practice, flashcards and planning.                                                                              |
+| College, postgraduate and doctoral | Project or research prompts, personal notes and flashcards. Eligible adults can opt into live chat, calls, memory and connected actions. |
 
-Tap **+** beside the message box to open a tool without leaving Chat. Review the day, set a reminder, check in, play a game, study, change companions or open settings. Available tools depend on the profile. Closing a tool returns to the conversation. Changing the language, stage or companion asks before clearing an active chat.
+The eight stages change the content and controls. Stage selection and the adult check are self-reported. They do **not** verify age. See [student safety and preview limits](SECURITY.md) before testing with students.
 
-Try typing **Plan my day** for today's agenda or **Set my morning briefing for 7:30 am** to preview a recurring alert. On a college or higher profile, try **Remind me to bring lunch in 10 minutes**, **Mark bring lunch done** or **Remember that I like chess**. Review the details in the popup. Close it to keep the proposal in this chat or tap **Cancel** to decline a plan. A saved plan appears with its progress and a delete button.
+### Meet the companions
 
-The picker uses your selected app language. Local command recognition covers English, selected Hindi phrases and translated tool labels. The same commands work in reviewed voice transcripts. Live calls can now open these same tools for review.
+| Companion | How they respond                                      | Play                    |
+| --------- | ----------------------------------------------------- | ----------------------- |
+| **Zippy** | Quick, bright and playful. Suggests small challenges. | Catch the bolts         |
+| **Folio** | Curious and warm. Follows details and asks questions. | Find the pages in order |
+| **Inky**  | Calm and reflective. Leaves room to talk.             | Connect the stars       |
 
-## Actions during a call
+The phone renders the characters in 3D. Rotate, tilt or tap one on Home. Facial expressions and mouth movements follow the response and audio. When 3D is unavailable, the app has a 2D fallback. The three voices have separate pitch and tone settings. Version 1.44.1 makes them more playful without speeding up live answers and reads headings like “STEP 1” as words.
 
-With a college or higher profile and live replies enabled, choose **Chat → Call** on Android. Try “Folio, remind me to stretch in ten minutes”, “Mark stretch done”, “Remember that I like chess” or “Set my morning briefing for seven thirty am”. Use **+** during the call for the full picker. English commands have the widest coverage. Selected Hindi and Hinglish phrases work too.
+### Language and voice coverage
 
-- Speak over the mascot to interrupt a reply or a clarification. A spoken answer can fill a missing detail. Approvals pause microphone transmission and require a tap. A clear one-time reminder can save automatically. Say “Undo that reminder” within eight seconds, before the Clock handoff. After handoff, cancel the timer or alarm separately in Clock.
-- During an Android call the app uses an authenticated speech connection. It sends detected speech with a short lead-in to the voice service, which may retain audio and transcripts. During a clarification the app accepts one answer for up to 20 seconds. The three-minute limit still applies. Backgrounding, switching profile or leaving live mode ends the call.
-- For ordinary conversation, the live connection can prepare a spoken answer using the final transcript and up to five previous exchanges in this call. A pause can start preparation early. The phone discards superseded answers and checks commands and safety before playback. The live connection has no tools or saved notes. Only final transcripts reach the action handler.
-- A dropped connection can fall back to transcription of the current speech clip. If the live answer fails before playback, the phone can request it over HTTPS. It does not replay partially spoken answers. Resuming a selected note uses the separate HTTPS path. Response time varies with the network, language and request.
+- **Interface, text chat and spoken replies** offer 36 [language choices](src/data/languages.json). Some content and commands have narrower coverage. English has the most command examples. Hindi and Hinglish also support common actions.
+- **Read aloud** may use a bundled recording, a voice on the phone or generated speech. The Android app tries the device engine first for the 24 international choices on the default route. Some phones need a language pack. The server can supply a simpler voice for most missing languages. Filipino needs a device voice.
+- **The microphone** records a short message for transcription in supported languages. You can edit the words before sending them to Chat.
+- **Call** starts a live conversation in the native Android app for English, Hindi and Hinglish, with Auto where available. It has separate consent. Speak over the mascot to interrupt. **Mute** stops sending your speech while the answer continues. A call ends after three minutes or when the app goes into the background.
 
-## Memory storage
+## Everyday features
 
-Go to **Settings → Save to cloud**. Check **Chat memory** or **Voice call memory** to use cloud storage for that kind of note. Uncheck it to save on this device. Both start checked for connected adult profiles. Each device remembers its choices across companions and languages. A change selects which notes to save, show and recall. Previous notes stay in their original location. Switch back to see or delete them. Device notes share an encrypted, size-limited book of up to eight entries for 30 days per profile. A mixed or device-only book searches locally. These choices do not change live chat or call processing.
+| Open         | What you can do                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home**     | Check in about a feeling, hear a greeting, pick up a recent topic or open a briefing.                                                                                                                          |
+| **Chat**     | Type, choose a guided reply, dictate, call or open tools with **+**. Review proposed actions, see progress and ask what happened.                                                                              |
+| **My day**   | Add and complete tasks, change times, set reminders, prepare drafts and review unfinished work.                                                                                                                |
+| **Play**     | Play each mascot's game or **Match the pairs**. The daily board changes by date. Track moves and your best result.                                                                                             |
+| **Study**    | Practise with hints, work through stage-specific prompts or make flashcards. **Again** keeps a card due. **Got it** schedules it for tomorrow, then doubles the interval up to 30 days. You can undo a review. |
+| **Settings** | Change the companion, stage, language, sound and motion. Manage memory, connections, alerts or **Start over**.                                                                                                 |
 
-## Cloud memory
+### Planning and notifications
 
-On a college, postgraduate or doctoral profile, open **Chat → + → My memory book → Change devices**. A private cloud account is created automatically. Choose **Show key**, authenticate on the device and store the entire key in a password manager. It hides after 30 seconds or when the app goes into the background. On a new phone, sign out of its automatically created account, then choose **Use my key**. Save that phone’s key first if you want to keep access to any notes already there. Accounts stay separate. A phone already signed in from version 1.11 needs its original saved key. Match the stage, language and companion to open the same notebook. Signing in or out clears the active chat. Anyone with the key can access the account. There is no email address or key reset.
+**Local briefing.** Open the sunrise on Home or **My day → Plan my day**. Nibloft looks at unfinished tasks and reminders on this phone. It can suggest up to five blocks with five-minute gaps, ending by 9 pm. Change the length, delay the start or skip a suggestion before scheduling it. A local briefing does not read Google Calendar.
 
-- **What syncs** — new saved chat excerpts and short voice call notes. Auto-save starts on for new cloud notebooks. Switch chat and call saving off separately in the memory book. Sign out to stay in device-only mode, including after a restart. Existing settings are preserved when present. Existing device-only notes stay separate and reappear on sign-out. Audio, full transcripts, handwritten notes, tasks, access codes and provider preferences are excluded. Cloud notes stay until deleted. Avoid saving sensitive details.
-- **Recall** — search the cloud book by meaning, select **Keep chatting** or choose a call note to resume it. A search sends the query to Supabase. Live sharing can also send eligible chat text to Supabase for semantic lookup and up to two matching notes to the selected provider. Call excerpts still require explicit approval to share. Relevance can vary by language.
-- **Sync** — refresh in the memory book, on foreground or automatically every two minutes while active. The device keeps a small SecureStore queue of pending saves subject to the local eight-note, 30-day and byte limits. Wait for sync before switching phones. On a failed connection, retry. Only the synced copy survives a reinstall. Delete one entry or all entries in the current notebook while connected. Sign out on shared devices. Other devices see deletions on refresh.
-- **Storage** — Supabase Auth uses a generated alias and password derived from separate parts of the key. The app keeps the refresh token and sync key in SecureStore. Signing out removes both from this phone. PostgreSQL row-level security restricts access to the account. Notes are readable by database administrators. The Edge Function validates the user with Auth and runs gte-small, storing 384-dimensional embeddings alongside the text in pgvector. No separate embedding API key is needed.
+**Connected briefing.** Try “Every morning at eight, check my email, calendar and Slack and plan my day.” Review the time and sources in **Settings → Morning briefing**. The phone can prepare highlights and suggest review blocks around known meetings. You can opt into Home follow-ups in the memory book to revisit recent topics. A schedule can also prepare one ordered workflow. Open the notification to pick an item and approve each change. An optional afternoon check runs at 3 pm.
 
-### Self-hosting memory
+**Reminders.** The app uses local notifications with its own chime where the device permits it. Task alerts omit task titles. On Android, eligible standalone one-time reminders within the next day can also go to Clock as a timer or alarm. A clearly understood one-time reminder in a live call can save automatically. Say “Undo that reminder” within eight seconds, before Clock handoff. Once handed off, cancel the alarm or timer in Clock too. Daily and longer-range reminders use notifications.
 
-Use a dedicated Supabase project. The supplied config disables email confirmation for generated aliases at `memory.invalid`. Do not apply it to a project with real email accounts. Review `supabase config diff`, apply `supabase/config.toml`, run the migrations in order under `supabase/migrations` and deploy the `memory` Edge Function. Its handler checks the access token against Supabase Auth before running inference and uses the caller’s JWT for database access. Set both `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for your build. Use only the publishable key in the app. The default build points to the Nibloft preview project.
+**Important messages.** Turn on Gmail or Slack in **Settings → Important messages**. The phone checks for cues such as “urgent” or “deadline” and suggests tasks or events. A notification shows a count. Open it to review the suggestions. For faster checks on Android, install the source app, enable its notifications and grant Nibloft notification access. The listener uses the source app as a signal and fetches authorised data separately. Periodic checks remain available. Battery restrictions, missing source notifications and force-stop can delay or prevent delivery.
 
-## Continue a voice call
+## Connected apps and approvals
 
-After an eligible live call, review one short exchange. Edit the note, remove the companion’s reply, save it or skip it. Nibloft stores no audio or full call transcript. A call with only tool commands, private turns or short acknowledgements may leave no note. In **Chat → + → My memory book**, you can separately opt into automatic call notes or delete them. This starts on for new cloud notebooks and off in device-only mode.
+On an eligible live profile, go to **Settings → Connected apps** before a call. **Connect · Google** covers the seven Google services below in one sign-in. Slack has its own sign-in. Choose a public channel and add Nibloft to it. Older installs may have individual or read-only Google connections. Reconnect to Google for the combined grant, then review scheduled sources again.
 
-- **Chat** shows a recent call card when a new conversation opens. Select a note, then tap **Share with AI for my next reply** before sending a follow-up. This choice covers the selected note for one request. Later replies can still use the current conversation history. Clear the chat to reset that history.
-- **Call** previews the latest call note, or the older call you selected in the memory book. Choose **Start fresh** to leave saved context out or **Resume call** to use the displayed exchange. During a resumed call, the voice provider still receives live audio. The app sends the selected context, current turn and up to five preceding exchanges in this call through Nibloft to the AI provider and synthesizes spoken replies in the mascot voice. This can add latency. The same action popups stay available.
-- In device-only mode, saved call notes share the existing eight-entry, 30-day secure memory book and byte budget. Short exchanges can contain up to 180 characters per speaker. This feature cannot recover calls made before saving was available.
+| Service         | Read                                                                      | Changes you can review                                                                     |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Gmail           | Search messages and open a selected preview.                              | Save a draft, reply or send plain text to one recipient. No attachments or reply-all.      |
+| Google Calendar | List primary-calendar events for a date or the next week.                 | Create a private event or update an eligible future personal event.                        |
+| Google Tasks    | List tasks in the default list.                                           | Create, rename, date, complete or reopen a task.                                           |
+| Google Drive    | Find files by name. Finding a file does not grant access to its contents. | Create or edit supported text files and invite a named viewer to an eligible file.         |
+| Google Docs     | Preview paragraphs on the first tab.                                      | Create, replace or append text and share.                                                  |
+| Google Sheets   | Preview the first tab within A1–H20.                                      | Create a sheet, change an eligible cell or share. Formulas and merged cells are read-only. |
+| Google Slides   | Preview supported slide text.                                             | Create a deck, edit text boxes or share.                                                   |
+| Slack           | Read recent posts in the selected public channel.                         | Post or edit Nibloft's own eligible messages. No direct messages or private channels.      |
 
-## Morning briefings and day planning
+File edits and sharing require an eligible file you own that Google has authorised for Nibloft. The safest first test is a file you created through the app. See the [full guide with examples and setup](docs/connected-apps.md).
 
-Tap the sunrise on **Home** or **My day → Plan my day** for an on-device briefing. Tap **Read aloud** for device speech. Completed tasks and future one-time reminders are left out. The briefing shows overdue work, fixed reminders, and up to five suggested blocks for tasks with no time. When enabled, the current companion’s memory check-in can also appear here.
+### What one approval means
 
-Choose a block length, delay the start or skip individual suggestions. The planner keeps five minutes free between blocks and finishes suggestions by 9 pm. It has no access to your calendar. Tap **Set a reminder** to schedule the displayed suggestions against the existing tasks. Use each task’s bell to change or remove an alert.
+- **Read once** covers the lookup shown. **Allow for this chat** or **Allow for this call** can cover further supported lookups and selected previews for the listed accounts. Leaving that session, changing profiles or backgrounding the app ends the grant.
+- **Scheduled reads** have separate switches. Sending selected text for AI drafting also has a separate review. A model-generated plan can suggest up to five steps with one initial source.
+- **Every connected write needs a tap.** The mascot can ask for missing details aloud. Saying “yes” does not send an email, change a file or post to Slack. The activity view shows what the app has attempted and confirmed.
+- **Cancellation stops the remaining steps.** Earlier approved changes stay in their apps. A provider receipt confirms a recorded operation. It cannot tell you whether someone opened a file or read an email.
 
-In **Settings → Morning briefing**, choose a local time from 4 am to 11:45 am, optionally add a 3 pm check-in, then enable notifications. Delivery starts at the next selected time. **Test alert** requests a sample in one minute. The off control stops the daily routine and any pending sample or snooze. Existing task alarms stay in place.
+### A complete example
 
-- The Android APK computes the pending count at delivery using only counts, reminder times and localized labels. The 3 pm check-in skips days without open work. Notifications open the briefing and can be snoozed for 20 minutes. The scheduler restores its alarms after reboot or clock changes. Android can delay [inexact alarms](https://developer.android.com/develop/background-work/services/alarms), especially during power saving. Reopen the app after a force-stop.
-- iOS uses recurring local notifications with a general prompt. The optional afternoon alert is scheduled when the last saved task list has unfinished work. Tap through for the current plan.
-- The routine belongs to the local planner and follows the selected mascot and language. It starts off. Closing the app does not keep a microphone, AI chat or server job running. No titles or memories are included in scheduled alerts.
+> Read my email about the science fair, create a presentation from it and share it on Slack.
 
-## Remember a conversation
+1. Nibloft shows a Gmail search. Approve the read and choose the right email. A follow-up such as “Use the second one” can refer to the current results.
+2. Check the proposed slide titles and text. You can keep the source on the phone for a simple draft or approve using the displayed excerpt for AI drafting.
+3. Tap **Create file**. Nibloft waits for Google to confirm the file and its contents before preparing the next step.
+4. Review the exact channel and link. Tap **Send** to post. The link **does not change who can open the presentation**. Grant file access separately if needed.
 
-On a college, postgraduate or doctoral profile, open **Chat → + → My memory book**. New cloud notebooks automatically save eligible short notes. Home suggestions and sharing with a live AI provider start off.
+## Memory and privacy
 
-- **Automatic saving** keeps short personal statements such as “I have a job interview tomorrow”. You can also tap the bookmark beside an eligible message and confirm **Save**. Ask “What do you remember about my interview?” to see matching words on your device.
-- **Home follow-ups** bring back a recent topic with a question or practice suggestion. Tap the card to continue, prepare a plan or review a reminder for 9 am tomorrow. Close it to skip the rest of the day. A reminder needs your approval before it can send a notification.
-- **Live sharing** appears during a live text chat. If you enable it, a reply can use up to two matching excerpts. It switches off when you clear chat, change profiles, disconnect or restart. Choosing a memory for a plan copies it into an editable message that you can send yourself.
+A conversation is the open thread. A memory is a short excerpt saved for later. A task is a separate item in My day. Clearing the thread leaves saved memories and tasks in place.
 
-In device-only mode, each companion, education stage and language has a separate collection on this device. The app keeps up to eight excerpts of 180 characters each in Expo SecureStore, subject to a byte limit. It filters out entries older than 30 days on access. Home looks back seven days. The filters use local phrases and can miss details, especially in other languages. Avoid sensitive information. Full transcripts are excluded from saved memory. An approved call note or an explicit memory request can save an excerpt. A reviewed microphone message counts as text when you send it.
+**Fresh installations start on this device.** To enable sync on an eligible profile, open **My memory book → Change devices**. Choose **Create key** for a new account or **Use my key** to recover an existing one. Save the key in a password manager. Anyone with it can access the account.
 
-**Clear conversation** removes the current chat. To forget saved excerpts, delete one or all in **My memory book**. Deletion also clears the current chat and live sharing. Saved plans and the separate handwritten note are managed independently. Anyone using the same phone and profile can see the collection.
+| What you want                | Where to go                                                               | What happens                                                                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change where future notes go | **Settings → Memory & privacy** and the storage controls                  | Choose cloud or device separately for chat and voice call notes. Existing notes stay where they were. Switch back to see or delete them.                                                                       |
+| Choose what gets remembered  | **Chat → + → My memory book**                                             | Manage automatic chat and call notes separately, save a short excerpt, search, delete or choose a note to continue.                                                                                            |
+| Continue a call              | Select a saved call note and choose **Resume call**                       | The displayed exchange can help the next call. **Start fresh** leaves it out. In Chat you can share a selected call note for one reply.                                                                        |
+| Move to a different phone    | **My memory book → Change devices**                                       | Authenticate to show the recovery key. Save it privately, wait for sync, then use it on the other phone with the same stage, language and companion. There is no email reset.                                  |
+| Clear the open thread        | **Settings → Memory & privacy → Clear conversation** on eligible profiles | Clears the active conversation and live sharing. Saved excerpts, tasks and separate notes remain.                                                                                                              |
+| Repeat onboarding            | **Settings → Start over → Erase and restart**                             | After confirmation, removes local chats, notes, tasks, connections, alerts and progress and signs out on this phone. Cloud copies, changes in other apps and Clock alarms remain. Save the recovery key first. |
 
-## Try it locally
+**Device memory** keeps up to eight short entries per profile for up to 30 days, subject to a byte limit. **Cloud memory** can recover synced excerpts across devices. A new cloud notebook starts with both cloud options and automatic saving enabled. You can switch off automatic saving independently of storage location. Cloud notes remain until deleted. Signing out removes access on that phone.
 
-Use Node.js 24, npm and an Expo Go client compatible with Expo SDK 54. The mobile app works without an account or API keys.
+Nibloft does not save a full call recording or full transcript in the memory book. A call with only commands or private content may produce no note. A saved exchange can contain up to 180 characters per speaker. A live provider still processes the audio or text you send and may retain it. Device-only storage does not make a live call local.
+
+**Sharing with live chat is a separate choice.** When enabled, eligible chat text can be used to look up relevant notes and send up to two excerpts for the reply. Sharing a call excerpt requires an explicit choice. Once shared, context can remain in the current chat history. Clear the conversation to reset it.
+
+## High-level design
+
+This diagram shows **where work happens**. The phone owns the screens, local data, approvals and scheduling. The Node.js service handles live AI requests and helps the phone sign in to other apps. The memory service is separate.
+
+```mermaid
+flowchart TD
+    Student["Student"] --> Phone["Nibloft mobile app"]
+    Phone --> Local["Local tasks, activities and notes"]
+    Phone --> OS["Phone microphone, Clock and notifications"]
+    Phone <-->|"HTTPS and live audio"| API["Nibloft API on Railway"]
+    Phone <-->|"Saved notes and search"| Cloud["Supabase Auth and memory service"]
+    Cloud --> DB["PostgreSQL with pgvector"]
+    API <-->|"Text and speech"| AI["AI services"]
+    API <-->|"Sign-in and token refresh"| Google["Google APIs"]
+    Phone <-->|"Approved Google operations"| Google
+    API <-->|"Selected channel operations"| Slack["Slack"]
+```
+
+There are three different kinds of access. The preview code opens the live API. A memory key identifies a cloud notebook account. Google and Slack sign-in grants access to the connected account. None of these credentials replaces the other two.
+
+The website has its own registration API. Joining the waitlist does not create a mobile memory account, pair a phone or connect a mailbox.
+
+## Low-level design
+
+This diagram shows **which parts of the app make a decision**. A hook is a small piece of React code that keeps track of a feature while it runs. Services do the underlying work, such as validating a time or fetching a file.
+
+```mermaid
+flowchart TD
+    Root["App.tsx and useSessionState"] --> Chat["Chat and useChat"]
+    Root --> Call["VoiceCall and startCall"]
+    Chat --> Route["Check safety, intent and recent selections"]
+    Call -->|"Final transcript"| Route
+    Route -->|"Conversation"| Reply["Local reply or live API"]
+    Route -->|"Missing detail"| Ask["Ask a question"]
+    Ask -->|"Answer"| Route
+    Route -->|"Action"| Draft["Build a plan or draft"]
+    Draft --> Gate{"Which operation?"}
+    Gate -->|"Local plan"| Day["Review in My day"]
+    Gate -->|"Supported read"| Grant{"Current read permission?"}
+    Grant -->|"Yes"| Run["Check account and run operation"]
+    Grant -->|"No"| Review["Show exact request for approval"]
+    Gate -->|"Connected write"| Review
+    Review -->|"Approved"| Run
+    Review -->|"Cancelled"| Stop["Stop remaining steps"]
+    Run --> Check{"Result confirmed?"}
+    Check -->|"Yes"| Done["Show receipt or prepare next review"]
+    Check -->|"Uncertain write"| Verify["Ask student to check destination"]
+```
+
+A clear one-time call reminder has its own local undo path. The connected-write branch always waits for a tap. The AI can suggest a tool and draft words. The phone checks the proposal, holds the selected account and decides whether it may run.
+
+### How a request moves between apps
+
+```mermaid
+sequenceDiagram
+    actor S as Student
+    participant N as Nibloft
+    participant G as Google
+    participant B as Nibloft API
+    participant L as Slack
+    S->>N: Turn a science fair email into slides and post the link
+    N->>S: Check the plan and request read access if needed
+    S->>N: Allow lookup
+    N->>G: Search Gmail
+    G-->>N: Matching messages
+    S->>N: Choose a message and review its use
+    N->>S: Show editable slides
+    S->>N: Approve creation
+    N->>G: Create the presentation and fill it
+    alt File and content confirmed
+        G-->>N: File ID and link
+        N->>S: Show channel and exact post
+        opt Student taps Send
+            N->>B: Submit approved post
+            B->>L: Post in the selected channel
+            L-->>B: Channel and message ID
+            B-->>N: Receipt
+            N-->>S: Show result
+        end
+    else File outcome uncertain
+        N-->>S: Check Drive before trying again
+    end
+```
+
+This example uses a local draft from the selected excerpt. An AI-assisted draft adds a separate text-sharing review. The diagram omits initial sign-in and token refresh. See the [detailed design](docs/architecture.md) for the voice pipeline, account handoff, data structures, memory search, scheduling and failure recovery.
+
+## When something goes wrong
+
+| What you see                             | What to do                                                                                       | What Nibloft preserves                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **No reply yet**                         | Edit the text or choose **Try again** after reconnecting.                                        | The unsent turn stays available. Reconnecting alone does not resend it.                           |
+| **Call ended in the background**         | Return to Chat and start a new call when ready.                                                  | The microphone stops. The app waits for you to start it again.                                    |
+| Sign-in cancelled or expired             | Start a new connection from Settings.                                                            | A cancelled sign-in does not perform the proposed action.                                         |
+| A search fails or a result expires       | Retry the read and select a fresh result.                                                        | The review can keep the query. A one-time read may ask again.                                     |
+| **Paused** while preparing My day drafts | Tap **Continue** and review the remaining tasks.                                                 | Completed drafts stay on their tasks. The next run skips tasks already done or carrying a result. |
+| A write cannot be confirmed              | Check Gmail, Drive, Calendar, Tasks or Slack first.                                              | The app does not blindly resend. A partial presentation may already exist.                        |
+| An alert is missing                      | Check phone permissions, source notifications, background restrictions and the selected account. | Open the briefing or important messages to check again. Reopen after force-stop.                  |
+
+**What was checked on a phone.** During Android recovery testing, Chat kept a failed message, a Drive search recovered, and a call released the microphone on backgrounding. A local three-draft run resumed at the third item and preserved both completed drafts. This does not guarantee that a multi-app write can resume after a crash. Response time depends on the request and connection. Sub-second live replies are not guaranteed.
+
+## Run locally
+
+Use Node.js 24 and npm. From a fresh checkout, install both sets of dependencies. The API dependencies are needed for the full tests even if you start with local features.
 
 ```sh
 git clone https://github.com/Shivamsinghmer/Nibloft.git
 cd Nibloft
 npm ci
+npm ci --prefix server
 npm start
 ```
 
-Scan the development QR code on the same network or press **a** to open an Android emulator. With native SDKs installed, use `npm run android` for a local Android build or `npm run ios` on macOS.
+Use a compatible Expo Go client for a limited UI preview. For the full Android experience, install Java 17 and the Android SDK and run `npm run android`. For local iOS development, use `npm run ios` on macOS with Xcode. Native plugin changes require a new native build.
 
-Try selecting a mood, using **Just listen**, then playing another companion’s game. Return to Chat to continue the same conversation. In **My day**, add a task and tap its bell to schedule a local reminder.
+| To enable                             | Setup                                                                                                                                                                                                                                               |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local UI, planner, practice and games | No AI key needed. Use a fresh test profile. Eligible profiles can initialise a preview memory account independently of live chat.                                                                                                                   |
+| Local live API                        | If absent, create `server/.env` from [the example](server/.env.example). Configure the model and speech credentials on the server. Run `npm run api` for loopback or `npm run phone` for Android USB forwarding. See [API setup](server/README.md). |
+| Hosted live API                       | Deploy the [Dockerfile](Dockerfile), set a private `NIBLOFT_ACCESS_TOKEN` on the server, expose HTTPS and WebSockets, check `GET /ready` and build with `EXPO_PUBLIC_NIBLOFT_API` set to your origin.                                               |
+| Connections                           | Configure the test OAuth clients and callbacks in the [integration guide](docs/connected-apps.md#developer-configuration). Keep client secrets on the API host.                                                                                     |
+| Your own cloud memory                 | Use a dedicated Supabase project. Follow the [memory setup](docs/architecture.md#self-hosting-memory). Set both public Supabase values before building.                                                                                             |
+| Website and waitlist                  | Follow the [separate landing project instructions](landing/README.md). The mobile app does not need this server to run.                                                                                                                             |
 
-## Rotate your companion
+**Build defaults matter.** Development builds default to a loopback API. Release builds and memory configuration include preview defaults. Override them when testing against your own infrastructure. Anything prefixed with `EXPO_PUBLIC_` is visible in the app. Keep private keys, recovery codes and signing materials out of the repository.
 
-On Home, swipe across the mascot for a full turn and drag vertically to tilt it. Tap to say hello or hold to open the game. The individual onboarding preview, Chat scene and call screen also use local 3D models. Small icons, the group scene and games keep the original animations.
-
-The [GLB models](assets/models) include separate eyes, hand and body geometry. Run `npm run models` to rebuild the assets from [the procedural shapes](src/three/companions.ts). The mobile renderer uses Expo GL with vertex colors and baked shading. Its fallback is the existing 2D animation.
-
-## Features and limits
-
-- **Companions** have 15 animations, three mini-games and 324 prerecorded greeting and reply clips across 36 language choices. Offline read-aloud lines use speech voices installed on the device.
-- **Chat** uses local examples and phrase matching by default. The two youngest stages have guided replies. Optional live text chat requires a [hosted or local API](server/README.md), a college or higher profile and adult confirmation.
-- **Study** has eight stages from early years through doctoral research, with grade-specific questions and project prompts. Translations and phrasing still need review by native speakers.
-- **Reminders** use device notifications. Permission is requested when scheduling one. Alerts omit task names. Delivery depends on Android or iOS notification settings and power management.
-
-The Android preview offers 36 language choices for text and spoken replies. Select a language in Settings, then type in Chat. Turn on sound for automatic playback or tap **Read aloud** on an individual message. Zippy, Folio and Inky each have a different pace and sound. Live chat requires a connection and the usual adult approval.
-
-For the 24 international choices, Android tries its speech engine first. Some voices require a language pack. When Android has no matching voice, the backend can synthesize most languages, including Persian, with a more robotic sound. Filipino relies on the device voice. Pronunciation and fluency can vary. Microphone transcription and live calls keep their existing, narrower language coverage.
-
-The [Android preview](server/README.md) works over Wi-Fi or mobile data with a private access code. The code is saved in secure storage after the first successful connection. After an adult enables live replies, the app reconnects on launch and keeps the choice across companion and language changes for the same provider. New providers need separate approval. During an outage, chat can answer locally and automatically retries the connection without replaying messages. Choose **Settings → Return to offline replies** to stay offline across restarts. The preview adds live chat, editable voice transcripts and spoken replies. The microphone button records a short message for review. **Call** connects to a dedicated voice agent for the current mascot and streams live audio without transcript review. This option requires a native Android build, separate agent configuration and fresh consent. The voice provider may retain audio and transcripts. This is a development project. Adult status is self-declared. The companion cannot provide emergency care.
-
-## Data on the device
-
-Preferences, saved plan drafts, tasks and optional handwritten notes use local, unencrypted AsyncStorage. Each adult-stage note is scoped to the selected stage, companion and language. You can copy a note into the composer for review or delete it. The app never includes it in chat automatically. Chat messages and study drafts live in memory. Switching a profile’s language, stage or companion clears the current conversation. When live chat is enabled, the API forwards the current message and up to ten recent messages with the language, stage and companion instructions to the selected provider. An approved recording goes to the transcription service. The resulting draft stays on the device until you send it to chat. Keep private information out of messages and voice recordings.
-
-## Code guide
-
-| Location                                                      | Responsibility                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [App.tsx](App.tsx)                                            | Fonts, safe areas, session, navigation and sheets                   |
-| [src/screens](src/screens)                                    | Onboarding, home, chat, planning, games, study and settings         |
-| [src/components](src/components) and [src/ui.tsx](src/ui.tsx) | Shared controls, mascot rendering, motion and styling               |
-| [src/hooks](src/hooks)                                        | Session, conversations, audio and task updates                      |
-| [src/services](src/services)                                  | Storage, local notifications, language selection and the API client |
-| [src/model.ts](src/model.ts) and [src/data](src/data)         | App rules, types and localized catalog content                      |
-| [assets](assets) and [src/assets.ts](src/assets.ts)           | Artwork, Lottie files, audio and static Metro asset references      |
-| [server](server)                                              | Optional Node.js API and simulated provider tests                   |
-| [plugins](plugins)                                            | Expo configuration for shorter Windows native build paths           |
-
-## Development checks
-
-Install the API dependencies once for the complete test suite. Tests use simulated providers and need no keys.
+### Checks and builds
 
 ```sh
-npm ci --prefix server
 npm run check
 npm run bundle
 ```
 
-`npm run check` runs formatting checks, strict TypeScript, app tests and API tests. Use `npm run format` to apply formatting. The bundle command exports Android and iOS assets to `dist/`. For installation packages and a device test checklist, see [Building and testing](docs/building.md).
+`check` runs formatting, strict TypeScript, app tests and API tests. Provider tests use simulated services. `bundle` exports Android and iOS JavaScript and assets to `dist/`. For a signed installable package, see [Building and testing](docs/building.md). [Continuous integration](.github/workflows/checks.yml) also checks both dependency trees.
 
-See [Credits](docs/credits.md) for third-party notices and asset origins.
+## Find the code
+
+| Area                                | Start here                                                                                                                                           |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Launch, screens and shared controls | [Entry point](index.ts), [app shell](App.tsx), [navigation](src/screens/Router.tsx), [session](src/hooks/useSession.ts), [UI](src/ui.tsx)            |
+| Conversations, tools and reviews    | [Chat](src/hooks/useChat.ts), [components](src/components), [service rules](src/services), [shared checks](supabase/functions/_shared/guardrails.ts) |
+| Characters and translations         | [3D source](src/three), [models](assets/models), [assets](assets), [localised content](src/data), [audio processing](src/services/characterVoice.ts) |
+| Server and storage                  | [Node API](server/index.cjs), [memory function](supabase/functions/memory/index.ts), [database migrations](supabase/migrations)                      |
+| Native features and tests           | [Expo plugins](plugins), [app tests](tests), [API tests](server/tests), [build profiles](eas.json)                                                   |
+
+Run `npm run models` to rebuild companion models and `npm run voice-cues` after replacing recorded voice clips. Review generated files before committing.
+
+[Architecture and implementation](docs/architecture.md) · [Connected apps](docs/connected-apps.md) · [Agent walkthrough](docs/agent-design.md) · [Security and privacy](SECURITY.md) · [Credits](docs/credits.md)

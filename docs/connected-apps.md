@@ -2,7 +2,7 @@
 
 ## Try the Android preview
 
-Use an eligible adult profile with live replies enabled. Go to **Settings → Connected apps** or use the **+** menu in Chat. Connect each service in the system browser before starting a live call. Choose a Google account separately for Calendar, Tasks, Gmail and Drive. For Slack, choose a public channel in the development workspace and add Nibloft to that channel. If you previously connected the posting-only version, open Slack → Read → Connect to grant the new permissions. Returning from sign-in does not perform the proposed action.
+Use an eligible adult profile with live replies enabled. Open **Settings → Connected apps** or use **+** in Chat. Choose **Connect · Google** once for Calendar, Tasks, Gmail, Drive, Docs, Sheets and Slides. Review the requested permissions in the system browser. Connect Slack separately, select a public channel and add Nibloft to that channel. Sign-in alone does not perform any proposed action.
 
 | Say or type                                                                  | What the approval covers                                                                           |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -12,7 +12,7 @@ Use an eligible adult profile with live replies enabled. Go to **Settings → Co
 
 ## Multi-step requests in chat and calls
 
-Try **“Read an email, create a presentation from it and share it on Slack #class.”** Replace #class with your connected channel or omit the channel to use the selected one. Connect Gmail, Google Drive with **Create, edit and share**, and Slack before a call.
+Try **“Read an email, create a presentation from it and share it on Slack #class.”** Replace #class with your connected channel or omit the channel to use the selected one. Connect Google and Slack before the call. Check that the Google account can create files through Nibloft.
 
 1. Review the ordered steps. **Allow for this chat** or **Allow for this call** covers direct searches and the source lookup in an explicit plan. **Read once** covers just the search. Choose a result by tapping it or saying its number. A new approval can include a single matching email when the popup explicitly says so. Reused permission always waits for you to pick the email.
 2. Review the suggested slides. The first draft uses excerpts from the selected message on your phone, up to eight sections. Edit the title or text and confirm **Create file**. The app waits for Google to confirm both creation and content before preparing the post.
@@ -34,7 +34,7 @@ The English command parser supports ordered plans of up to five steps including 
 
 ## Gmail and Drive
 
-Start from **Settings → Connected apps**. Sign in separately for Gmail and Google Drive. Use a Google test account. Each service is optional. You can keep read-only access or enable writing separately for each account. On a live call, the mascot pauses for review. Connect new accounts outside calls.
+Open **Settings → Connected apps** and use a Google test account. Gmail and Drive use the same Google sign-in. Connect before a call. The mascot pauses for review when a connected action needs approval.
 
 | Say or type                                              | Review sequence                                                                                                                                                            |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,7 +51,7 @@ Use the search buttons on any result to look for its title in Gmail or Drive. Yo
 
 ### Enable writing
 
-Before a call, open **Settings → Connected apps**. In **Gmail**, choose **Draft and send**. In **Google Drive**, choose **Create, edit and share**. Confirm each upgrade separately in the app and in Google's consent screen. The previous read-only connection remains in place if you cancel. Reconnecting changes the device connection ID, so revisit **Morning briefing** and reselect the new connection if you want scheduled reads.
+New Google connections request the read and write permissions together. If an earlier installation shows individual read-only connections, use **Connect · Google** to review the combined grant. The new handle replaces the old ones only after successful sign-in and storage. Reconnecting changes the local connection IDs. Revisit **Morning briefing** and **Important messages** to confirm scheduled sources.
 
 | Say or type                                                              | What to review                                                                                                                                                                                               |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -70,7 +70,7 @@ Actions are manual even during a call. Sign-in and spoken confirmations cannot s
 
 ## Google Docs, Sheets and Slides
 
-Open **Settings → Connected apps → Google Drive → Create, edit and share** before calling. If you already enabled that option, the three shortcuts use that same connection. Search lists matching file names. Reading content, changing a file or inviting a viewer requires a file you own that is authorized for Nibloft. For a first test, create one here. You can still use **Open file** to view other results in Google.
+Connect Google in **Settings → Connected apps** before calling. Docs, Sheets and Slides use the Drive connection. Search lists matching file names. Reading content, changing a file or inviting a viewer requires a file you own that is authorized for Nibloft. For a first test, create one here. You can still use **Open file** to view other results in Google.
 
 | Say or type                                                                                   | What happens                                                                       |
 | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -152,19 +152,19 @@ A call pauses for review. Edit the fields, then check the account, destination, 
 
 English commands support today, tomorrow, weekdays, ISO dates, and clocks such as 16:30 or 4 pm. The form is localized. A service name followed by a message or title works with other languages too. Set calendar times in the phone’s local zone. The default duration is 30 minutes. [Google Tasks stores a date without a time](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks).
 
-**Remove from device** forgets the local connection. Revoke access in [Google Account connections](https://myaccount.google.com/connections) or Slack workspace app management to invalidate a grant at the provider. Anyone using the same eligible Nibloft profile on an unlocked phone can access the connected actions. Disconnect before sharing the device.
+**Remove from device** forgets the local connection. Removing Google affects all seven Google services together. Revoke access in [Google Account connections](https://myaccount.google.com/connections) or Slack workspace app management to invalidate a grant at the provider. Anyone using the same eligible Nibloft profile on an unlocked phone can access the connected actions. Disconnect before sharing the device.
 
 ## Developer configuration
 
 Use a single hosted API instance with HTTPS, the existing preview access control, and the following server-only variables. Never use an Expo public variable for a secret.
 
 - `CONNECT_ORIGIN` is the public HTTPS service origin without a trailing slash.
-- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` belong to a [web application OAuth client](https://developers.google.com/identity/protocols/oauth2/web-server). Register `<origin>/connect/callback/google`. Enable the Calendar, Tasks, Gmail, Drive, Google Docs, Google Sheets and Google Slides APIs. In testing, add individual test users. Declare email, [calendar.events.owned](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert), [tasks](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/insert), [gmail.readonly](https://developers.google.com/workspace/gmail/api/auth/scopes) and [drive.metadata.readonly](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). Keep the OAuth app in testing until the required verification for restricted scopes is complete. Google’s grants allow broader changes than the actions implemented here. The app requests one service at a time.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` belong to a [web application OAuth client](https://developers.google.com/identity/protocols/oauth2/web-server). Register `<origin>/connect/callback/google`. Enable the Calendar, Tasks, Gmail, Drive, Google Docs, Google Sheets and Google Slides APIs. In testing, add individual test users. Declare email, [calendar.events.owned](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert), [tasks](https://developers.google.com/workspace/tasks/reference/rest/v1/tasks/insert), [gmail.readonly](https://developers.google.com/workspace/gmail/api/auth/scopes) and [drive.metadata.readonly](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). Keep the OAuth app in testing until the required verification for restricted scopes is complete. Google’s grants allow broader changes than the actions implemented here. New Google connections also request `gmail.compose` and `drive.file` in the same sign-in. Each write still has its own in-app confirmation.
 - `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET` belong to a Slack app with the [incoming-webhook](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/) bot scope and `<origin>/connect/callback/slack` as its [redirect URL](https://docs.slack.dev/authentication/installing-with-oauth/). For two-way access set `SLACK_TWO_WAY=1` and add the bot scopes `channels:history` and `chat:write`. The [history endpoint](https://docs.slack.dev/reference/methods/conversations.history/) needs channel membership. The broker limits [updates](https://docs.slack.dev/reference/methods/chat.update/) to the bot's own posts. There are no DM, private history or user-token scopes.
 
 The API keeps short-lived sign-in state in memory. A restart during sign-in requires starting again. Before scaling to multiple replicas use a shared, expiring store with atomic consumption. The custom scheme returns only a random receipt. Claiming it requires a second proof from the phone. Google also uses PKCE. The phone stores a sealed Google refresh credential or a sealed Slack grant in SecureStore. Older connections store only a Slack webhook for posting. Rotating a client secret requires reconnecting the affected app. The preview access code alone cannot retrieve a saved connection.
 
-The phone calls Google APIs directly for searches and approved writes. The Nibloft backend handles Slack history and edits so a device never receives a reusable workspace bot token. The channel ID comes from the sealed OAuth grant. Retrieved results stay out of the model and conversation memory. Scheduled briefing highlights use separate secure storage. The optional writing helper receives the instructions shown in its popup. The read and write approval dialogs are enforced by the client. Treat the preview code and the device credentials as private. Server access logs should exclude callback query strings and request bodies. No connector credentials belong in chat, memory, analytics or backups.
+The phone calls Google APIs directly for searches and approved writes. The Nibloft backend handles Slack history and edits so a device never receives a reusable workspace bot token. The channel ID comes from the sealed OAuth grant. Search results do not automatically become model context or saved memories. A student can approve using the displayed excerpt for AI drafting. Scheduled briefing highlights use separate secure storage. The optional writing helper receives the instructions shown in its popup. The read and write approval dialogs are enforced by the client. Treat the preview code and the device credentials as private. Server access logs should exclude callback query strings and request bodies. No connector credentials belong in chat, memory, analytics or backups.
 
 ## Verification
 
