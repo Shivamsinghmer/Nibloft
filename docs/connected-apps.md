@@ -14,11 +14,13 @@ Use an eligible adult profile with live replies enabled. Go to **Settings → Co
 
 Try **“Read an email, create a presentation from it and share it on Slack #class.”** Replace #class with your connected channel or omit the channel to use the selected one. Connect Gmail, Google Drive with **Create, edit and share**, and Slack before a call.
 
-1. Review the ordered steps. Approve the Gmail search and tap **Read email** to approve reading one message. Tap **Next** on the message you want.
+1. Review the ordered steps. **Allow for this chat** or **Allow for this call** covers direct searches and the source lookup in an explicit plan. **Read once** covers just the search. Choose a result by tapping it or saying its number. A new approval can include a single matching email when the popup explicitly says so. Reused permission always waits for you to pick the email.
 2. Review the suggested slides. The first draft uses excerpts from the selected message on your phone, up to eight sections. Edit the title or text and confirm **Create file**. The app waits for Google to confirm both creation and content before preparing the post.
 3. Check the Slack channel and exact message. The default is the new file's Drive URL. Only **Send** posts it. People need existing file access to open it. Use the separate **Share file** action if a named viewer needs access.
 
-Each step can be stopped before approval. Cancelling a popup leaves that step available for review. **Cancel** on the main panel ends the remaining plan. Completed writes stay in their apps. A timeout during creation can leave a blank or completed file. Check the destination before retrying. The app never automatically retries or posts after an uncertain save.
+Try **“Read my Slack messages and create a task”** or **“Find my notes in Drive and post to Slack.”** Choose a message to preview its task or a file to preview its name and link. Email-to-task transfers use the subject alone. Each save, send or share still has its own confirmation. Generated plans, scheduled jobs and sending text to AI for drafting have separate approvals.
+
+**Cancel** ends the remaining plan. Completed writes stay in their apps. A timeout during creation can leave a blank or completed file. Check the destination before retrying. The app never automatically retries or posts after an uncertain save.
 
 | Try saying                                                                                | Result                                                                                          |
 | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |

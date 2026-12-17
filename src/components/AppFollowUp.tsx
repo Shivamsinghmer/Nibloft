@@ -51,7 +51,7 @@ export function AppFollowUp({
     if (busy || !ready || !plan || !account || signal.aborted || appContext.get(tool) !== plan) return
     const { intent } = plan
     const needs = needsRead(row, intent)
-    const access = intent.kind === 'prepare' ? previewAccess(row) : undefined
+    const access = needs ? previewAccess(row) : undefined
     const proceed = (grant = false) =>
       void run(async () => {
         const check = async () => {
@@ -67,7 +67,10 @@ export function AppFollowUp({
             prepared = await withReadSignal(signal, access, (abort) =>
               prepareSelected(intent.work, row, abort),
             )
-          else if (row.app === 'drive') prepared = await prepareSelected(freshWork('read'), row, signal)
+          else if (row.app === 'drive')
+            prepared = await withReadSignal(signal, access, (abort) =>
+              prepareSelected(freshWork('read'), row, abort),
+            )
           else {
             const { id, app, expires, accountId } = row
             const result = await withReadSignal(signal, access, (abort) =>
@@ -83,6 +86,7 @@ export function AppFollowUp({
               !result[0].body ||
               result[0].id !== id ||
               result[0].text !== row.text ||
+              result[0].sender !== row.sender ||
               result[0].accountId !== accountId
             )
               throw Error('stale')
@@ -95,7 +99,12 @@ export function AppFollowUp({
       })
     if (!needs) return proceed()
     const summary = [account.label, details(row, t), row.text, t('Read only')].filter(Boolean).join('\n\n')
-    if (access && (access.permitted || (intent.kind === 'prepare' && intent.work.kind === 'read')))
+    if (
+      access &&
+      (access.permitted ||
+        intent.kind === 'transfer' ||
+        (intent.kind === 'prepare' && intent.work.kind === 'read'))
+    )
       return reviewRead(access, lang, inCall, t, summary, proceed, cancel)
     Alert.alert(t('Read') + ' · ' + (row.format ? formats[row.format].name : apps[row.app]), summary, [
       { text: t('Cancel'), style: 'cancel', onPress: cancel },

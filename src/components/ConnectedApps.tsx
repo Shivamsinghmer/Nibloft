@@ -1,7 +1,7 @@
 import { useCallQuestion } from '../hooks/useCallQuestion'
 import { spokenDay, spokenTime } from '../services/callQuestions'
 import { cancelledStep, receiptFor } from '../services/actionReply'
-import { directRead, withReadSignal, type ReadRequest } from '../services/sessionReads'
+import { directRead, planSource, withReadSignal, type ReadRequest } from '../services/sessionReads'
 import { reviewRead } from '../services/readReview'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -279,7 +279,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       // Resolve “read the first email” against the visible rows before
       // considering a new search for “first”.
       const lookup = connectedProposal(text, level, Date.now())
-      if (!lookup || !directRead(lookup) || !appReads.current) return false
+      if (!lookup || (!directRead(lookup) && !planSource(lookup)) || !appReads.current) return false
       finish('saved')
       offerCallAction(lookup)
       return true
@@ -520,11 +520,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       ],
     )
   }
-  async function prepareSelectedEmail(d: Draft, a: Account, row: Entry) {
+  async function prepareSelectedEmail(d: Draft, a: Account, row: Entry, access?: ReadRequest) {
     record('Read email', 'working', 'gmail')
     const next = await prepareMailStep(d, row, a.id, async (lookup) => {
       if (life.current.signal.aborted || AppState.currentState !== 'active') throw Error('stale')
-      const result = await executeApproved(lookup, a.id, life.current.signal)
+      const result = await withReadSignal(life.current.signal, access, (signal) =>
+        executeApproved(lookup, a.id, signal),
+      )
       if (!Array.isArray(result)) throw Error('unavailable')
       return result
     })
@@ -552,10 +554,17 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     const expires = Date.now() + 120000
     const confirmed = {
       ...freezeReview(d, accounts),
-      channel: access && d.app === 'slack' ? a.channel : d.transferTo === 'slack' ? undefined : d.channel,
+      channel:
+        access && !d.workflow && d.app === 'slack'
+          ? a.channel
+          : d.transferTo === 'slack'
+            ? undefined
+            : d.channel,
       lookup: { ...d.lookup, anchor: Date.now() },
     }
-    const single = canReadSingle(confirmed)
+    // A reused approval covers searching and user-selected content. Only
+    // the explicit single-match disclosure can skip choosing a message.
+    const single = !access?.permitted && canReadSingle(confirmed)
     const read = (grant = false) =>
       void run(async () => {
         if (Date.now() >= expires || (grant && !access?.allow())) throw Error('stale')
@@ -565,12 +574,12 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         )
         if (!Array.isArray(result)) throw Error()
         record('Search', 'done', d.lookup?.format || d.app, result.length)
-        if (access && !result.length) return finish('saved')
+        if (access && !result.length && !confirmed.workflow) return finish('saved')
         remember(d)
         if (confirmed.workflow?.guided) set(confirmed)
         show(result)
-        if (single && result.length === 1 && Date.now() < expires)
-          await prepareSelectedEmail(confirmed, a, result[0])
+        if (single && (!access || grant) && result.length === 1 && Date.now() < expires)
+          await prepareSelectedEmail(confirmed, a, result[0], access)
         else if (confirmed.workflow?.guided)
           record(result.length ? 'Which one should I use?' : 'No results', 'review', d.app)
       })
@@ -580,7 +589,13 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         lang,
         inCall,
         t,
-        t('Read') + ' · ' + connectedName(d) + '\n' + scope(confirmed, t),
+        [
+          t('Read') + ' · ' + proposalTitle(d),
+          scope(confirmed, t),
+          single ? t('Read the email only if exactly one matches.') : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
         read,
         () => finish('dismissed'),
       )
@@ -707,7 +722,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       chatResult &&
       tool &&
       draft &&
-      draft === tool.external &&
+      (draft === tool.external || draft === initial) &&
       account &&
       !planning &&
       !items &&
@@ -717,6 +732,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       const access = appReads.current?.take(tool, accounts)
       if (access) {
         suggested.current.add('session-read')
+        if (flow) suggested.current.add('step-' + flow.index)
         approveRead(draft, account, access)
         return
       }
@@ -809,7 +825,11 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         const next = { ...draft, lookup: { ...draft.lookup, query: text } }
         show(undefined)
         set(next)
-        approveRead(next, account)
+        approveRead(
+          next,
+          account,
+          chatResult && tool ? appReads.current?.refresh(tool, next, accounts) : undefined,
+        )
         return true
       }
       const value =
@@ -1071,15 +1091,24 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       !live ||
       restricted ||
       level < 5 ||
-      tool?.goal ||
       tool?.setupOnly ||
-      draft?.workflow ||
       draft?.transferTo ||
       draft?.alert ||
       draft?.from ||
       !accountMatches(row)
     )
       return
+    if (tool?.goal || draft?.workflow) {
+      if (
+        !initial ||
+        !tool ||
+        !draft?.workflow ||
+        draft.workflow.metadataOnly ||
+        draft.workflow.bindings[row.app] !== row.accountId ||
+        !appReads.current?.refresh(tool, draft, accounts)
+      )
+        return
+    }
     return appReads.current?.preview(row, accounts)
   }
   function accountMatches(row: Entry) {
@@ -1120,7 +1149,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           return
         }
         if (approved.workflow?.guided && row.app === 'gmail')
-          return prepareSelectedEmail(approved, target, row)
+          return prepareSelectedEmail(approved, target, row, access)
         const { id, accountId, expires, app } = row
         const result = await withReadSignal(life.current.signal, access, (signal) =>
           executeApproved(
@@ -1172,6 +1201,20 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           prepareSelected(work, row, signal),
         )
         record('Read', 'done', row.format || row.app)
+        if (
+          kind === 'read' &&
+          access &&
+          selected.workflow?.guided &&
+          selected.workflow.index === 0 &&
+          !selected.workflow.goal &&
+          !selected.workflow.occurrence &&
+          selected.workflow.steps.length > 1
+        ) {
+          const next = selectSource(selected, row, account.id, Date.now(), prepared)
+          record('Review before sending', 'review', next.google?.format || next.app)
+          enter(next)
+          return
+        }
         remember(selected)
         show(undefined)
         set({ ...blank(row.app), workflow: selected.workflow, lookup: undefined, google: prepared })
@@ -1196,7 +1239,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   }
   function proceed(row: Entry, preview?: GoogleWork) {
     if (!account || !draft || job.current || !live || restricted || level < 5) return
-    if (row.app === 'drive' && !preview) return chooseGoogle(row, 'read')
+    if (row.app === 'drive' && !preview && !draft.workflow?.metadataOnly) return chooseGoogle(row, 'read')
     try {
       const next = selectSource(draft, row, account.id, Date.now(), preview)
       if (!next.workflow?.goal) return enter(next)
@@ -1589,6 +1632,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           )}
           {items && (
             <ConnectedResults
+              metadataOnly={flow?.metadataOnly}
               key={app + items[0]?.expires}
               openResult={openResult}
               twoWay={!!account?.twoWay}

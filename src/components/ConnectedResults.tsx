@@ -26,6 +26,7 @@ export function details(row: Entry, t: (key: string) => string) {
 }
 
 export function ConnectedResults({
+  metadataOnly,
   items,
   openResult,
   write,
@@ -38,6 +39,7 @@ export function ConnectedResults({
   continueWith,
   followSpoken,
 }: {
+  metadataOnly?: boolean
   items: Entry[]
   openResult: (row: Entry) => void
   write: (row: Entry, kind: 'read' | 'reply' | 'edit' | 'share') => void
@@ -71,9 +73,10 @@ export function ConnectedResults({
         return true
       }
       if (!proceed) return false
-      if (row.app === 'gmail' && !row.body) openResult(row)
+      if (!metadataOnly && row.app === 'gmail' && !row.body) openResult(row)
       else {
-        if (row.app === 'drive' && (!twoWay || (!row.canReadNative && !row.canEditText))) return false
+        if (!metadataOnly && row.app === 'drive' && (!twoWay || (!row.canReadNative && !row.canEditText)))
+          return false
         proceed(row)
       }
       return true
@@ -161,7 +164,7 @@ export function ConnectedResults({
               {text}
             </Txt>
             {row.body && <Txt size={15}>{row.body}</Txt>}
-            {searchApp(row.app) && !row.body && (!proceed || row.app === 'gmail') && (
+            {!metadataOnly && searchApp(row.app) && !row.body && (!proceed || row.app === 'gmail') && (
               <Tap
                 disabled={busy}
                 style={[s.chip, { alignSelf: 'flex-start', backgroundColor: '#D7F9F0' }]}
@@ -189,10 +192,13 @@ export function ConnectedResults({
                 <Icon n="next" size={15} color="white" />
               </Tap>
             )}
-            {proceed && (row.app !== 'gmail' || !!row.body) && (
+            {proceed && (metadataOnly || row.app !== 'gmail' || !!row.body) && (
               <Tap
                 disabled={
-                  busy || (row.app === 'drive' && (!twoWay || (!row.canReadNative && !row.canEditText)))
+                  busy ||
+                  (!metadataOnly &&
+                    row.app === 'drive' &&
+                    (!twoWay || (!row.canReadNative && !row.canEditText)))
                 }
                 style={[s.chip, { alignSelf: 'flex-start', backgroundColor: purple }]}
                 onPress={() => {
@@ -202,7 +208,7 @@ export function ConnectedResults({
                 }}
               >
                 <Txt color="white" font="Bold">
-                  {t(row.app === 'drive' ? 'Read' : 'Next')}
+                  {t(!metadataOnly && row.app === 'drive' ? 'Read' : 'Next')}
                 </Txt>
                 <Icon n="next" color="white" size={16} />
               </Tap>

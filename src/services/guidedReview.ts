@@ -1,12 +1,53 @@
 import type { Account, AppKey, Draft } from './connected'
 import type { Tool } from './chatTools'
 import type { Entry } from './lookups'
-import { selectSource } from './workflows.ts'
+import { selectSource, workflowProposal, type Workflow } from './workflows.ts'
 
 // A spoken or typed, fully specified lookup can skip the planning editor.
 // Never start background/scheduled actions or treat an AI reply as consent.
-export function directReview(tool?: Tool) {
+export function directReview(tool?: Tool, now = Date.now()) {
   const d = tool?.external
+  // A simple handoff uses only the displayed subject, title or link. Do
+  // not convert a request for a task into permission to open a message.
+  if (
+    tool?.goal &&
+    !tool.status &&
+    tool.key === 'connected' &&
+    d?.lookup &&
+    d.transferTo &&
+    ['tasks', 'calendar', 'slack'].includes(d.transferTo) &&
+    d.transferTo !== d.app &&
+    !d.workflow &&
+    !d.alert &&
+    !d.from &&
+    !d.item &&
+    !d.google &&
+    !d.lookup.message &&
+    !d.lookup.change
+  ) {
+    const channel = d.app === 'slack' ? d.channel : undefined
+    const parsed = workflowProposal(tool.goal, now, true)?.workflow?.steps
+    const target =
+      parsed?.length === 2 && parsed[0].app === d.app && parsed[1].app === d.transferTo
+        ? parsed[1]
+        : undefined
+    const workflow: Workflow = {
+      metadataOnly: true,
+      guided: true,
+      index: 0,
+      bindings: {},
+      steps: [
+        { app: d.app, format: d.lookup.format, channel },
+        {
+          app: d.transferTo,
+          channel: d.transferTo === 'slack' ? d.channel : undefined,
+          day: target?.day,
+          clock: target?.clock,
+        },
+      ],
+    }
+    return { ...d, channel, transferTo: undefined, workflow }
+  }
   if (
     !tool?.goal ||
     tool.status ||
@@ -27,6 +68,7 @@ export function directReview(tool?: Tool) {
 export function canReadSingle(d: Draft) {
   return !!(
     d.app === 'gmail' &&
+    !d.workflow?.metadataOnly &&
     d.workflow?.guided &&
     d.workflow.index === 0 &&
     d.lookup?.query?.trim() &&

@@ -1,9 +1,10 @@
 import type { Account, AppKey, Draft } from './connected'
-import { permittedText } from './digest.ts'
+import { permittedText, transfer } from './digest.ts'
 import { driveLink, googleSearch } from './googleReads.ts'
 import { freshWork, validRecipient, type GoogleWork } from './googleWrites.ts'
 import { lookupFor, dayFor, parseClock, type Entry } from './lookups.ts'
 import { workspaceIntent, type Format } from './workspace.ts'
+import { times } from './spokenTimes.ts'
 
 export type Step = {
   read?: boolean
@@ -16,6 +17,7 @@ export type Step = {
   clock?: string
 }
 export type Workflow = {
+  metadataOnly?: true
   guided?: boolean
   goal?: string
   occurrence?: string
@@ -53,7 +55,7 @@ function destination(q: string, now: number): Step | undefined {
     const day = q.match(
       /\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{4}-\d\d-\d\d)\b/i,
     )?.[1]
-    const time = q.match(/\bat\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/i)
+    const time = times(q).match(/\bat\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/i)
     return {
       app: /\b(?:calendar|event)\b/i.test(q) ? 'calendar' : 'tasks',
       day: day ? dayFor(now, day) : '',
@@ -120,14 +122,21 @@ export function workflowProposal(q: string, now: number, recurring = false): Dra
     if (!step) return
     steps.push(step)
   }
-  // Keep existing two-app quick transfers for simple metadata requests.
+  // An explicit read followed by a task, event or Slack post needs both
+  // steps. Keep short transfer commands on their metadata-only route.
   if (
     !recurring &&
     steps.length === 2 &&
     !steps.some((s) => s.format) &&
     !['drive', 'gmail'].includes(steps[1].app)
-  )
-    return
+  ) {
+    if (
+      !/^(?:read|find|search|open|check|show|get)\b/i.test(q) ||
+      !['calendar', 'tasks', 'slack'].includes(start.app) ||
+      start.app === steps[1].app
+    )
+      return
+  }
   return { ...start, workflow: { steps, index: 0, bindings: {} } }
 }
 
@@ -221,6 +230,17 @@ export function selectSource(d: Draft, row: Entry, id: string, now: number, prev
     !(row.expires > now)
   )
     throw Error('stale')
+  if (d.workflow.metadataOnly) {
+    const target = d.workflow.steps[1]
+    if (!target || d.workflow.steps.length !== 2 || !['calendar', 'tasks', 'slack'].includes(target.app))
+      throw Error('stale')
+    const next = advance(d, id, { title: row.text, body: '' }, now)
+    const meta = transfer(row.app, row, target.app, now)
+    next.text = meta.text
+    next.day ||= meta.day
+    next.workflow!.expires = Math.min(row.expires, next.workflow!.expires!)
+    return next
+  }
   let body = row.text
   if (row.app === 'gmail') {
     if (!row.body) throw Error('unavailable')

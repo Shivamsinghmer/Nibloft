@@ -1,5 +1,6 @@
 import type { Tool } from './chatTools'
-import { matches, type Account, type AppKey } from './connected.ts'
+import { connectedProposal, matches, type Account, type AppKey, type Draft } from './connected.ts'
+import { directReview } from './guidedReview.ts'
 import { validDay, type Entry } from './lookups.ts'
 import { formatKeys } from './workspace.ts'
 import { validSearch } from './googleReads.ts'
@@ -61,6 +62,31 @@ export function directRead(tool?: Tool) {
   return d.app === 'calendar' && keys.every((k) => k === 'day') && (!d.lookup.day || validDay(d.lookup.day))
 }
 
+// Only the initial list from a locally parsed user instruction qualifies.
+// Reconstruct it from the same command so model plans, reminders, modified
+// queries and resumed steps cannot use a foreground grant.
+export function planSource(tool: Tool, now = Date.now()) {
+  const draft = directReview(tool, now)
+  if (
+    !draft ||
+    !tool.goal ||
+    tool.setupOnly ||
+    tool.continuation ||
+    draft.workflow.goal ||
+    draft.workflow.expires ||
+    draft.workflow.occurrence ||
+    draft.workflow.link ||
+    Object.keys(draft.workflow.bindings).length
+  )
+    return
+  const local = connectedProposal(tool.goal, 5, now)
+  if (!local?.goal || JSON.stringify(local.external) !== JSON.stringify(tool.external)) return
+  return isSearchStep(draft) ? draft : undefined
+}
+function isSearchStep(draft: Draft) {
+  return directRead({ type: 'tool', key: 'connected', external: { ...draft, workflow: undefined } })
+}
+
 function scopesFor(accounts: Accounts) {
   return (['calendar', 'tasks', 'gmail', 'drive', 'slack'] as const).flatMap((app) => {
     const a = accounts[app]
@@ -105,14 +131,15 @@ export function sessionReads() {
     end,
     offer(tool: Tool, now = Date.now()) {
       generation++
-      pending = !lifetime.signal.aborted && directRead(tool) ? tool : undefined
+      pending = !lifetime.signal.aborted && (directRead(tool) || planSource(tool, now)) ? tool : undefined
       deadline = now + 120000
     },
     take(tool: Tool, accounts: Accounts, now = Date.now()) {
       if (pending !== tool || lifetime.signal.aborted) return
       pending = undefined
-      if (now >= deadline || !directRead(tool)) return
-      const d = tool.external!
+      if (now >= deadline) return
+      const d = directRead(tool) ? tool.external : planSource(tool, now)
+      if (!d) return
       const account = accounts[d.app]
       if (!account || !matches(d, account)) return
       return requestFor(d.app, accounts, deadline)
@@ -120,14 +147,27 @@ export function sessionReads() {
     // An explicit press of Read again can change the query, never its service.
     refresh(tool: Tool, draft: NonNullable<Tool['external']>, accounts: Accounts, now = Date.now()) {
       const a = accounts[draft.app]
-      if (
-        !a ||
-        !directRead(tool) ||
-        tool.external?.app !== draft.app ||
-        !directRead({ ...tool, external: draft }) ||
-        !matches(draft, a)
-      )
-        return
+      if (!a || !draft.lookup || tool.external?.app !== draft.app || !matches(draft, a)) return
+      if (draft.workflow) {
+        const initial = planSource(tool, now)
+        const flow = draft.workflow
+        // The UI adds its own timestamp after the first approved lookup.
+        const { anchor, ...lookup } = draft.lookup
+        if (
+          !initial ||
+          !flow.guided ||
+          flow.index !== 0 ||
+          flow.goal ||
+          flow.occurrence ||
+          flow.expires ||
+          (anchor !== undefined && !Number.isFinite(anchor)) ||
+          !isSearchStep({ ...draft, lookup }) ||
+          flow.metadataOnly !== initial.workflow.metadataOnly ||
+          JSON.stringify(flow.steps) !== JSON.stringify(initial.workflow.steps) ||
+          (flow.bindings[draft.app] && flow.bindings[draft.app] !== a.id)
+        )
+          return
+      } else if (!directRead(tool) || !directRead({ ...tool, external: draft })) return
       return requestFor(draft.app, accounts, now + 120000)
     },
     preview(row: Entry, accounts: Accounts, now = Date.now()) {
