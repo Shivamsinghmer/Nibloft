@@ -73,7 +73,7 @@ export function ChatTools() {
   return (
     <>
       <LinearGradient
-        colors={['#E9E1FF', '#FFF1D1']}
+        colors={level >= 3 ? ['#EDE9FE', '#E0E9FE'] : ['#E9E1FF', '#FFF1D1']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[s.between, { paddingStart: 17, paddingEnd: 9, borderRadius: 24 }]}
@@ -86,7 +86,13 @@ export function ChatTools() {
             {t('What would help?')}
           </Txt>
         </View>
-        <Mascot who={who} size={84} motion={1} />
+        {level >= 3 ? (
+          <View style={{ padding: 12 }}>
+            <Icon n="spark" color={purple} size={27} />
+          </View>
+        ) : (
+          <Mascot who={who} size={84} motion={1} />
+        )}
       </LinearGradient>
       {screen === 'chat' && level >= 5 && !listening && !!messages.length && (
         <Action
@@ -229,8 +235,10 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
     <>
       <View style={[s.card, { padding: 17, gap: 14 }]}>
         <View style={s.between}>
-          <View style={{ padding: 12, borderRadius: 16, backgroundColor: tints[who] }}>
-            <Icon color={inks[who]} n={icon} />
+          <View
+            style={{ padding: 12, borderRadius: 16, backgroundColor: destructive ? '#FFEBEF' : tints[who] }}
+          >
+            <Icon color={destructive ? '#AD2852' : inks[who]} n={icon} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Txt color={purple} font="Bold" size={13}>
@@ -257,8 +265,20 @@ export function PermissionRequest({ tool }: { tool: Tool }) {
         {(key === 'clear' || key === 'live') && <Txt color={sub}>{t('End this chat?')}</Txt>}
         {(key === 'auto' || key === 'remember') && <Txt color={sub}>{recall.destination}</Txt>}
         {toggle && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Txt color={sub}>{t(state ? 'On' : 'Off')}</Txt>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 12,
+              backgroundColor: '#F6F4FB',
+              borderRadius: 14,
+              padding: 13,
+            }}
+          >
+            <Txt color={sub} font="Bold">
+              {t(state ? 'On' : 'Off')}
+            </Txt>
             {!already && (
               <>
                 <Icon n="arrow" size={18} color={purple} />

@@ -3,7 +3,8 @@ import { fetch as streamFetch } from 'expo/fetch'
 import { useCallFeedback } from '../hooks/useCallFeedback'
 import { questionText } from '../services/callQuestions'
 import { AppMarks, marksIn } from './AppMarks'
-import { Thinking } from './WorkActivity'
+import { CallStage } from './CallStage'
+import { Horizon } from './Horizon'
 import {
   containsSecret,
   unsafeInstruction,
@@ -17,16 +18,15 @@ import { voiceProposal } from '../services/callActions'
 import { taskFollowUp } from '../services/taskFollowUp'
 import { agentReply } from '../services/api'
 import { activityNames, localTime, parseAction } from '../services/actions'
-import { VoiceMeter } from './VoiceMeter'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { proposalName } from '../services/connected'
 import { Alert, currentDialog } from '../services/dialogs'
-import { AppState, ImageBackground, Keyboard, View } from 'react-native'
+import { AppState, Keyboard, View } from 'react-native'
 import { intentOf, conversationMotion, responseFor } from '../model'
 import { useSession } from '../hooks/useSession'
 import { microphoneReady } from '../services/microphone'
 import { canCall, startCall, type CallPhase } from '../services/call'
-import { Action, Icon, Round, Mascot, Tap, Txt, purple, rooms, sub } from '../ui'
+import { Action, Icon, Round, Mascot, Tap, Txt, purple, sub } from '../ui'
 
 const labels = {
   en: [
@@ -109,6 +109,8 @@ export function CallSetup() {
     stop,
     t,
     beginCall,
+    who,
+    name,
     recall,
     lang,
     waiting,
@@ -150,7 +152,35 @@ export function CallSetup() {
   if (!canCall || !live || level < 5 || !regional) return null
   return (
     <>
-      <Txt color={sub} size={14}>
+      <View
+        style={{
+          borderRadius: 22,
+          overflow: 'hidden',
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+        }}
+      >
+        <Horizon who={who} />
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, backgroundColor: '#19153444' }}
+        />
+        <View style={{ flex: 1, gap: 6 }}>
+          <Txt font="Bold" color="white" size={24}>
+            {name}
+          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon n="audio" size={19} color="white" />
+            <Txt color="white" size={15} style={{ flexShrink: 1 }}>
+              {language[1]}
+            </Txt>
+          </View>
+        </View>
+        <Mascot who={who} size={98} model still />
+      </View>
+      <Txt color={sub} size={15} style={{ lineHeight: 22, paddingHorizontal: 4 }}>
         {info}
       </Txt>
       {recall.ready && !listening && (
@@ -220,7 +250,11 @@ export function CallPrivacy() {
         marginBottom: 10,
       }}
     >
-      <Icon n={active ? 'mic' : prompting ? 'hear' : 'mute'} size={18} color={active ? '#087255' : purple} />
+      <Icon
+        n={active ? 'mic' : prompting ? 'hear' : 'micOff'}
+        size={18}
+        color={active ? '#087255' : purple}
+      />
       <View style={{ flex: 1, gap: 4 }}>
         <Txt accessibilityLiveRegion="polite" font="Bold" color={active ? '#087255' : purple} size={13}>
           {name} · {state || paused}
@@ -229,57 +263,28 @@ export function CallPrivacy() {
       </View>
       {!!question && !typing && (
         <Round
-          icon={active || prompting ? 'mute' : 'mic'}
+          icon={active || prompting ? 'micOff' : 'mic'}
           label={active || prompting ? paused : copy(language[0])[3]}
-          size={36}
+          size={44}
           onPress={() => setQuestion({ ...question, manualPause: active || prompting })}
         />
       )}
-      <Tap onPress={() => setCalling(false)} style={{ padding: 5 }}>
-        <Txt font="Bold" size={13} color="#A12547">
+      <Tap
+        onPress={() => setCalling(false)}
+        style={{
+          padding: 9,
+          minHeight: 44,
+          borderRadius: 16,
+          justifyContent: 'center',
+          backgroundColor: '#FFE4EB',
+          maxWidth: '33%',
+        }}
+      >
+        <Txt font="Bold" size={13} color="#A12547" style={{ flexShrink: 1 }}>
           {copy(language[0])[5]}
         </Txt>
       </Tap>
     </View>
-  )
-}
-
-function CallButton({
-  label,
-  icon,
-  tone,
-  disabled,
-  onPress,
-}: {
-  label: string
-  icon: string
-  tone?: 'muted' | 'end' | 'active'
-  disabled?: boolean
-  onPress: () => void
-}) {
-  const red = tone === 'muted' || tone === 'end'
-  const solid = tone === 'active' || tone === 'end'
-  const color = red ? '#B52248' : purple
-  return (
-    <Tap label={label} disabled={disabled} onPress={onPress} style={{ flex: 1 }}>
-      <View style={{ width: '100%', alignItems: 'center', gap: 6 }}>
-        <View
-          style={{
-            width: 54,
-            height: 54,
-            borderRadius: 27,
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: solid ? color : red ? '#FFE2EB' : '#EAE4FF',
-          }}
-        >
-          <Icon n={icon} color={solid ? 'white' : color} size={25} />
-        </View>
-        <Txt font="Bold" color={color} center size={13} numberOfLines={2}>
-          {label}
-        </Txt>
-      </View>
-    </Tap>
   )
 }
 
@@ -524,178 +529,144 @@ export function CallRoom() {
       end()
     }
   }, [who, level, code, live, setCalling])
+  const statusLabel = pending
+    ? t('Let’s think it through together.')
+    : failedReply
+      ? t('Couldn’t connect. Try again.')
+      : preparing
+        ? t('Plan my day') + '…'
+        : phase === 'connecting'
+          ? connecting
+          : phase === 'speaking'
+            ? speaking
+            : muted
+              ? micOff
+              : listening
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: '#FAF8FF',
-        padding: 24,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 13,
-      }}
+    <CallStage
+      who={who}
+      name={name}
+      language={language[1]}
+      seconds={seconds}
+      phase={phase}
+      expression={expression}
+      muted={muted}
+      micOff={micOff}
+      status={statusLabel}
+      pending={pending || preparing}
+      error={failedReply}
+      paused={!!panel}
+      controls={[
+        { icon: 'plus', label: t('Explore'), disabled: preparing, onPress: () => open('tools') },
+        {
+          icon: muted ? 'micOff' : 'mic',
+          tone: muted ? 'muted' : 'active',
+          label: muted ? unmute : mute,
+          disabled: phase === 'connecting' || switching,
+          onPress: () => void toggleMic(),
+        },
+        {
+          icon: 'stop',
+          label: t('Stop'),
+          disabled: !pending && phase !== 'speaking',
+          onPress: () => feedback.transport.current?.hush(),
+        },
+        { icon: 'endCall', tone: 'end', label: hangup, onPress: () => setCalling(false) },
+      ]}
     >
-      <Txt size={34} font="Round">
-        {name}
-      </Txt>
-      <Txt size={15} color={sub}>
-        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-      </Txt>
-      {resumed && (
-        <Tap
-          style={{
-            paddingHorizontal: 14,
-            paddingVertical: 9,
-            borderRadius: 15,
-            backgroundColor: '#EAE4FF',
-            maxWidth: 370,
-          }}
-          onPress={() => open('memory')}
-        >
-          <Icon n="bookmark" size={17} color={purple} />
-          <Txt style={{ flexShrink: 1, marginStart: 8 }} numberOfLines={2} color={purple} size={13}>
-            {callWords(session.lang).last} · {resumed.text}
-          </Txt>
-        </Tap>
-      )}
-      <ImageBackground
-        imageStyle={{ width: '100%', height: '100%' }}
-        source={rooms[who]}
-        style={{
-          width: '100%',
-          height: last ? '30%' : resumed ? '34%' : '40%',
-          maxWidth: 400,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 40,
-          overflow: 'hidden',
-        }}
-      >
-        <Mascot
-          model
-          who={who}
-          size={last ? 176 : resumed ? 204 : 245}
-          motion={phase === 'speaking' || expression === 3 || expression === 6 ? expression : 2}
-          beat={phase === 'speaking' ? 1 : 0}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            bottom: 9,
-            backgroundColor: '#211342D9',
-            padding: 7,
-            borderRadius: 18,
-          }}
-        >
-          {muted ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 6 }}>
-              <Icon n="micOff" size={16} color="white" />
-              <Txt color="white" font="Bold" size={13}>
-                {micOff}
-              </Txt>
-            </View>
-          ) : (
-            <VoiceMeter who={who} />
+      {last || resumed || feedback.result ? (
+        <>
+          {clock && (
+            <Txt size={13} color={sub}>
+              {clockMessage(session.lang, clock)}
+            </Txt>
           )}
-        </View>
-      </ImageBackground>
-      {pending ? (
-        <View style={{ flexDirection: 'row', paddingHorizontal: 15, maxWidth: 390 }}>
-          <Thinking label={t('Let’s think it through together.')} />
-        </View>
-      ) : (
-        <Txt font="Bold" color={purple} accessibilityLiveRegion="polite">
-          {failedReply
-            ? t('Couldn’t connect. Try again.')
-            : preparing
-              ? t('Plan my day') + '…'
-              : phase === 'connecting'
-                ? connecting
-                : phase === 'speaking'
-                  ? speaking
-                  : muted
-                    ? micOff
-                    : listening}
-        </Txt>
-      )}
-      {clock && (
-        <Txt size={13} color={sub}>
-          {clockMessage(session.lang, clock)}
-        </Txt>
-      )}
-      {undoable && (
-        <Tap
-          disabled={session.busy}
-          onPress={() => void undo(last.id)}
-          style={{ paddingHorizontal: 18, paddingVertical: 10, backgroundColor: '#EAE4FF', borderRadius: 22 }}
-        >
-          <Txt font="Bold" color={purple}>
-            {undoLabel}
-          </Txt>
-        </Tap>
-      )}
-      {!!feedback.result && (
-        <Txt center size={15} font="Bold" color={purple} numberOfLines={3}>
-          {feedback.result}
-        </Txt>
-      )}
-      {last && (
-        <Tap
-          style={{ borderRadius: 18, backgroundColor: '#EAE4FF', padding: 12, width: '100%', maxWidth: 390 }}
-          disabled={!again || preparing}
-          onPress={() => (saved ? open('day') : review(last))}
-        >
-          <Icon
-            n={
-              status === 'unknown' ? 'refresh' : status === 'dismissed' ? 'close' : status ? 'check' : 'spark'
-            }
-            size={19}
-            color={purple}
-          />
-          <AppMarks
-            names={
-              last.type === 'tool' && last.services
-                ? last.services
-                : marksIn(last.type === 'tool' && last.external ? proposalName(last.external) : lastTitle)
-            }
-          />
-          <Txt
-            style={{ flexShrink: 1, marginHorizontal: 10 }}
-            size={14}
-            numberOfLines={1}
-            font="Bold"
-            color={purple}
-          >
-            {(status
-              ? t(
+          {undoable && (
+            <Tap
+              disabled={session.busy}
+              onPress={() => void undo(last.id)}
+              style={{
+                paddingHorizontal: 18,
+                paddingVertical: 10,
+                backgroundColor: '#EAE4FF',
+                borderRadius: 22,
+              }}
+            >
+              <Txt font="Bold" color={purple}>
+                {undoLabel}
+              </Txt>
+            </Tap>
+          )}
+          {!!feedback.result && (
+            <Txt center size={15} font="Bold" color={purple}>
+              {feedback.result}
+            </Txt>
+          )}
+          {last && (
+            <Tap
+              style={{
+                borderRadius: 18,
+                backgroundColor: status === 'saved' ? '#DEF6EE' : '#EAE4FF',
+                padding: 12,
+                width: '100%',
+                maxWidth: 390,
+              }}
+              disabled={!again || preparing}
+              onPress={() => (saved ? open('day') : review(last))}
+            >
+              <Icon
+                n={
                   status === 'unknown'
-                    ? 'Check the app before retrying'
-                    : status === 'saved'
-                      ? 'Done'
-                      : 'Cancel',
-                ) + ' · '
-              : '') + lastTitle}
-          </Txt>
-          {again && <Icon n="next" size={17} color={purple} />}
-        </Tap>
-      )}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', width: '100%', maxWidth: 390 }}>
-        <CallButton icon="plus" label={t('Explore')} disabled={preparing} onPress={() => open('tools')} />
-        <CallButton
-          icon={muted ? 'micOff' : 'mic'}
-          tone={muted ? 'muted' : 'active'}
-          label={muted ? unmute : mute}
-          disabled={phase === 'connecting' || switching}
-          onPress={() => void toggleMic()}
-        />
-        <CallButton
-          icon="stop"
-          label={t('Stop')}
-          disabled={!pending && phase !== 'speaking'}
-          onPress={() => feedback.transport.current?.hush()}
-        />
-        <CallButton icon="endCall" tone="end" onPress={() => setCalling(false)} label={hangup} />
-      </View>
-    </View>
+                    ? 'refresh'
+                    : status === 'dismissed'
+                      ? 'close'
+                      : status
+                        ? 'check'
+                        : 'spark'
+                }
+                size={19}
+                color={purple}
+              />
+              <AppMarks
+                names={
+                  last.type === 'tool' && last.services
+                    ? last.services
+                    : marksIn(last.type === 'tool' && last.external ? proposalName(last.external) : lastTitle)
+                }
+              />
+              <Txt style={{ flexShrink: 1, marginHorizontal: 10 }} size={14} font="Bold" color={purple}>
+                {(status
+                  ? t(
+                      status === 'unknown'
+                        ? 'Check the app before retrying'
+                        : status === 'saved'
+                          ? 'Done'
+                          : 'Cancel',
+                    ) + ' · '
+                  : '') + lastTitle}
+              </Txt>
+              {again && <Icon n="next" size={17} color={purple} />}
+            </Tap>
+          )}
+          {resumed && (
+            <Tap
+              style={{
+                paddingHorizontal: 14,
+                paddingVertical: 9,
+                borderRadius: 15,
+                backgroundColor: '#EAE4FF',
+                maxWidth: 370,
+              }}
+              onPress={() => open('memory')}
+            >
+              <Icon n="bookmark" size={17} color={purple} />
+              <Txt style={{ flexShrink: 1, marginStart: 8 }} color={purple} size={13}>
+                {callWords(session.lang).last} · {resumed.text}
+              </Txt>
+            </Tap>
+          )}
+        </>
+      ) : null}
+    </CallStage>
   )
 }

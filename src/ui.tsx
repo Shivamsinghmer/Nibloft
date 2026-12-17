@@ -5,6 +5,7 @@ import LottieView from 'lottie-react-native'
 import React, { createContext, useContext, useEffect, useRef } from 'react'
 import {
   Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Pressable,
@@ -114,9 +115,21 @@ type TapProps = {
   disabled?: boolean
   checked?: boolean
   selected?: boolean
+  expanded?: boolean
   id?: string
 }
-export function Tap({ children, style, onPress, long, label, disabled, selected, checked, id }: TapProps) {
+export function Tap({
+  children,
+  style,
+  onPress,
+  long,
+  label,
+  disabled,
+  selected,
+  checked,
+  expanded,
+  id,
+}: TapProps) {
   const scale = useRef(new Animated.Value(1)).current
   const { still } = useTheme()
   function move(toValue: number) {
@@ -126,7 +139,7 @@ export function Tap({ children, style, onPress, long, label, disabled, selected,
     <Pressable
       testID={id}
       accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
-      accessibilityState={{ disabled, selected, checked }}
+      accessibilityState={{ disabled, selected, checked, expanded }}
       accessibilityLabel={label}
       disabled={disabled}
       onPressIn={() => move(0.955)}
@@ -166,6 +179,7 @@ export function Action({
   disabled?: boolean
   id?: string
 }) {
+  const { mature } = useTheme()
   const brands = marksIn(text)
   const color = soft ? purple : '#fff'
   return (
@@ -173,7 +187,11 @@ export function Action({
       id={id}
       onPress={onPress}
       disabled={disabled}
-      style={[styles.action, soft && { backgroundColor: '#EFEAFF', borderBottomColor: '#DDD2FA' }]}
+      style={[
+        styles.action,
+        soft && { backgroundColor: '#EFEAFF', borderBottomColor: '#DDD2FA' },
+        mature && { borderRadius: 16, borderBottomWidth: 0, minHeight: 52 },
+      ]}
     >
       <Txt center color={color} size={17} font="Bold" style={{ flexShrink: 1 }}>
         {text}
@@ -219,6 +237,32 @@ export function Round({
     </Tap>
   )
 }
+const InGroup = createContext(false)
+export function SettingGroup({ children }: { children: React.ReactNode }) {
+  const { mature } = useTheme()
+  return (
+    <InGroup.Provider value={true}>
+      <View
+        style={{
+          borderRadius: mature ? 20 : 25,
+          backgroundColor: 'white',
+          borderColor: line,
+          borderWidth: 1,
+          overflow: 'hidden',
+        }}
+      >
+        {React.Children.toArray(children).map((item, index) => (
+          <View
+            key={index}
+            style={{ borderTopWidth: index ? StyleSheet.hairlineWidth : 0, borderTopColor: line }}
+          >
+            {item}
+          </View>
+        ))}
+      </View>
+    </InGroup.Provider>
+  )
+}
 export function Row({
   title,
   subtext,
@@ -228,6 +272,8 @@ export function Row({
   tone = 2,
   lead,
   end,
+  checked,
+  disabled,
 }: {
   title: string
   subtext?: string
@@ -237,20 +283,43 @@ export function Row({
   tone?: number
   lead?: React.ReactNode
   end?: React.ReactNode
+  checked?: boolean
+  disabled?: boolean
 }) {
+  const grouped = useContext(InGroup)
+  const { mature } = useTheme()
   return (
     <Tap
       onPress={onPress}
-      selected={chosen}
-      style={[styles.row, chosen && { borderColor: '#9274E7', backgroundColor: '#F8F4FF' }]}
+      selected={checked === undefined ? chosen : undefined}
+      checked={checked}
+      disabled={disabled}
+      style={[
+        styles.row,
+        mature && { borderBottomWidth: 1, borderRadius: 18 },
+        grouped && {
+          borderRadius: 0,
+          borderWidth: 0,
+          borderBottomWidth: 0,
+          minHeight: mature ? 58 : 68,
+          paddingVertical: mature ? 9 : 12,
+        },
+        chosen && { borderColor: '#9274E7', backgroundColor: '#F8F4FF' },
+      ]}
     >
       {lead ??
         (marksIn(title + ' ' + subtext).length ? (
           <AppMarks names={marksIn(title + ' ' + subtext)} size={19} />
         ) : null) ??
         (icon && (
-          <View style={[styles.tile, { backgroundColor: tints[tone] }]}>
-            <Icon n={icon} color={inks[tone]} size={24} />
+          <View
+            style={[
+              styles.tile,
+              { backgroundColor: tints[tone] },
+              mature && { width: 36, height: 36, borderRadius: 12 },
+            ]}
+          >
+            <Icon n={icon} color={inks[tone]} size={mature ? 20 : 24} />
           </View>
         ))}
       <View style={{ flex: 1, marginHorizontal: 12, gap: 3 }}>
@@ -371,7 +440,18 @@ export function Enter({ children, style }: { children: React.ReactNode; style?: 
   const y = useRef(new Animated.Value(0)).current,
     { still } = useTheme()
   useEffect(() => {
-    if (!still) Animated.timing(y, { toValue: 1, duration: 270, useNativeDriver: true }).start()
+    if (still) {
+      y.setValue(1)
+      return
+    }
+    const enter = Animated.timing(y, {
+      toValue: 1,
+      duration: 240,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    })
+    enter.start()
+    return () => enter.stop()
   }, [still])
   return (
     <Animated.View
@@ -392,6 +472,7 @@ export function Sheet({
   overlay,
   page,
   visible,
+  onBack,
   onClose,
   title,
   children,
@@ -399,18 +480,19 @@ export function Sheet({
   notice?: React.ReactNode
   overlay?: React.ReactNode
   page?: string
+  onBack?: () => void
   visible: boolean
   onClose: () => void
   title: string
   children: React.ReactNode
 }) {
-  const { t, rtl, still } = useTheme(),
+  const { t, rtl, still, mature } = useTheme(),
     insets = useSafeAreaInsets()
   return (
     <Modal
       transparent
       visible={visible}
-      onRequestClose={onClose}
+      onRequestClose={onBack ?? onClose}
       animationType={still ? 'none' : 'fade'}
       statusBarTranslucent
     >
@@ -427,15 +509,16 @@ export function Sheet({
       >
         <Pressable accessibilityLabel={t('Close')} onPress={onClose} style={StyleSheet.absoluteFill} />
         <Enter
+          key={page}
           style={{
             alignSelf: 'center',
             backgroundColor: paper,
             width: '100%',
             maxWidth: 610,
-            maxHeight: '89%',
-            borderTopLeftRadius: 34,
-            borderTopRightRadius: 34,
-            paddingHorizontal: 20,
+            maxHeight: '92%',
+            borderTopLeftRadius: mature ? 26 : 34,
+            borderTopRightRadius: mature ? 26 : 34,
+            paddingHorizontal: 16,
             paddingBottom: Math.max(18, insets.bottom + 8),
           }}
         >
@@ -449,15 +532,15 @@ export function Sheet({
               marginVertical: 12,
             }}
           />
-          <View style={[styles.between, { marginBottom: 16 }]}>
-            <Txt font="Round" size={26} style={{ flex: 1 }}>
+          <View style={[styles.between, { marginBottom: 12, paddingStart: onBack ? 0 : 4 }]}>
+            {onBack && <Round label={t('Back')} icon="back" onPress={onBack} />}
+            <Txt accessibilityRole="header" font="Round" size={mature ? 23 : 26} style={{ flex: 1 }}>
               {title}
             </Txt>
             <Round label={t('Close')} icon="close" onPress={onClose} />
           </View>
           {notice}
           <ScrollView
-            key={page}
             scrollEnabled={page !== 'game'}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ gap: 10, paddingBottom: 12 }}

@@ -88,7 +88,7 @@ function Mobile() {
         <Image source={brand} style={{ width: 92, height: 92 }} resizeMode="contain" />
       </View>
     )
-  const dark = prefs.ready && !['home', 'game'].includes(screen)
+  const dark = prefs.ready && !session.inCall && !['home', 'game'].includes(screen)
   const popup = dialog ? <CompanionDialog key={dialog.id} dialog={dialog} who={session.who} /> : null
   const cancelPopup = () => {
     if (dialog) decideDialog(dialog)
@@ -110,6 +110,11 @@ function Mobile() {
           )}
           <Panel
             visible={!!panel}
+            onBack={
+              session.returnToSettings && !dialog && !session.busy && !session.briefing.saving
+                ? () => open('settings')
+                : undefined
+            }
             overlay={popup}
             title={
               panel === 'callStart'

@@ -19,8 +19,23 @@ import { Icon, Mascot, Tap, Txt, ink, paper, purple, rooms, useTheme } from '../
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1)
 
+// Keep the measured text and the native label at the same scale even when
+// Android changes its font settings with an approval already on screen.
+function ReviewText({ size = 16, style, ...props }: React.ComponentProps<typeof Txt>) {
+  const scale = Math.min(1.45, useWindowDimensions().fontScale)
+  const leading = StyleSheet.flatten(style)?.lineHeight
+  return (
+    <Txt
+      {...props}
+      size={size * scale}
+      allowFontScaling={false}
+      style={[style, leading ? { lineHeight: leading * scale } : undefined]}
+    />
+  )
+}
+
 export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }) {
-  const { t, rtl, still } = useTheme()
+  const { t, rtl, still, mature } = useTheme()
   const { height, width, fontScale } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const progress = useRef(new Animated.Value(still ? 1 : 0)).current
@@ -34,7 +49,8 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
   const heading = success ? t('Done') : title
   const brands = marksIn(title)
   const compact = height < 575 || fontScale > 1.28
-  const size = compact ? 62 : 108
+  const pinHeading = mature && height >= 490 && heading.length <= (compact ? 24 : 50) && brands.length <= 2
+  const size = compact ? 54 : 92
   const actor = [0, 1, 2].includes(who) ? who : 0
   const tint = danger ? '#AE3156' : success ? '#13765D' : purple
   const sideBySide =
@@ -76,6 +92,8 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
     const destructive = choice.style === 'destructive'
     const index = buttons.indexOf(choice)
     const text = choice.text || t('Done')
+    const edit = text === t('Edit')
+    const secondary = muted || edit
     return (
       <Tap
         key={index}
@@ -85,31 +103,35 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
         style={[
           s.button,
           sideBySide && { flex: 1 },
-          muted ? s.quiet : destructive ? s.destructive : s.confirm,
+          secondary ? s.quiet : destructive ? s.destructive : s.confirm,
+          mature && { borderBottomWidth: 0, borderRadius: 15, minHeight: 48 },
+          mature && muted && !sideBySide && { backgroundColor: 'transparent' },
         ]}
       >
         {marksIn(text).length ? (
           <AppMarks names={marksIn(text)} />
         ) : (
-          !muted && <Icon n={destructive ? 'delete' : 'check'} color="white" size={19} weight={2.3} />
+          !secondary && <Icon n={destructive ? 'delete' : 'check'} color="white" size={19} weight={2.3} />
         )}
-        <Txt
+        <ReviewText
           font="Bold"
           center
           size={16}
-          color={muted ? ink : 'white'}
-          style={{ flexShrink: 1, marginStart: muted ? 0 : 7 }}
+          color={secondary ? ink : 'white'}
+          style={{ flexShrink: 1, marginStart: secondary ? 0 : 7 }}
         >
           {text}
-        </Txt>
+        </ReviewText>
       </Tap>
     )
   }
   const maxHeight = height - insets.top - insets.bottom - 38
   return (
     <View
+      key={`${width}-${height}-${fontScale}`}
       style={[
         s.overlay,
+        mature && { paddingHorizontal: 14 },
         { direction: rtl ? 'rtl' : 'ltr', paddingTop: insets.top, paddingBottom: insets.bottom },
       ]}
       accessibilityViewIsModal
@@ -129,65 +151,103 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
       <Animated.View
         style={[
           s.card,
+          mature && { borderRadius: 24, maxWidth: 470 },
           {
             maxHeight,
             opacity: progress,
-            transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }],
+            transform: [
+              { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
+              { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) },
+            ],
           },
         ]}
       >
-        <View style={[s.scene, { height: height < 390 ? 0 : size + 23 }]}>
-          <Image
-            accessible={false}
-            source={rooms[actor]}
-            style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', opacity: 0.65 }]}
-            resizeMode="cover"
-          />
-          <View style={s.glow} />
-          <View style={{ position: 'absolute', bottom: 9 }}>
-            <Mascot who={actor} size={size} motion={success ? 1 : 0} still={still} />
+        {pinHeading ? (
+          <View style={s.reviewTop}>
+            {brands.length > 0 ? (
+              <AppMarks names={brands} size={27} />
+            ) : (
+              <View style={[s.token, { backgroundColor: tint + '16' }]}>
+                <Icon
+                  n={danger ? 'delete' : success ? 'check' : dialog.details?.length ? 'key' : 'spark'}
+                  color={tint}
+                  size={22}
+                />
+              </View>
+            )}
+            <ReviewText
+              accessibilityRole="header"
+              accessibilityLiveRegion="polite"
+              font="Bold"
+              style={{ flex: 1 }}
+              size={heading.length > 40 ? 17 : 20}
+            >
+              {heading}
+            </ReviewText>
+            {canDismiss && (
+              <Tap label={t('Close')} onPress={() => choose()} style={s.dismiss}>
+                <Icon n="close" size={20} />
+              </Tap>
+            )}
           </View>
-          {!compact && (
-            <View style={[s.stamp, { backgroundColor: tint }]}>
-              <Icon
-                n={danger ? 'delete' : success ? 'check' : buttons.length ? 'spark' : 'chat'}
-                size={19}
-                color="white"
-                weight={2.2}
+        ) : (
+          !mature &&
+          height >= 390 && (
+            <View style={[s.scene, { height: size + 23 }]}>
+              <Image
+                accessible={false}
+                source={rooms[actor]}
+                style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', opacity: 0.65 }]}
+                resizeMode="cover"
               />
+              <View style={s.glow} />
+              <View style={{ position: 'absolute', bottom: 9 }}>
+                <Mascot who={actor} size={size} motion={success ? 1 : 0} still={still} />
+              </View>
+              {!compact && (
+                <View style={[s.stamp, { backgroundColor: tint }]}>
+                  <Icon
+                    n={danger ? 'delete' : success ? 'check' : buttons.length ? 'spark' : 'chat'}
+                    size={19}
+                    color="white"
+                    weight={2.2}
+                  />
+                </View>
+              )}
+              {canDismiss && (
+                <Tap label={t('Close')} onPress={() => choose()} style={s.close}>
+                  <Icon n="close" size={20} />
+                </Tap>
+              )}
             </View>
-          )}
-          {canDismiss && (
-            <Tap label={t('Close')} onPress={() => choose()} style={s.close}>
-              <Icon n="close" size={20} />
-            </Tap>
-          )}
-        </View>
-        <View style={s.content}>
+          )
+        )}
+        <View style={[s.content, mature && { marginTop: 0, paddingBottom: 12 }]}>
           <ScrollView
             bounces={false}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator
-            style={{ flexShrink: 1 }}
-            contentContainerStyle={s.text}
+            style={{ flexShrink: 1, flexGrow: 0 }}
+            contentContainerStyle={[s.text, mature && { paddingHorizontal: 18, paddingTop: 12, gap: 12 }]}
           >
-            {!!brands.length && (
+            {!pinHeading && !!brands.length && (
               <View style={{ alignSelf: 'center' }}>
                 <AppMarks names={brands} size={23} />
               </View>
             )}
-            <Txt
-              accessibilityRole="header"
-              accessibilityLiveRegion="polite"
-              font="Round"
-              center
-              size={heading.length > 54 ? 20 : 25}
-            >
-              {heading}
-            </Txt>
-            {!!dialog.activity?.length && <WorkActivity compact events={dialog.activity} />}
+            {!pinHeading && (
+              <ReviewText
+                accessibilityRole="header"
+                accessibilityLiveRegion="polite"
+                font="Round"
+                center
+                size={heading.length > 54 ? 20 : 25}
+              >
+                {heading}
+              </ReviewText>
+            )}
             {dialog.details?.map((row, i) => (
-              <View key={i} style={s.detail}>
+              <View key={i} style={[s.detail, mature && s.reviewRow]}>
                 <View style={[s.token, { backgroundColor: row.active ? '#EAE3FF' : '#ECEAF1' }]}>
                   {marksIn(row.label).length ? (
                     <AppMarks names={marksIn(row.label)} />
@@ -196,47 +256,82 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
                   )}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Txt font="Bold" size={15}>
+                  <ReviewText font="Bold" size={15}>
                     {row.label}
-                  </Txt>
-                  <Txt color="#625972" size={14}>
+                  </ReviewText>
+                  <ReviewText selectable color="#625972" size={14}>
                     {row.value}
-                  </Txt>
+                  </ReviewText>
                 </View>
               </View>
             ))}
             {!!body && (
-              <Txt
-                center={body.length < 92 && !body.includes('\n')}
+              <ReviewText
+                center={!mature && body.length < 92 && !body.includes('\n')}
                 color="#594D70"
-                size={16}
-                style={{ lineHeight: 23 }}
+                size={mature ? 15 : 16}
+                style={{ lineHeight: 22 }}
               >
                 {body}
-              </Txt>
+              </ReviewText>
             )}
+            {!!dialog.activity?.length && <WorkActivity compact events={dialog.activity} />}
           </ScrollView>
-          <View style={[s.buttons, sideBySide && { flexDirection: 'row' }]}>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: maxHeight * 0.48, flexShrink: 0, flexGrow: 0 }}
+            contentContainerStyle={[
+              s.buttons,
+              mature && { paddingTop: 10 },
+              sideBySide && { flexDirection: 'row' },
+            ]}
+          >
             {!buttons.length ? (
               <Tap
                 label={success ? t('Close') : t('Done')}
                 onPress={() => choose()}
                 style={[s.button, s.confirm]}
               >
-                <Txt font="Bold" size={17} color="white">
+                <ReviewText font="Bold" size={17} color="white">
                   {success ? t('Close') : t('Done')}
-                </Txt>
+                </ReviewText>
               </Tap>
             ) : (
               (sideBySide ? buttons : [...primary, ...(cancel ? [cancel] : [])]).map(button)
             )}
-          </View>
+          </ScrollView>
         </View>
       </Animated.View>
     </View>
   )
 }
 const s = StyleSheet.create({
+  reviewTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EBE6F4',
+  },
+  reviewRow: {
+    borderRadius: 15,
+    backgroundColor: 'white',
+    padding: 11,
+    borderColor: '#E9E4F4',
+    borderWidth: 1,
+    alignItems: 'flex-start',
+  },
+  dismiss: {
+    width: 44,
+    height: 44,
+    marginEnd: -6,
+    borderRadius: 22,
+    backgroundColor: '#EFEAF9',
+    justifyContent: 'center',
+  },
   detail: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 3 },
   token: { height: 39, width: 39, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   overlay: {

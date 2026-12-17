@@ -143,7 +143,7 @@ export function AgentCard({ action }: { action: Action }) {
 }
 
 export function Review({ plan }: { plan: Plan }) {
-  const { t, who, approvePlan, closePlan, open, busy, waiting } = useSession()
+  const { t, who, approvePlan, closePlan, open, busy, waiting, level } = useSession()
   const [steps, set] = useState(plan.steps)
   const [editing, edit] = useState(false)
   const [running, run] = useState(false)
@@ -173,9 +173,20 @@ export function Review({ plan }: { plan: Plan }) {
       <View style={[s.between, { backgroundColor: tints[who], padding: 12 }]}>
         <Icon n="spark" color={inks[who]} size={19} />
         <Txt style={{ flex: 1 }} font="Bold" color={inks[who]} size={15}>
-          {t('My little plan')} · {steps.length}
+          {t(level >= 3 ? 'My day' : 'My little plan')} · {steps.length}
         </Txt>
-        <Tap disabled={running} onPress={() => edit(!editing)} style={{ padding: 6 }}>
+        <Tap
+          disabled={running}
+          onPress={() => edit(!editing)}
+          style={{
+            paddingHorizontal: 10,
+            minHeight: 44,
+            justifyContent: 'center',
+            borderRadius: 14,
+            backgroundColor: '#FFFFFFC9',
+            maxWidth: '42%',
+          }}
+        >
           <Txt color={inks[who]} font="Bold" size={14}>
             {t(editing ? 'Done' : 'Change')}
           </Txt>
@@ -268,7 +279,11 @@ export function Review({ plan }: { plan: Plan }) {
         </View>
       ))}
       <View style={[s.between, { padding: 12 }]}>
-        <Tap disabled={running} style={{ padding: 8 }} onPress={() => finish('dismissed')}>
+        <Tap
+          disabled={running}
+          style={{ padding: 8, minHeight: 46, justifyContent: 'center', maxWidth: '40%' }}
+          onPress={() => finish('dismissed')}
+        >
           <Txt color={sub} size={14}>
             {t('Cancel')}
           </Txt>

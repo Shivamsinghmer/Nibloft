@@ -1,11 +1,11 @@
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg'
+import Svg, { Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg'
 import { useTheme } from '../ui'
 
 // Quiet twilight landscape for the older stages. Mirror the light with the companion.
-export function Horizon({ who }: { who: number }) {
+export function Horizon({ who, tall = false }: { who: number; tall?: boolean }) {
   const { rtl } = useTheme()
   const glow = ['#FFAD65', '#67E5D9', '#FFAAAE'][who]
   return (
@@ -51,11 +51,12 @@ export function Horizon({ who }: { who: number }) {
           [296, 23],
           [95, 39],
         ].map(([x, y], i) => (
-          <Circle
+          <Ellipse
             key={i}
             cx={x}
             cy={y}
-            r={i % 4 === 0 ? 1.5 : 0.8}
+            rx={i % 4 === 0 ? 1.5 : 0.8}
+            ry={(i % 4 === 0 ? 1.5 : 0.8) * (tall ? 0.43 : 1)}
             fill="#FFF8DD"
             opacity={i % 3 === 0 ? 0.9 : 0.52}
           />

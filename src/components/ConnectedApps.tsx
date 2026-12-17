@@ -18,19 +18,19 @@ import { canReadSingle, directReview, freezeReview, prepareMailStep } from '../s
 import { Alert } from '../services/dialogs'
 import { ActivityIndicator, AppState, Linking, TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
-import { Action, Icon, Row, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
+import { Action, Icon, Tap, Txt, inks, tints, purple, sub, styles as s } from '../ui'
 import { removeMonitor, withAlertApproval } from '../services/messageMonitor'
 import { clearDigest, markReview } from '../services/dailyChecks'
-import { formats, formatKeys } from '../services/workspace'
+import { formats } from '../services/workspace'
 import { GoogleEditor } from './GoogleEditor'
 import { afterSave, selectSource } from '../services/workflows'
 import { freshWork, type GoogleWork, type Operation } from '../services/googleWrites'
-import { BriefRow } from './Briefing'
+import { ConnectionHub } from './ConnectionHub'
 import { searchApp, validSearch, driveLink } from '../services/googleReads'
 import { transfer } from '../services/digest'
 import { ConnectedResults, details } from './ConnectedResults'
 import { chooseEntry, eventWindow, validDay, type Entry } from '../services/lookups'
-import { AppMark, AppMarks, googleApps } from './AppMarks'
+import { AppMark, AppMarks } from './AppMarks'
 import {
   googleKeys,
   accountFor,
@@ -600,7 +600,6 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
         () => finish('dismissed'),
       )
     const review = [
-      a.label,
       d.workflow?.guided ? proposalTitle(d) : '',
       scope(confirmed, t),
       single ? t('Read the email only if exactly one matches.') : '',
@@ -611,7 +610,7 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
       t('Read') + ' · ' + connectedName(d),
       review,
       [...reviewOptions(d), { text: t('Read'), onPress: () => read() }],
-      undefined,
+      [{ icon: 'key', active: true, label: connectedName(d), value: a.label }],
       history.current,
     )
   }
@@ -619,18 +618,16 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
     stop()
     if (job.current || !matches(d, a) || !payload(d, Date.now())) return
     const snapshot = { ...d, text: d.text.trim() }
+    const destination = [a.label, snapshot.app === 'slack' ? a.channel : undefined]
+      .filter(Boolean)
+      .join(' · ')
     const summary = [
-      a.label,
-      snapshot.app === 'slack' ? a.channel : undefined,
       snapshot.app === 'slack' && snapshot.workflow?.link
         ? t('Sharing this link keeps existing file permissions.')
         : undefined,
-      t('Check the result'),
       snapshot.alert?.summary,
       snapshot.from ? apps[snapshot.from] + ' → ' + apps[snapshot.app] : '',
-      snapshot.item ? [details(snapshot.item, t), snapshot.item.text, '↓'].join('\n') : '',
-      display(snapshot, t),
-      snapshot.text,
+      snapshot.item ? [details(snapshot.item, t), snapshot.item.text].join('\n') : '',
     ]
       .filter(Boolean)
       .join('\n\n')
@@ -696,7 +693,15 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
             }),
         },
       ],
-      undefined,
+      [
+        { icon: 'key', label: apps[snapshot.app], value: destination, active: true },
+        {
+          icon: snapshot.app === 'calendar' ? 'plan' : snapshot.app === 'tasks' ? 'list' : 'chat',
+          label: t('Check the result'),
+          value: [display(snapshot, t), snapshot.text].filter(Boolean).join('\n\n'),
+          active: true,
+        },
+      ],
       history.current,
     )
   }
@@ -961,112 +966,22 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
   if (!draft || !app)
     return (
       <>
-        <Txt color={sub}>{t('Review before sending')}</Txt>
-        {live && (
-          <Action text={t('Plan with my apps')} icon="spark" disabled={busy} onPress={() => plan(true)} />
-        )}
-        <View
-          style={{
-            borderWidth: 1,
-            borderColor: '#E4DCF5',
-            borderRadius: 24,
-            backgroundColor: 'white',
-            padding: 16,
-            gap: 14,
-          }}
-        >
-          <Tap
-            id="google-group"
-            onPress={() => expand(!expanded)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
-          >
-            <AppMark name="google" size={30} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Txt font="Round" size={21}>
-                Google
-              </Txt>
-              <Txt size={13} color={sub}>
-                {labels.join(' · ') || t('Connected apps')}
-              </Txt>
-            </View>
-            <View
-              style={{ borderRadius: 12, backgroundColor: completeGroup ? '#DCF9F0' : '#F1EDFF', padding: 7 }}
-            >
-              <Txt size={13} color={completeGroup ? '#086553' : purple} font="Bold">
-                {connectedCount} / 7
-              </Txt>
-            </View>
-            <Icon n={expanded ? 'down' : 'next'} color={purple} size={17} />
-          </Tap>
-          {!expanded ? (
-            <Tap
-              label="Google"
-              onPress={() => expand(true)}
-              style={{ alignItems: 'center', borderRadius: 16, backgroundColor: '#F7F5FC', padding: 10 }}
-            >
-              <AppMarks names={googleApps} size={19} overlap={-4} />
-            </Tap>
-          ) : (
-            <>
-              {googleApps.map((service) => {
-                const format = formatKeys.find((k) => k === service)
-                const key = googleKeys.find((k) => k === service) || 'drive'
-                const label = format ? formats[format].name : apps[key]
-                return (
-                  <Tap
-                    key={service}
-                    id={'service-' + service}
-                    disabled={busy}
-                    onPress={() => set(format ? { ...blank('drive'), lookup: { format } } : blank(key))}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}
-                  >
-                    <AppMark name={service} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Txt font="Bold" size={15}>
-                        {label}
-                      </Txt>
-                      <Txt size={13} color={sub}>
-                        {connectionLabel(key, true)}
-                      </Txt>
-                    </View>
-                    <Icon n="next" color={purple} size={16} />
-                  </Tap>
-                )
-              })}
-              {!!connectedCount && (
-                <Action
-                  soft
-                  disabled={busy}
-                  text={t('Remove from device') + ' · Google'}
-                  onPress={() => manage(googleKeys.find((k) => accounts[k])!)}
-                />
-              )}
-            </>
-          )}
-          {!completeGroup &&
-            !busy &&
-            (inCall ? (
-              <Txt color={sub}>{t('Connect after the call')}</Txt>
-            ) : (
-              <Action text={t('Connect') + ' · Google'} onPress={() => manage('gmail', true)} />
-            ))}
-        </View>
-        <Row
-          title="Slack"
-          lead={<AppMark name="slack" size={26} />}
-          subtext={connectionLabel('slack')}
-          onPress={() => {
-            if (!busy) set(blank('slack'))
-          }}
+        <ConnectionHub
+          accounts={accounts}
+          labels={labels.filter((label): label is string => !!label)}
+          count={connectedCount}
+          complete={!!completeGroup}
+          busy={busy}
+          live={live}
+          inCall={inCall}
+          expanded={expanded}
+          expand={expand}
+          connectionLabel={connectionLabel}
+          manage={manage}
+          select={set}
+          plan={() => plan(true)}
+          alerts={() => open('alerts')}
         />
-        <Row
-          title={t('Important messages')}
-          subtext="Gmail · Slack"
-          icon="bell"
-          tone={1}
-          onPress={() => open('alerts')}
-        />
-        <BriefRow settings />
         {notice}
       </>
     )
@@ -1382,9 +1297,9 @@ export function ConnectedApps({ tool }: { tool?: Tool }) {
           })}
         </View>
       )}
-      <View style={[s.card, { backgroundColor: tints[tone], padding: 16 }]}>
+      <View style={[s.card, s.between, { backgroundColor: tints[tone], padding: 14 }]}>
         <AppMark name={format || app} size={27} />
-        <View style={{ flex: 1, gap: 3, marginStart: 12 }}>
+        <View style={{ flex: 1, gap: 3 }}>
           <Txt font="Round" size={21}>
             {name}
           </Txt>

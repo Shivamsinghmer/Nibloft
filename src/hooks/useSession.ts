@@ -36,6 +36,7 @@ export function useSessionState() {
   const [asking, setAsking] = useState<CallQuestion>()
   const [calling, setCalling] = useState(false)
   const [typing, type] = useState(false)
+  const [settingsPage, setSettingsPage] = useState('')
   const [playing, setPlaying] = useState<number | null>(null)
   const [notes, setNotes] = useState<Record<string, string>>({})
   const allowSave = useRef(true)
@@ -284,6 +285,7 @@ export function useSessionState() {
       return
     }
     if (panel === 'callNote' && id !== 'callNote') stageNote(undefined)
+    setSettingsPage(panel === 'settings' && !inCall && !action ? id : '')
     setRequest(action)
     if (id === 'brief' || id === 'routine') briefing.refresh()
     if (!id && (inCall || panel === 'brief' || panel === 'routine')) stop()
@@ -403,6 +405,7 @@ export function useSessionState() {
     next,
     screen,
     panel,
+    returnToSettings: !!panel && settingsPage === panel && !request && !inCall,
     inCall,
     setCalling,
     request,
