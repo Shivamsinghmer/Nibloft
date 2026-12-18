@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { savedPreviewCode } from '../hooks/useLiveReplies'
+import { studentLogin, studentOnly } from '../services/student'
+import { StudentAccount, liveMarker, useStudent } from './StudentAccount'
 import { View, ActivityIndicator, TextInput, Keyboard } from 'react-native'
 import { useSession } from '../hooks/useSession'
 import { checkProvider, hosted } from '../services/api'
@@ -10,12 +12,16 @@ export function LiveConnection({ setup = false }: { setup?: boolean }) {
   const [state, setState] = useState<'ready' | 'checking' | 'offline' | 'access'>('ready')
   const [code, setCode] = useState('')
   const [paired, setPaired] = useState(false)
+  const { account } = useStudent()
+  const marker = liveMarker(account)
+  const [manual, showManual] = useState(!studentLogin)
+  const credential = marker || code.trim()
   useEffect(() => {
-    if (!hosted) return
+    if (!hosted || marker) return
     let active = true
     savedPreviewCode()
       .then((saved) => {
-        if (active && saved) {
+        if (active && saved && !saved.startsWith('student:')) {
           setCode(saved)
           setPaired(true)
         }
@@ -24,7 +30,7 @@ export function LiveConnection({ setup = false }: { setup?: boolean }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [marker])
   const pending = useRef<AbortController | null>(null)
   useEffect(
     () => () => {
@@ -44,13 +50,13 @@ export function LiveConnection({ setup = false }: { setup?: boolean }) {
     setState('checking')
     const timer = setTimeout(() => job.abort(), 20000)
     try {
-      const enabled = await checkProvider(provider, job.signal, code.trim())
+      const enabled = await checkProvider(provider, job.signal, credential)
       if (pending.current !== job) return
       if (!enabled) {
         setState('offline')
         return
       }
-      await enableLive(code.trim())
+      await enableLive(credential)
     } catch (e) {
       if (pending.current === job) {
         if (e instanceof Error && e.message === 'access') {
@@ -79,7 +85,11 @@ export function LiveConnection({ setup = false }: { setup?: boolean }) {
           'Live chat is for adults. Your messages and recent conversation will be sent to the AI provider. Do not include personal details.',
         )}
       </Txt>
-      {hosted && !paired && (
+      <StudentAccount compact disabled={state === 'checking'} />
+      {hosted && !studentOnly && !marker && !paired && !manual && (
+        <Action soft text="Use a preview code" onPress={() => showManual(true)} />
+      )}
+      {hosted && !studentOnly && !marker && manual && !paired && (
         <View style={{ gap: 6 }}>
           <Txt font="Bold">
             {t('Live replies')} · {language[0] === 'hi-IN' ? 'एक्सेस कोड' : 'Access code'}
@@ -108,6 +118,11 @@ export function LiveConnection({ setup = false }: { setup?: boolean }) {
           {state === 'access' && <Txt color="#AC3651">{t('Couldn’t connect. Try again.')}</Txt>}
         </View>
       )}
+      {marker && state === 'access' && (
+        <Txt color="#AC3651">
+          Access expired. Sign out in Settings and reconnect with your invited account.
+        </Txt>
+      )}
       {state === 'checking' && <ActivityIndicator color={purple} />}
       {state === 'offline' && (
         <View style={{ padding: 16, gap: 5, backgroundColor: '#FFF3D8', borderRadius: 17 }}>
@@ -115,7 +130,7 @@ export function LiveConnection({ setup = false }: { setup?: boolean }) {
         </View>
       )}
       <Action
-        disabled={connecting || state === 'checking' || (hosted && !code.trim())}
+        disabled={connecting || state === 'checking' || (hosted && !credential)}
         text={t('I’m 18 or older. Enable live chat')}
         onPress={start}
       />

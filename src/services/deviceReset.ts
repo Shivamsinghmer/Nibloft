@@ -7,6 +7,7 @@ import { currentOwner, forgetDeviceSession } from '../hooks/useCloudAccount'
 import { forgetPairing } from '../hooks/useLiveReplies'
 import { configureChecks } from './dailyChecks'
 import { resetMonitor } from './messageMonitor'
+import { student } from './student'
 import { syncAlerts } from './briefAlerts'
 import { discardDialogs } from './dialogs'
 import { drainProfile } from './storage'
@@ -61,6 +62,7 @@ export function resetDevice(lang: number) {
       await forgetAccount('gmail')
       await forgetAccount('slack')
       await forgetPairing()
+      await student.close(true)
       await forgetBooks()
       await forgetDeviceSession()
     },

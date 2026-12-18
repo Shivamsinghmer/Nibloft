@@ -5,9 +5,8 @@ import { AppRegistry, NativeModules, Platform } from 'react-native'
 import { names } from '../model'
 import copy from '../data/alert-copy.json'
 import { accountFor, checkImportant } from './accounts'
-import { api } from './api'
-import { pairingKey } from './pairingKey'
-import { readPairing, liveEligible } from './livePreference'
+import { approvedPairing } from './student'
+import { liveEligible } from './livePreference'
 import { restore } from './storage'
 import {
   channels,
@@ -55,7 +54,7 @@ async function store(data: Monitor) {
 async function eligibility() {
   const { prefs } = await restore()
   if (!liveEligible(prefs.ready, prefs.level, false)) return
-  const pair = readPairing(await SecureStore.getItemAsync(pairingKey), api)
+  const pair = await approvedPairing()
   if (pair.providers.length && pair.code) return { code: pair.code, lang: prefs.lang, who: prefs.who }
 }
 async function matches(c: Channel, id: string) {

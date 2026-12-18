@@ -17,14 +17,19 @@ let credential = ''
 export function setAccessCode(code: string) {
   credential = code
 }
-function headers(code = credential): Record<string, string> {
+let getStudentToken: ((marker: string) => Promise<string>) | undefined
+export function registerStudentToken(resolve: (marker: string) => Promise<string>) {
+  getStudentToken = resolve
+}
+async function headers(code = credential): Promise<Record<string, string>> {
   if (!hosted) return { Origin: api }
+  if (code.startsWith('student:')) code = (await getStudentToken?.(code)) ?? ''
   if (!code) throw Error('access')
   return { Authorization: 'Bearer ' + code }
 }
 export type Provider = 'Sarvam' | 'OpenAI'
 export type Identity = { level: number; who: number; language: string }
-export function liveSocket(identity: Identity) {
+export async function liveSocket(identity: Identity) {
   if (!hosted || ![5, 6, 7].includes(identity.level)) throw Error('disabled')
   const url =
     api.replace(/^https:/, 'wss:') +
@@ -38,7 +43,7 @@ export function liveSocket(identity: Identity) {
     protocols: string[],
     options: { headers: Record<string, string> },
   ) => WebSocket
-  return new NativeSocket(url, [], { headers: headers() })
+  return new NativeSocket(url, [], { headers: await headers() })
 }
 export function providerFor(international: boolean): Provider {
   return international && process.env.EXPO_PUBLIC_NIBLOFT_WORLD_PROVIDER === 'openai' ? 'OpenAI' : 'Sarvam'
@@ -46,8 +51,8 @@ export function providerFor(international: boolean): Provider {
 
 // Never send an earlier local conversation as part of the connection check.
 export async function checkProvider(provider: Provider, signal: AbortSignal, code?: string) {
-  const res = await fetch(api + '/health', { signal, headers: headers(code) })
-  if (res.status === 401) throw Error('access')
+  const res = await fetch(api + '/health', { signal, headers: await headers(code), redirect: 'error' })
+  if (res.status === 401 || res.status === 403) throw Error('access')
   if (!res.ok) throw Error('connection')
   const health = await res.json()
   if (health.service !== 'nibloft') throw Error('connection')
@@ -67,7 +72,8 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
     throw Error('guardrail')
   const response = await transport(api + path, {
     method: 'POST',
-    headers: { ...headers(), 'Content-Type': 'application/json' },
+    redirect: 'error',
+    headers: { ...(await headers()), 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...identity, ...body }),
     signal,
   }).catch(() => {
@@ -82,7 +88,7 @@ export async function connectionRequest(body: object, signal: AbortSignal, code?
   if (!hosted) throw Error('unconfigured')
   const response = await fetch(api + '/connect', {
     method: 'POST',
-    headers: { ...headers(code), 'Content-Type': 'application/json' },
+    headers: { ...(await headers(code)), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal,
     redirect: 'error',
@@ -94,7 +100,7 @@ export async function connectionRequest(body: object, signal: AbortSignal, code?
   return response.json()
 }
 export async function agentAvailable(who: number, signal: AbortSignal) {
-  const response = await fetch(api + '/health', { signal, headers: headers() })
+  const response = await fetch(api + '/health', { signal, headers: await headers(), redirect: 'error' })
   if (!response.ok) return false
   const health = await response.json()
   return health.service === 'nibloft' && health.agents?.[who] === true
@@ -241,7 +247,8 @@ export async function transcribe(
     api + '/transcribe?level=' + identity.level + '&language=' + encodeURIComponent(identity.language),
     {
       method: 'POST',
-      headers: { 'Content-Type': wave ? 'audio/wav' : 'audio/mp4', ...headers() },
+      headers: { 'Content-Type': wave ? 'audio/wav' : 'audio/mp4', ...(await headers()) },
+      redirect: 'error',
       body: recording,
       signal,
     },

@@ -1,6 +1,6 @@
 {
   "name": "nibloft",
-  "version": "1.44.1",
+  "version": "1.45.0",
   "main": "index.ts",
   "private": true,
   "scripts": {
@@ -15,6 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run typecheck && npm test && npm run test:api",
+    "call:timing": "node scripts/call-timing.mjs",
+    "release:check": "node scripts/release-check.mjs",
     "bundle": "expo export --platform android --platform ios",
     "voice-cues": "node --experimental-strip-types scripts/voice-cues.mjs",
     "models": "node --experimental-strip-types scripts/models.mjs",
@@ -62,6 +64,7 @@
     "minimatch@>=7 <11": "11.0.13"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/react": "~19.1.0",
     "@types/three": "^0.180.0",
     "prettier": "3.6.2",

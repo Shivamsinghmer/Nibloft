@@ -27,6 +27,7 @@ import {
   tints,
 } from '../ui'
 
+import { StudentRequest } from '../components/StudentAccount'
 import { useSession } from '../hooks/useSession'
 export function Chat() {
   const {
@@ -60,6 +61,7 @@ export function Chat() {
     missedTurn,
     dismissTurn,
     callExit,
+    voiceExcerpt,
     waiting,
     send,
     planning,
@@ -249,6 +251,7 @@ export function Chat() {
                   )}
                 </Enter>
               )}
+              {!m.mine && m.remote && <StudentRequest key={m.text} reply={m.text} />}
               {m.recalled && (
                 <Tap style={{ alignSelf: 'flex-start', padding: 5 }} onPress={() => open('memory')}>
                   <Icon n="bookmark" size={15} color={purple} />
@@ -297,6 +300,7 @@ export function Chat() {
             </React.Fragment>
           )
         })}
+        {!!voiceExcerpt && <StudentRequest voice reply={voiceExcerpt} />}
         {!recovery && !messages.length && !waiting && !listening && !planning && <RecentCall />}
 
         {!recovery && !waiting && !listening && !messages.at(-1)?.action && <FollowUp />}

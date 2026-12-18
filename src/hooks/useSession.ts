@@ -96,6 +96,7 @@ export function useSessionState() {
     const intro = saved ? openingFor(saved, lang) : undefined
     if (at && !intro) return
     chat.setCallExit(undefined)
+    chat.setVoiceExcerpt(undefined)
     setResumeAt(at)
     recall.select(undefined)
     noteScope.current = scope

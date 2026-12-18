@@ -244,7 +244,7 @@ test('background worker only reads after opt-in, opens a private review, prevent
     origin,
     copy,
     allowed: true,
-    getItemAsync: async (key) => values.get(key),
+    getItemAsync: async (key) => values.get(key) ?? null,
     setItemAsync: async (key, value) => values.set(key, value),
     deleteItemAsync: async (key) => values.delete(key),
     register: async (key, opts) => {
@@ -290,7 +290,7 @@ test('background worker only reads after opt-in, opens a private review, prevent
     'expo-notifications':
       'export const AndroidImportance={HIGH:4,NONE:0},AndroidNotificationVisibility={PRIVATE:0},getPermissionsAsync=m.permissions,getNotificationChannelAsync=async()=>({importance:4}),setNotificationChannelAsync=async()=>{},dismissNotificationAsync=async()=>{},scheduleNotificationAsync=m.notify,setNotificationHandler=()=>{},addNotificationResponseReceivedListener=fn=>{m.tap=fn;return {remove(){}}},getLastNotificationResponseAsync=async()=>m.cold,clearLastNotificationResponseAsync=async()=>{m.cold=null}',
     './storage': 'export const restore=m.restore',
-    './api': 'export const api=m.origin,connectionRequest=m.connect',
+    './api': 'export const api=m.origin,hosted=true,registerStudentToken=()=>{},connectionRequest=m.connect',
     './pairingKey': "export const pairingKey='pair'",
     '../model': "export const names=['Zippy']",
     '../data/alert-copy.json': 'export default m.copy',

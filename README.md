@@ -2,9 +2,9 @@
 
 **A student companion for talking things through, planning a day and getting things done.** Pick Zippy, Folio or Inky. You can talk about how you're feeling, organise a project, practise a subject or take a break together.
 
-[Download the Android preview](https://github.com/Shivamsinghmer/Nibloft/releases/download/v1.44.1/Nibloft-1.44.1-arm64.apk) · [All releases](https://github.com/Shivamsinghmer/Nibloft/releases) · [Run locally](#run-locally) · [High-level design](#high-level-design) · [Low-level design](#low-level-design) · [Developer guide](docs/architecture.md)
+[Download the Android preview](https://github.com/Shivamsinghmer/Nibloft/releases/download/v1.45.0/Nibloft-1.45.0-arm64.apk) · [All releases](https://github.com/Shivamsinghmer/Nibloft/releases) · [Run locally](#run-locally) · [High-level design](#high-level-design) · [Low-level design](#low-level-design) · [Developer guide](docs/architecture.md)
 
-**v1.44.1 · Android ARM64 preview** · Built with Expo SDK 54, React Native and TypeScript. The repository also includes an iOS target and a separate [website and waitlist](landing/README.md). Android is the tested phone experience. Live calls, Clock integration and instant notification signals require native Android features.
+**v1.45.0 · Android ARM64 preview** · Built with Expo SDK 54, React Native and TypeScript. The repository also includes an iOS target and a separate [website and waitlist](landing/README.md). Android is the tested phone experience. Live calls, Clock integration and instant notification signals require native Android features.
 
 <p align="center">
   <img width="29%" alt="Welcome to Nibloft with Zippy, Folio and Inky" src="docs/welcome.png" />
@@ -18,13 +18,15 @@
 
 ## Try it in five minutes
 
+**Google sign-in for invited adults in v1.45.0.** Open **Settings → Continue with Google**. First sign-in keeps local notes and tasks, clears the open chat and requires reconnecting any preview integrations. Save your separate memory book recovery key before changing devices. The [student rollout guide](docs/student-rollout.md) explains permissions, reporting and deletion requests.
+
 1. **Choose a language, education stage and companion.** Pick your school year where offered. In **Make it yours**, review morning briefings. You can change sound in **Settings → Preferences → Voice**. Eligible profiles can also connect apps and choose where to keep memories. You can come back through **Settings → Preferences → Make it yours**.
 2. **Start on Home.** Choose a mood, tap the mascot or drag to turn it. Try **Just listen** when you want to talk without being given a plan.
 3. **Open My day.** Add “Prepare a five-minute talk” and set a reminder with the bell. Open the morning briefing to see how it fits around your other tasks.
 4. **Try Study and Play.** Answer a practice question or make a flashcard, then try the daily matching game. Both work without a live connection.
 5. **For a connected example**, ask “Search Gmail for rehearsal,” pick a result, then say “Turn that into a Google Task.” Check the account and title. Cancel to try the flow without creating anything.
 
-The installed preview works over Wi-Fi or mobile data without a computer. Local features work without a preview code. Live replies require an eligible profile, adult confirmation and a private preview code. **Never enter an AI service key in the app.**
+The installed preview works over Wi-Fi or mobile data without a computer. Local features work without signing in. Live replies require an eligible profile, adult confirmation and either an invited account in v1.45.0 or a private preview code. **Never enter an AI service key in the app.**
 
 ## What changes with the student
 

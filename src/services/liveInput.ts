@@ -3,7 +3,7 @@ import { liveAudio } from './liveAudio.ts'
 // Old relays only transcribe. New relays can also prepare conversational
 // audio with the current call history. Never send saved notes on this route.
 export function liveInput(
-  connect: () => WebSocket,
+  connect: () => WebSocket | Promise<WebSocket>,
   context?: () => { who: number; history: string[]; prefix?: string } | undefined,
 ) {
   let replies = false
@@ -67,10 +67,15 @@ export function liveInput(
       lost()
     }
   }
-  function open() {
+  async function open() {
     if (closed) return
     try {
-      const ws = connect()
+      const opening = connect()
+      const ws = opening instanceof Promise ? await opening : opening
+      if (closed) {
+        ws.close()
+        return
+      }
       socket = ws
       deadline = setTimeout(lost, 5000)
       ws.onerror = ws.onclose = () => {

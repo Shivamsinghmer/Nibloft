@@ -6,7 +6,7 @@ const {
   underageDisclosure,
   urgent,
 } = require('../supabase/functions/_shared/guardrails.ts')
-const { timingSafeEqual } = require('node:crypto')
+const { studentAccess } = require('./students.cjs')
 const sarvam = require('./sarvam.cjs')
 const { agentConfig, createSession } = require('./agents.cjs')
 const http = require('node:http')
@@ -23,10 +23,13 @@ function server(
   speechToTextKey = '',
   agents = [],
   accessToken = null,
+  env = process.env,
 ) {
   const hosted = accessToken !== null
-  if (hosted && !/^[a-zA-Z0-9_-]{32,128}$/.test(accessToken)) throw Error('Set a strong NIBLOFT_ACCESS_TOKEN')
-  const expected = hosted ? Buffer.from('Bearer ' + accessToken) : null
+  if (hosted && env.STUDENT_ONLY !== '1' && !/^[a-zA-Z0-9_-]{32,128}$/.test(accessToken))
+    throw Error('Set a strong NIBLOFT_ACCESS_TOKEN')
+  const students = studentAccess(request, env, accessToken)
+  const signins = []
   let active = 0
   const recent = []
   function reserve() {
@@ -43,7 +46,7 @@ function server(
   const upstream = request
   const pool = hosted && request === fetch && key ? require('./voice-pool.cjs').voicePool() : undefined
   request = (url, options) => upstream(url, { ...options, redirect: 'error' })
-  const broker = require('./connections.cjs').connections(request)
+  const broker = require('./connections.cjs').connections(request, env)
   key = key?.trim()
   // Existing single-key installations can continue to use one Sarvam subscription.
   const transcriptionKey = speechToTextKey?.trim() || key
@@ -66,13 +69,30 @@ function server(
         return end(415, {})
       res.setHeader('X-Frame-Options', 'DENY')
       if (!hosted && req.headers.host !== host) return end(403, {})
+      let owner = ''
+      const signingIn = hosted && students.enabled && req.method === 'POST' && req.url === '/student'
       if (hosted) {
-        if (req.method === 'GET' && req.url === '/ready') return end(200, { service: 'nibloft' })
+        if (req.method === 'GET' && req.url === '/ready')
+          return end(200, {
+            service: 'nibloft',
+            ...(students.enabled
+              ? { studentAccess: env.STUDENT_ONLY === '1' ? 'required' : 'optional' }
+              : {}),
+          })
         if (req.method === 'GET' && /^\/connect\/callback\/(google|slack)\?/.test(req.url))
           return broker.callback(req.url, res)
         if (req.headers['sec-fetch-site'] === 'cross-site') return end(403, {})
-        const auth = Buffer.from(req.headers.authorization || '')
-        if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return end(401, {})
+        if (signingIn) {
+          const now = Date.now()
+          while (signins.length && signins[0] <= now - 60000) signins.shift()
+          if (signins.length >= 30) return end(429, {})
+          signins.push(now)
+        } else {
+          const verified = await students.verify(req.headers.authorization)
+          if (verified.status !== 200) return end(verified.status, {})
+          owner = verified.owner
+          if (res.destroyed) return
+        }
         const release = reserve()
         if (!release) return end(429, {})
         res.once('close', release)
@@ -90,7 +110,8 @@ function server(
       const path = req.url.split('?')[0]
       if (
         req.method !== 'POST' ||
-        (!(hosted && path === '/connect') &&
+        (!signingIn &&
+          !(hosted && path === '/connect') &&
           !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
       )
         return end(404, {})
@@ -103,7 +124,7 @@ function server(
           url.search = req.url.slice(path.length)
           return await sarvam.transcribe(req, url, transcriptionKey, pool?.request ?? request, signal, end)
         }
-        if (!key && !international && path !== '/connect') return end(404, {})
+        if (!signingIn && !key && !international && path !== '/connect') return end(404, {})
         if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
           return end(403, {})
         if (Number(req.headers['content-length']) > 66000) return end(413, {})
@@ -117,7 +138,9 @@ function server(
         }
         const input = JSON.parse(raw)
         if (!input || typeof input !== 'object' || Array.isArray(input)) return end(400, {})
-        if (path === '/connect') return await broker.handle(input, signal, end)
+        if (signingIn) return await broker.handle(input, signal, end, '', students.login)
+        if (path === '/connect') return await broker.handle(input, signal, end, owner)
+        if (owner && path === '/agent-session') return end(404, {})
         if (path === '/agent-session') {
           if (hosted) {
             const now = Date.now()
@@ -288,7 +311,7 @@ function server(
   else if (transcriptionKey)
     require('./live.cjs').attachLive(
       app,
-      expected,
+      students.verify,
       transcriptionKey,
       dial,
       key ? liveReplies(key, pool?.request ?? request, reserve) : undefined,
@@ -308,6 +331,7 @@ function fromEnvironment(env = process.env, request = fetch, dial) {
     env.SARVAM_STT_API_KEY,
     agentConfig(env),
     env.NIBLOFT_HOSTED === '1' ? env.NIBLOFT_ACCESS_TOKEN?.trim() || '' : null,
+    env,
   )
 }
 module.exports.fromEnvironment = fromEnvironment

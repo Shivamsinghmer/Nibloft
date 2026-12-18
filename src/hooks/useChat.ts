@@ -13,6 +13,7 @@ import { connectedProposal } from '../services/connected'
 import { chatTool, tools, type Tool } from '../services/chatTools'
 import briefCopy from '../data/brief-copy.json'
 import { useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import { Alert } from '../services/dialogs'
 import {
   dueTime,
@@ -70,6 +71,13 @@ export function useChat(
   const [draft, write] = useState('')
   const [missed, setMissed] = useState<{ text: string; reason: ChatFailure | 'draft' }[]>([])
   const [callExit, setCallExit] = useState<CallExit>()
+  const [voiceExcerpt, setVoiceExcerpt] = useState<string>()
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') setVoiceExcerpt(undefined)
+    })
+    return () => subscription.remove()
+  }, [])
   const missedTurn = missed.at(-1)
   function dismissTurn() {
     setMissed((prev) => prev.slice(0, -1))
@@ -142,6 +150,7 @@ export function useChat(
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
   function clearChat() {
+    setVoiceExcerpt(undefined)
     setMissed([])
     setCallExit(undefined)
     appContext.clear()
@@ -520,6 +529,8 @@ export function useChat(
     dismissTurn,
     editMissed,
     callExit,
+    voiceExcerpt,
+    setVoiceExcerpt,
     setCallExit,
     reviewRelated,
     prepareReminder,

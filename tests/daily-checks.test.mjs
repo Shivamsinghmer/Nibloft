@@ -156,7 +156,7 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
     )
   globalThis.dailyMocks = {
     store: {
-      getItemAsync: async (k) => values.get(k),
+      getItemAsync: async (k) => values.get(k) ?? null,
       setItemAsync: async (k, v) => values.set(k, v),
       deleteItemAsync: async (k) => values.delete(k),
     },
@@ -192,7 +192,7 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
       'export const registerTaskAsync=m.register,unregisterTaskAsync=m.unregister,BackgroundTaskResult={Success:1,Failed:2}',
     'react-native': 'export const NativeModules={NibloftBriefing:{totals:m.totals}}',
     './storage': 'export const restore=m.restore',
-    './api': 'export const api=m.origin,connectionRequest=m.connect',
+    './api': 'export const api=m.origin,hosted=true,registerStudentToken=()=>{},connectionRequest=m.connect',
     './pairingKey': "export const pairingKey='pair'",
   }
   const hooks = registerHooks({
@@ -237,6 +237,19 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
   const { configureChecks, dailyChecks, markReview } = await import('../src/services/dailyChecks.ts')
   await configureChecks(routine.sources)
   assert.ok(registered)
+  // Never fall back to an old preview credential after a student signs in.
+  const owner = '00000000-0000-4000-8000-000000000001'
+  const studentKey = 'nibloft.student.v1'
+  values.set(studentKey, JSON.stringify({ origin, owner, email: 'example@example.org', refresh: 'rotation' }))
+  await run()
+  assert.deepEqual(calls, [])
+  values.set(studentKey, JSON.stringify({ origin, owner }))
+  values.set('pair', JSON.stringify({ origin, providers: ['OpenAI'], code: 'student:' + owner }))
+  await run()
+  assert.deepEqual(calls, [])
+  values.delete(studentKey)
+  await run()
+  assert.deepEqual(calls, [])
   setPair([])
   await run()
   setPair(['OpenAI'])

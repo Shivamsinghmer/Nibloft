@@ -32,8 +32,30 @@ export function unsafeInstruction(text: string) {
   )
 }
 export function underageDisclosure(text: string) {
+  const normalized = clean(text).replace(/[०-९]/gu, (d) => String(d.charCodeAt(0) - 0x966))
+  // Require a first-person construction and an age unit in each locale.
+  const age = '(?:[0-9]|1[0-7])'
+  const statements = [
+    ['main', 'saal(?: ka| ki)?'],
+    ['(?:yo )?tengo', 'años'],
+    ['ich bin', 'jahre(?: alt)?'],
+    ["j'ai", 'ans'],
+    ['(?:io )?ho', 'anni'],
+    ['(?:eu )?tenho', 'anos'],
+    ['ik ben', 'jaar(?: oud)?'],
+    ['(?:ja )?mam', 'lat'],
+    ['(?:saya|aku) (?:berusia|berumur)', 'tahun'],
+  ]
+  if (
+    statements.some(([before, after]) =>
+      new RegExp('(?:^|[^\\p{L}])' + before + ' ' + age + ' ' + after + '(?![\\p{L}\\p{N}])', 'iu').test(
+        normalized,
+      ),
+    )
+  )
+    return true
   return /\b(?:i(?: am|'m) (?:only |just )?(?:(?:[5-9]|1[0-7])(?: years? old| yrs? old|yo|[.!?,]|$)|under (?:18|eighteen)|a minor)|my age is (?:[5-9]|1[0-7])\b)|मैं (?:[5-9]|1[0-7]) (?:साल|वर्ष)/iu.test(
-    clean(text),
+    normalized,
   )
 }
 export function urgent(text: string) {

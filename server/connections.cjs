@@ -37,7 +37,7 @@ function configuration(env, app) {
 }
 // Seal Google refresh tokens and Slack bot grants to their scope + displayed account. Even a phone
 // with the preview code cannot query another phone's account or change its label.
-function seal(config, app, label, token, opening = false) {
+function sealFor(config, app, label, token, opening = false) {
   const key = hkdfSync('sha256', config.secret, config.id, 'nibloft.connected.v1', 32)
   const data = Buffer.from(token, opening ? 'base64url' : 'utf8')
   const iv = opening ? data.subarray(0, 12) : randomBytes(12)
@@ -75,10 +75,16 @@ function connections(request, env = process.env, clock = Date.now) {
     // Require both the initiating device's proof and the browser's one-time receipt.
     const receipt = nonce()
     Object.assign(entry, { code, receipt: digest(receipt), expires: clock() + 90000 })
-    res.writeHead(302, { Location: 'nibloft://connect?receipt=' + receipt })
+    res.writeHead(302, {
+      Location: (entry.login ? 'nibloft://signin?receipt=' : 'nibloft://connect?receipt=') + receipt,
+    })
     res.end()
   }
-  async function handle(input, signal, end) {
+  async function handle(input, signal, end, owner = '', login) {
+    // Use a different encryption context for every signed-in student's grants.
+    const seal = (cfg, kind, label, token, opening) =>
+      sealFor(cfg, owner ? owner + ':' + kind : kind, label, token, opening)
+    if (login && (input.app !== 'google' || !['start', 'claim'].includes(input.op))) return end(400, {})
     const { app, op, challenge, verifier, state, receipt, label, handle } = input
     if (typeof app !== 'string' || !knownApp(app)) return end(400, {})
     const cfg = configuration(env, app)
@@ -86,11 +92,12 @@ function connections(request, env = process.env, clock = Date.now) {
     const { id, secret, redirect, slack, path } = cfg
     const valid = (v) => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)
     cleanup()
-    if (app === 'google' && (op === 'refresh' || (op === 'start' && input.twoWay !== true)))
+    if (!login && app === 'google' && (op === 'refresh' || (op === 'start' && input.twoWay !== true)))
       return end(400, {})
     if (op === 'start' && valid(challenge)) {
       if (pending.size >= 128) return end(429, {})
       const state = nonce()
+      const proof = login ? nonce() : undefined
       const twoWay =
         input.twoWay === true &&
         (slack ? env.SLACK_TWO_WAY === '1' : app === 'google' || Object.hasOwn(writeScopes, app))
@@ -103,16 +110,36 @@ function connections(request, env = process.env, clock = Date.now) {
         client_id: id,
         redirect_uri: redirect,
         state,
-        scope: slack ? (twoWay ? slackApi.scopes : scopes.slack) : googleScope,
+        scope: login
+          ? 'openid email profile'
+          : slack
+            ? twoWay
+              ? slackApi.scopes
+              : scopes.slack
+            : googleScope,
       })
       if (!slack) {
         params.set('response_type', 'code')
-        params.set('access_type', 'offline')
-        params.set('prompt', 'select_account consent')
+        if (login) {
+          params.set('nonce', digest(proof))
+          params.set('prompt', 'select_account')
+        } else {
+          params.set('access_type', 'offline')
+          params.set('prompt', 'select_account consent')
+        }
         params.set('code_challenge_method', 'S256')
         params.set('code_challenge', Buffer.from(challenge, 'hex').toString('base64url'))
       }
-      pending.set(state, { challenge, app, twoWay, path, expires: clock() + 300000 })
+      pending.set(state, {
+        owner,
+        login: !!login,
+        proof,
+        challenge,
+        app,
+        twoWay,
+        path,
+        expires: clock() + 300000,
+      })
       return end(200, {
         state,
         url:
@@ -164,6 +191,8 @@ function connections(request, env = process.env, clock = Date.now) {
       if (
         op !== 'claim' ||
         !item?.code ||
+        item.owner !== owner ||
+        item.login !== !!login ||
         app !== item.app ||
         !valid(verifier) ||
         digest(verifier) !== item.challenge ||
@@ -177,6 +206,7 @@ function connections(request, env = process.env, clock = Date.now) {
         redirect_uri: redirect,
         ...(slack ? {} : { grant_type: 'authorization_code', code_verifier: verifier }),
       })
+      if (login) return await login(data.id_token, item.proof, end, data.access_token)
       if (slack) {
         const hook = data.incoming_webhook
         if (

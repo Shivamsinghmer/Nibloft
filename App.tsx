@@ -1,4 +1,5 @@
 import { ResetBoundary } from './src/components/ResetBoundary'
+import { StudentBoundary } from './src/components/StudentAccount'
 import { callWords } from './src/components/CallNotes'
 import { CallRoom, CallPrivacy } from './src/components/VoiceCall'
 import { useFonts } from 'expo-font'
@@ -42,7 +43,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ResetBoundary>
-        <Mobile />
+        <StudentBoundary>
+          <Mobile />
+        </StudentBoundary>
       </ResetBoundary>
     </SafeAreaProvider>
   )

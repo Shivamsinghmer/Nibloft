@@ -2,8 +2,8 @@ import { safeNote } from './callNotes.ts'
 import type { MemoryItem } from './recall.ts'
 
 // Public client identifiers only. Credentials are sent only to this project's origin.
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://muulyatrnmeifsqxclyy.supabase.co'
-const apikey =
+export const url = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://muulyatrnmeifsqxclyy.supabase.co'
+export const apikey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_gs_YOLd9T9CwFSa6aBydzw_56aBOYMK'
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export function formatKey(bytes: Uint8Array) {

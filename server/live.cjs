@@ -1,6 +1,5 @@
 'use strict'
 const { WebSocketServer, WebSocket } = require('ws')
-const { timingSafeEqual } = require('node:crypto')
 const { containsSecret } = require('../supabase/functions/_shared/guardrails.ts')
 const languages = require('../src/data/languages.json')
 const { listenURL } = require('./voice.cjs')
@@ -9,7 +8,7 @@ const { listenURL } = require('./voice.cjs')
 // credentials, caller-controlled destinations, saved notes or tool access.
 function attachLive(
   app,
-  expected,
+  verify,
   key,
   dial = (url, opts) => new WebSocket(url, opts),
   prepare,
@@ -18,9 +17,9 @@ function attachLive(
 ) {
   const server = new WebSocketServer({ noServer: true, maxPayload: 16000, perMessageDeflate: false })
   const opens = []
-  app.on('upgrade', (req, socket, head) => {
+  app.on('upgrade', async (req, socket, head) => {
     const deny = () => socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
-    const auth = Buffer.from(req.headers.authorization || '')
+    socket.on('error', () => socket.destroy())
     const route = /^\/live\?level=([567])&lang=([a-zA-Z-]+)$/.exec(req.url)
     const lang = route?.[2]
     if (
@@ -29,11 +28,12 @@ function attachLive(
       !lang ||
       lang === 'auto' ||
       !languages.some((row) => row[0] === lang && row[5] !== 'world') ||
-      req.headers['sec-fetch-site'] === 'cross-site' ||
-      auth.length !== expected.length ||
-      !timingSafeEqual(auth, expected)
+      req.headers['sec-fetch-site'] === 'cross-site'
     )
       return deny()
+    const verified = await verify(req.headers.authorization, 'call')
+    if (socket.destroyed) return
+    if (verified.status !== 200) return deny()
     const now = Date.now()
     while (opens.length && opens[0] <= now - 60000) opens.shift()
     if (opens.length >= 12 || server.clients.size >= 3) return deny()

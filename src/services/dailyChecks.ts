@@ -3,9 +3,8 @@ import * as Background from 'expo-background-task'
 import * as TaskManager from 'expo-task-manager'
 import { NativeModules } from 'react-native'
 import { accountFor, scheduledRead } from './accounts'
-import { api } from './api'
-import { pairingKey } from './pairingKey'
-import { liveEligible, readPairing } from './livePreference'
+import { approvedPairing } from './student'
+import { liveEligible } from './livePreference'
 import { restore } from './storage'
 import { apps, type AppKey } from './connected'
 import { dateKey, needsCheck, sameSources, sources, summarize, type Digest } from './digest'
@@ -32,7 +31,7 @@ async function approval() {
   const { prefs, tasks } = await restore()
   const routine = prefs.routine
   if (!liveEligible(prefs.ready, prefs.level, false) || !routine?.sources) return
-  const pair = readPairing(await SecureStore.getItemAsync(pairingKey), api)
+  const pair = await approvedPairing()
   if (!pair.providers.length || !pair.code) return
   return { routine, code: pair.code, tasks: tasks ?? [] }
 }

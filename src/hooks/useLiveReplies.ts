@@ -2,14 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import { api, hosted, checkProvider, setAccessCode, type Provider } from '../services/api'
-import {
-  approveProvider,
-  emptyPairing,
-  readPairing,
-  retryDelay,
-  type Pairing,
-} from '../services/livePreference'
+import { approveProvider, emptyPairing, retryDelay, type Pairing } from '../services/livePreference'
 
+import { approvedPairing } from '../services/student'
 import { pairingKey as key } from '../services/pairingKey'
 type Status = 'checking' | 'off' | 'online' | 'retry'
 type Connection = { provider: Provider; status: Status }
@@ -27,7 +22,7 @@ function save(pair: Pairing) {
 }
 async function restore() {
   await writing
-  return readPairing(await SecureStore.getItemAsync(key), api)
+  return approvedPairing()
 }
 export async function forgetPairing() {
   await writing

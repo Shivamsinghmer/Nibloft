@@ -8,6 +8,7 @@ import { BriefRow } from '../components/Briefing'
 import { RecoveryNotice } from '../components/RecoveryNotice'
 import { MemoryStorage } from '../components/MemoryStorage'
 import { StartOver } from '../components/ResetBoundary'
+import { StudentAccount } from '../components/StudentAccount'
 import { study } from '../data/catalog'
 import copy from '../data/activity-copy.json'
 import resetCopy from '../data/reset-copy.json'
@@ -89,6 +90,7 @@ export function SettingsHome() {
           <Icon n="next" color="white" size={21} />
         </View>
       </Tap>
+      <StudentAccount disabled={blocked} />
       <SettingGroup>
         <Row
           icon="sliders"

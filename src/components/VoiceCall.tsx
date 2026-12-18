@@ -531,7 +531,10 @@ export function CallRoom() {
             Alert.alert(t('Voice'), callWords(latest.current.lang).invalid)
             return
           }
-          if (alive) latest.current.notebook.current?.reply(text)
+          if (alive) {
+            latest.current.notebook.current?.reply(text)
+            if (!background) latest.current.setVoiceExcerpt(text)
+          }
         },
       },
     )
