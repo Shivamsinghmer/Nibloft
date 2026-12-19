@@ -180,3 +180,109 @@
 .film-error button {
   color: var(--sun);
 }
+
+#student-tools {
+  width: min(88%, var(--wrap));
+  margin: var(--space) auto 0;
+}
+#student-tools .kicker {
+  justify-content: start;
+  color: var(--violet);
+}
+#student-tools h2 {
+  font-size: clamp(42px, 5vw, 72px);
+  letter-spacing: -0.035em;
+  margin: 12px 0 30px;
+  line-height: 1;
+}
+#student-tools h2 span {
+  color: var(--violet);
+}
+.tool-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.tool-links article {
+  background: #eee6ff;
+  border-radius: 28px;
+  padding: clamp(20px, 2.4vw, 36px);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.tool-links article:nth-child(2) {
+  background: #dbf6ed;
+}
+.tool-links article:last-child {
+  background: #fff0bd;
+}
+.tool-links img {
+  width: 84px;
+  height: 76px;
+  object-fit: contain;
+  margin-bottom: 20px;
+}
+.tool-links h3 {
+  font:
+    620 clamp(24px, 2.25vw, 34px) / 1.06 Fredoka,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.tool-links p {
+  font-size: 17px;
+  line-height: 1.45;
+  margin: 12px 0 24px;
+}
+.tool-links article > a,
+.guide-link {
+  margin-top: auto;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  line-height: 1.5;
+}
+#student-tools a:hover {
+  color: #562bbe;
+}
+.guide-link {
+  display: inline-block;
+  margin-top: 24px;
+  color: #5434b8;
+}
+@media (max-width: 760px) {
+  .tool-links {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .tool-links article {
+    display: block;
+  }
+  .tool-links img {
+    float: right;
+    width: 62px;
+    height: 60px;
+    margin: 0 0 10px 12px;
+  }
+  .tool-links p {
+    margin-bottom: 14px;
+  }
+}
+
+.tool-links article .open-tool {
+  display: block;
+  text-align: center;
+  background: var(--ink);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 32px;
+  margin-bottom: 16px;
+  text-decoration: none;
+}
+#student-tools a.open-tool:hover {
+  color: white;
+  background: #5532c0;
+}
+.tool-links .open-tool + a {
+  margin-top: 0;
+}

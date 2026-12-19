@@ -30,7 +30,7 @@ npm --prefix landing run build:mascots
 npm run bundle -- --max-workers 2
 ```
 
-The 1.55.0 preview passed 307 app tests, 68 API tests and 14 website tests. The [GitHub workflow](../.github/workflows/checks.yml) also runs dependency audits. The website build writes `landing/dist/`. Run the separate mascot build second because it writes inside that folder. The Expo export writes `dist/` at the root. It checks bundling for both platforms without installing a native app.
+The 1.55.0 preview passed 307 app tests, 68 API tests and 18 website tests. The [GitHub workflow](../.github/workflows/checks.yml) also runs dependency audits. The website build writes `landing/dist/`. Run the separate mascot build second because it writes inside that folder. The Expo export writes `dist/` at the root. It checks bundling for both platforms without installing a native app.
 
 The app and site share the [reaction scenes](../src/three/homeReactions.ts). After changing props, run `npm run models -- props`. After replacing a Home recording, run `node scripts/reaction-voices.mjs` to regenerate the app's index and mouth cues. Both commands use local files. Review the generated changes and repeat the checks above. See the [website checklist](../landing/README.md#checking-the-media) for testing the player and voices in a browser.
 

@@ -34,7 +34,8 @@ const site = createServer((req, res) => {
   )
   api.handle(req, res, () => {
     const path = req.url.split('?')[0]
-    const file = resolve(root, path === '/' ? 'index.html' : '.' + path)
+    const page = /^\/(?:watch\/)?[a-z0-9-]+$/.test(path)
+    const file = resolve(root, path === '/' ? 'index.html' : '.' + path + (page ? '.html' : ''))
     const type = types[extname(file)]
     if (!type || !file.startsWith(root) || !['GET', 'HEAD'].includes(req.method)) {
       res.writeHead(404).end()

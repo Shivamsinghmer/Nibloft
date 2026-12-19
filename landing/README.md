@@ -19,6 +19,10 @@ npm run dev
 
 The source build imports models and voice clips from `../assets`, and the renderer and articulation code from `../src`. Run `npm test` to check registration, mail delivery, search metadata, mascots and films and `npm run build` followed by `npm start` for the production server. The dev server and production server both implement `POST /api/waitlist`. Serving the built folder alone will disable registration.
 
+## Search and student resources
+
+Three [student tools](https://nibloft.shivammer.me/#student-tools), an app guide and three watch pages are generated at build time. See [Search, discovery and waitlist reporting](../docs/search.md) for the research, Search Console property, tests, conversion report and maintenance checklist. The interactive forms run locally in the browser.
+
 ## Checking the media
 
 From `landing/`, run `npm test`, `npm run build` and then `npm run build:mascots`. The second build creates the [standalone web component](src/mascots/README.md) in `dist/mascots/`. Run `npm start` and open the local site. Check a narrow phone layout and a desktop layout.
@@ -43,7 +47,7 @@ The signup function saves the address before returning success. It processes que
 - Use `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in the server environment or an ignored `landing/.env`. For a fresh project, apply `20261215000300_waitlist.sql` once using the Supabase SQL Editor. The Nibloft project already has this schema. Keep the key on the server.
 - For isolated browser tests only, set `WAITLIST_DB=:memory:` to skip both external services. This mode discards all registrations on shutdown.
 - Set `TRUST_PROXY=1` only when direct access is blocked and the proxy supplies a trustworthy final client IP in `X-Forwarded-For`. The limit is 15 attempts per minute per IP.
-- The server saves one normalized email and UTC signup timestamp per address. It returns the same response for repeat signups. Only new registrations queue a welcome message. There is no public subscriber list. In Supabase Table Editor, open `public.waitlist` to see position, normalized email, signup time, form, referral source, welcome status and Resend ID. Only a simple `utm_source` tag is collected, never a full referring URL.
+- The server saves one normalized email and UTC signup timestamp per address. It returns the same response for repeat signups. Only new registrations queue a welcome message. There is no public subscriber list. In Supabase Table Editor, open `public.waitlist` to see position, normalized email, signup time, form, referral source, welcome status and Resend ID. A short source label comes from a valid `utm_source` or a recognised search or answer service. The signup request omits the full referring URL.
 - Before public launch, confirm the parental signup wording, rights to the supplied media and a way for subscribers to request removal. Set up the launch mailing separately.
 
 ## Interaction notes

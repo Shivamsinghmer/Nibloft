@@ -1,4 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url><loc>https://nibloft.shivammer.me/</loc></url>
+  <url><loc>https://nibloft.shivammer.me/study-timetable-maker</loc></url>
+  <url><loc>https://nibloft.shivammer.me/campus-placement-interview</loc></url>
+  <url><loc>https://nibloft.shivammer.me/college-day-planner</loc></url>
+  <url><loc>https://nibloft.shivammer.me/ai-companion-for-students</loc></url>
+  <url><loc>https://nibloft.shivammer.me/watch/internals</loc><video:video>
+    <video:thumbnail_loc>https://nibloft.shivammer.me/campus/internals.jpg</video:thumbnail_loc>
+    <video:title>Internals with Inky</video:title>
+    <video:description>The internal exam is tomorrow. Watch Inky help a student find the syllabus in Gmail, choose a revision task and talk through a stressful evening.</video:description>
+    <video:content_loc>https://nibloft.shivammer.me/campus/internals.mp4</video:content_loc>
+    <video:duration>108</video:duration>
+  </video:video></url>
+  <url><loc>https://nibloft.shivammer.me/watch/placements</loc><video:video>
+    <video:thumbnail_loc>https://nibloft.shivammer.me/campus/placements.jpg</video:thumbnail_loc>
+    <video:title>Placements with Folio</video:title>
+    <video:description>A student has made the interview shortlist. Watch Folio practise a project answer, find a résumé in Drive and prepare an email draft for review.</video:description>
+    <video:content_loc>https://nibloft.shivammer.me/campus/placements.mp4</video:content_loc>
+    <video:duration>108</video:duration>
+  </video:video></url>
+  <url><loc>https://nibloft.shivammer.me/watch/college-day</loc><video:video>
+    <video:thumbnail_loc>https://nibloft.shivammer.me/campus/college-day.jpg</video:thumbnail_loc>
+    <video:title>College day with Zippy</video:title>
+    <video:description>The last bus is here and a lab record is due. Watch Zippy help a student check the deadline, organise a college fest and share a report with the group.</video:description>
+    <video:content_loc>https://nibloft.shivammer.me/campus/college-day.mp4</video:content_loc>
+    <video:duration>108</video:duration>
+  </video:video></url>
 </urlset>

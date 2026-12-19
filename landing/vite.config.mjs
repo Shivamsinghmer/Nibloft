@@ -1,4 +1,5 @@
 import { searchMarkup } from './tools/search.mjs'
+import { guidePlugin } from './tools/guides.mjs'
 import { registrationStore } from './delivery.mjs'
 import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
@@ -24,6 +25,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    guidePlugin(),
     { name: 'nibloft-search', transformIndexHtml: { order: 'pre', handler: searchMarkup } },
     {
       name: 'nibloft-registration',

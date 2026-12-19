@@ -243,6 +243,7 @@ function Footer() {
           <a href="#duo">Lumi &amp; Dash</a>
           <a href="#peek">Sneak peek</a>
           <a href="#stories">Campus stories</a>
+          <a href="#student-tools">Free tools</a>
           <a href="#plans">Plans</a>
           <a href="#faq">FAQs</a>
           <button data-film="">

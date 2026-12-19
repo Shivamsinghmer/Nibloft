@@ -1,3 +1,4 @@
+import { referral } from './referral'
 import { setupFilms } from './films'
 import { setupReactions } from './reactions'
 import './reactions.css'
@@ -112,7 +113,7 @@ all('.signup').forEach((el, index) => {
         body: JSON.stringify({
           ...Object.fromEntries(new FormData(form)),
           form: index === 0 ? 'hero' : 'loft',
-          source: new URLSearchParams(location.search).get('utm_source'),
+          source: referral(location.search, document.referrer),
         }),
         signal: AbortSignal.timeout(10000),
       })

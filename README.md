@@ -32,6 +32,8 @@
 
 **In the app**, choose a room, tap your companion to play a scene or start a live conversation. [Connected actions](#connected-apps-and-approvals) show progress and pause for approval before making changes. [Preview plans](#free-and-pro-in-the-preview) track chat, voice and photos separately. Purchases are simulated.
 
+**Free browser tools** · [Make a revision timetable](https://nibloft.shivammer.me/study-timetable-maker) · [Practise a placement interview](https://nibloft.shivammer.me/campus-placement-interview) · [Plan a college morning](https://nibloft.shivammer.me/college-day-planner) · [How Nibloft works](https://nibloft.shivammer.me/ai-companion-for-students)
+
 ## Try it in five minutes
 
 **Google sign-in for invited adults.** Open **Settings → Continue with Google**. First sign-in keeps local notes and tasks, clears the open chat and requires reconnecting any preview integrations. Save your separate memory book recovery key before changing devices. The [student rollout guide](docs/student-rollout.md) explains permissions, reporting and deletion requests.

@@ -1,9 +1,10 @@
 import { crew, questions } from '../src/content.js'
+import { resources } from './guides.mjs'
 
 const url = 'https://nibloft.shivammer.me/'
-const title = 'Nibloft – AI Companions for Students | Join the Waitlist'
+const title = 'Nibloft | AI Companion for Students, Voice Calls and Planning'
 const description =
-  'Talk about your day with Inky, co-write a story with Folio or play a game with Zippy. Meet Nibloft’s AI companions for students and join the waitlist.'
+  'Meet five AI companions for student life. Try free revision and interview tools, learn about Hindi and English voice calls and join the Android preview waitlist.'
 const alt = 'Zippy, Folio and Inky outside the Nibloft cottage at sunset. A little space to be you.'
 const graph = {
   '@context': 'https://schema.org',
@@ -19,7 +20,14 @@ const graph = {
       applicationCategory: 'LifestyleApplication',
       image: url + 'nibloft.jpg',
       audience: { '@type': 'Audience', audienceType: 'Students' },
-      featureList: ['Voice and text chat', 'Collaborative storytelling', 'Short games'],
+      featureList: [
+        'English and Hindi voice calls',
+        'Text chat',
+        'Daily planning',
+        'Google Workspace and Slack actions with approvals',
+        'Collaborative storytelling',
+        'Short games',
+      ],
     },
     {
       '@type': 'FAQPage',
@@ -59,7 +67,10 @@ export function searchMarkup(html) {
     .map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`)
     .join('')
   return {
-    html: html.replace('<!-- companions -->', companions).replace('<!-- answers -->', answers),
+    html: html
+      .replace('<!-- companions -->', companions)
+      .replace('<!-- answers -->', answers)
+      .replace('<!-- resources -->', resources()),
     tags: [
       { tag: 'title', children: title },
       meta('description', description),

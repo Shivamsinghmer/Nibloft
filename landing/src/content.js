@@ -26,7 +26,11 @@ export const questions = [
   ],
   [
     'Can I talk to Nibloft by voice?',
-    'Yes. You can talk out loud or type a message. You can listen to all five voices here. Tap a companion for five different reactions in English or Hindi, or select Hear for an English introduction.',
+    'Invited adults can call a companion in English or Hindi inside the Android app. You can interrupt or mute yourself. Here on the website, tap a companion for five recorded reactions in English or Hindi, or select Hear for an English introduction.',
+  ],
+  [
+    'Can Nibloft turn a Gmail message into a task?',
+    'Yes, in the connected Android preview. Ask in chat or on a call, allow the search and choose the email if needed. You review the proposed Google Task before it is saved. Connecting an app does not give permission to send emails or share files automatically.',
   ],
   [
     'Can I switch companions?',
