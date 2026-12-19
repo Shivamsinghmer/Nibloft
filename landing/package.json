@@ -10,6 +10,7 @@
     "build": "vite build",
     "build:mascots": "vite build --config vite.mascots.mjs",
     "start": "node server.mjs",
+    "seo:daily": "node tools/seo-daily.mjs",
     "search:report": "node tools/search-report.mjs",
     "test": "node --test tools/*.test.mjs"
   },

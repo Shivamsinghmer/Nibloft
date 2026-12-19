@@ -122,6 +122,7 @@ all('.signup').forEach((el, index) => {
         return
       }
       if (!response.ok || !(await response.json()).ok) throw Error()
+      window.dispatchEvent(new Event('nibloft:waitlist-accepted'))
       all('.signup').forEach((group) => {
         group.querySelector('form').hidden = true
         group.querySelector('form').reset()

@@ -98,7 +98,7 @@ export function render(p, watch = false) {
  <section class="copy"><h2>${p.answer}</h2>${p.body.map((s) => '<p>' + escape(s) + '</p>').join('')}<h2>${p.follow}</h2><p>${p.advice}</p>
  <h2>Try this in the Android preview</h2><blockquote>“${p.prompt}”</blockquote><a href="/watch/${p.id}">Watch ${p.story} (1:48)</a></section>
  <script type="module" src="/campus-tools.js"></script>`)
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="/measurement.css"><script type="module" src="/measurement.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${url}">
  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
  <meta property="og:type" content="${watch ? 'video.other' : 'website'}"><meta property="og:site_name" content="Nibloft"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${home + img}"><meta name="twitter:card" content="summary_large_image">
@@ -112,6 +112,7 @@ export function render(p, watch = false) {
    .filter((q) => watch || q !== p)
    .map((q) => `<a href="/${q.slug}">${q.label}</a>`)
    .join('')}</nav>
+ <button type="button" data-measure>Analytics preferences</button>
  </main></body></html>`
 }
 

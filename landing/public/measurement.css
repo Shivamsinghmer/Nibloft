@@ -1,0 +1,96 @@
+.measure-choice {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 9999;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(740px, 94vw);
+  background: #fffaf0;
+  color: #281e50;
+  border: 1px solid #e4d8fd;
+  border-radius: 22px;
+  padding: 16px 20px;
+  box-shadow: 0 8px 42px #281e5030;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  font:
+    550 14px/1.42 DM,
+    system-ui,
+    sans-serif;
+  max-height: 65svh;
+  overflow: auto;
+}
+.measure-choice [hidden],
+.measure-choice[hidden] {
+  display: none;
+}
+.measure-choice p {
+  margin: 0;
+}
+.measure-choice div {
+  display: flex;
+  gap: 8px;
+}
+.measure-choice button {
+  font:
+    700 14px DM,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  padding: 12px 16px;
+  min-height: 44px;
+  border-radius: 30px;
+  background: #ede6ff;
+  color: #422784;
+  cursor: pointer;
+  border: 0;
+  width: auto;
+}
+.measure-choice button:last-child {
+  background: #5532c0;
+  color: white;
+}
+button[data-measure] {
+  display: inline-block;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  padding: 5px 0;
+  cursor: pointer;
+  width: auto;
+}
+@media (max-width: 700px) {
+  .measure-choice {
+    display: block;
+    padding: 14px 16px;
+    font-size: 13px;
+  }
+  .measure-choice div {
+    margin-top: 10px;
+  }
+  .measure-choice button {
+    flex: 1;
+    padding: 10px 8px;
+  }
+}
+@media print {
+  .measure-choice {
+    display: none;
+  }
+}
+#privacy [data-measure] {
+  position: static;
+  color: #5532c0;
+}
+#privacy {
+  max-height: 85svh;
+  overflow-y: auto;
+}
+#privacy [data-close] {
+  top: 8px;
+  right: 8px;
+}

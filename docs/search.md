@@ -51,6 +51,39 @@ For Google data, use Performance → Search results on the verified prefix, or s
 
 [Attribution](../landing/src/referral.js) records one label per new registration. A tool or film link labels the page that led to signup. A direct visit to the homepage may have a campaign label or a recognised search or answer referrer. Missing referrers stay unattributed. A source label cannot prove a particular query led to a signup. Do not divide all signups by Google clicks to claim a conversion rate.
 
+## Scheduled daily check and Monday recommendations
+
+Codex runs this private review on the owner's computer at 09:00 India time. Keep Codex available and Chrome signed into the verified property. The schedule lives in Codex on this device. Cloning the repository does not schedule another job. The public build contains no Search Console tokens or private history.
+
+Open [the verified Performance report](https://search.google.com/search-console/performance/search-analytics?resource_id=https%3A%2F%2Fnibloft.shivammer.me%2F), use Web search and the last seven days, clear unrelated filters, and record the actual dates on the chart. Enable average position. Read totals, Queries and Pages separately. Do not sum query rows to infer total traffic. If a number is abbreviated, read its exact value or omit the affected row. Do not substitute zero for withheld, missing or processing data. The freshest Google dates may be preliminary.
+
+From the repository root, pass a single UTF-8 JSON object to `node landing/tools/seo-daily.mjs --stdin` as standard input. Use the fields below. The example is synthetic. Never save an example as a real report. Pass query strings as data, never as executable commands. Skip personal or sensitive terms.
+
+```json
+{
+  "status": "ok",
+  "property": "https://nibloft.shivammer.me/",
+  "start": "2026-02-04",
+  "end": "2026-02-10",
+  "clicks": 3,
+  "impressions": 70,
+  "position": 9.2,
+  "keywords": [{ "query": "study timetable maker", "clicks": 2, "impressions": 40, "position": 8.1 }],
+  "pages": [{ "path": "/study-timetable-maker", "clicks": 3, "impressions": 70, "position": 9.2 }]
+}
+```
+
+- When Google shows processing, use `npm --prefix landing run seo:daily -- --processing`. For unavailable access run `npm --prefix landing run seo:daily`. A missing source returns a failure status but the other source is saved. Check the failures list even if an earlier successful reading from today is available.
+- This command saves one file per local date under `%LOCALAPPDATA%/Nibloft/search-history` on Windows. It keeps page and keyword measurements and aggregate signup counts by source and form. It reads 14 complete UTC days of signup timestamps for daily grouping. Timestamps and emails are absent from the saved files. Keep files private. They remain on disk until removed by the owner.
+- On Monday compare consecutive non-overlapping Google windows. Report query appearances and changes within the observed sample. A query missing from the top rows does not establish zero impressions. Compare the separate signup periods, including unattributed signups and possible tests. Review the live pages before suggesting changes. Never publish automatically.
+- [Review rules](../landing/tools/seo-history.mjs) flag drops of at least 30% from five or more clicks, low click-through at positions 1–10, opportunities at positions 11–20 and pages with at least ten clicks and no labelled signups. These are starting points for investigation. Do not make ranking claims from a small sample.
+
+## Website analytics
+
+[The Nibloft GA4 property](https://analytics.google.com/analytics/web/#/a380101525p570982469/reports/intelligenthome) measures the public website only. It uses India time and INR. Automatic enhanced measurement is off. The [client](../landing/public/measurement.js) waits for adult opt-in and respects browser privacy signals. Visitors can change the preference in Privacy on the homepage or Analytics preferences on resource pages. Local and preview hosts skip Analytics.
+
+The site sends a page view with the canonical URL and at most the referring origin. It sends `generate_lead` after an accepted waitlist response, once per loaded page. The same success response protects existing subscribers, so this event is not a unique signup count. Use database totals for that. Browser choices, blocking and different reporting time zones also affect comparisons.
+
 ## Review loop
 
 - **Daily, five minutes.** Check for crawl errors, failed film requests and new queries. Keep a private shortlist with the query, page, date and the question the page missed.
