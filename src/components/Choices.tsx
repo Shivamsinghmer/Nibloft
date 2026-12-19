@@ -1,22 +1,11 @@
+import { Dash } from './Dash'
+import { Lumi } from './Lumi'
+import { Portrait } from './ModelView'
 import React from 'react'
 import { View } from 'react-native'
 import { study } from '../data/catalog'
 import { colours, moods, names, voices } from '../model'
-import {
-  Icon,
-  ink,
-  inks,
-  line,
-  Mascot,
-  purple,
-  Row,
-  styles as s,
-  sub,
-  Tap,
-  tints,
-  Txt,
-  useTheme,
-} from '../ui'
+import { Icon, ink, inks, line, purple, Row, styles as s, sub, Tap, tints, Txt, useTheme } from '../ui'
 
 export function MoodRow({ choose, all = false }: { choose: (i: number) => void; all?: boolean }) {
   const { t, mature } = useTheme()
@@ -121,10 +110,44 @@ export function Stages({
     </>
   )
 }
-export function BuddyList({ current, choose }: { current: number; choose: (i: number) => void }) {
+export function BuddyList({
+  current,
+  choose,
+  bonus,
+}: {
+  current: number
+  choose: (i: number) => void
+  bonus?: boolean
+}) {
   const { t } = useTheme()
   return (
     <>
+      {bonus !== undefined && (
+        <Row
+          title="Lumi  ·  PRO"
+          subtext={t('Creative, curious and playful')}
+          chosen={current === 3}
+          lead={
+            <View style={{ borderRadius: 18, backgroundColor: '#FFE3EC' }}>
+              <Lumi size={61} />
+            </View>
+          }
+          onPress={() => choose(3)}
+        />
+      )}
+      {bonus !== undefined && (
+        <Row
+          title="Dash  ·  PRO"
+          subtext={t('Bold, sporty and adventurous')}
+          chosen={current === 4}
+          lead={
+            <View style={{ borderRadius: 18, backgroundColor: '#DCEEFF' }}>
+              <Dash size={61} />
+            </View>
+          }
+          onPress={() => choose(4)}
+        />
+      )}
       {names.map((n, i) => (
         <Row
           key={n}
@@ -133,7 +156,7 @@ export function BuddyList({ current, choose }: { current: number; choose: (i: nu
           chosen={i === current}
           lead={
             <View style={{ borderRadius: 18, backgroundColor: tints[i] }}>
-              <Mascot who={i} size={61} still />
+              <Portrait who={i} size={61} />
             </View>
           }
           onPress={() => choose(i)}

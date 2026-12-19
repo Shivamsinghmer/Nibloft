@@ -5,7 +5,9 @@ import { liveAudio } from './liveAudio.ts'
 export function liveInput(
   connect: () => WebSocket | Promise<WebSocket>,
   context?: () => { who: number; history: string[]; prefix?: string } | undefined,
+  exhausted?: () => void,
 ) {
+  let session: string | undefined
   let replies = false
   let continuations = false
   let blocked = false
@@ -52,6 +54,7 @@ export function liveInput(
     const current = socket
     socket = undefined
     ready = false
+    session = undefined
     replies = false
     discard()
     clearTimeout(deadline)
@@ -85,7 +88,13 @@ export function liveInput(
         if (ws !== socket) return
         try {
           const msg = JSON.parse(String(data))
+          if (msg.event === 'credits') {
+            close()
+            exhausted?.()
+            return
+          }
           if (msg.event === 'ready' && !ready) {
+            session = typeof msg.session === 'string' ? msg.session : undefined
             ready = true
             replies = msg.replies === true
             continuations = msg.continuations === true
@@ -182,6 +191,7 @@ export function liveInput(
     finish,
     cancel,
     close,
+    session: () => session,
     audio: () => audio,
     discard,
     blocked: () => blocked,

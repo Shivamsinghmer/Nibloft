@@ -25,6 +25,9 @@ try {
   /* Session-only setting */
 }
 
+export function soundEnabled() {
+  return enabled
+}
 export function voiceActive(value) {
   speaking = value
   if (value) quiet()
@@ -56,7 +59,8 @@ export function setupSounds() {
   const render = () => {
     for (const button of controls) {
       button.setAttribute('aria-pressed', String(enabled))
-      button.title = enabled ? 'Mute sound effects' : 'Enable sound effects'
+      button.title = enabled ? 'Mute tap voices and effects' : 'Enable tap voices and effects'
+      button.setAttribute('aria-label', 'Tap voices and effects')
       button.innerHTML =
         icon(enabled ? 'VolumeHigh' : 'VolumeMute01') + (button.closest('footer') ? 'Sound effects' : '')
     }
@@ -71,6 +75,7 @@ export function setupSounds() {
         /* Keep the page setting */
       }
       render()
+      document.dispatchEvent(new Event('soundchange'))
       if (enabled) cue('on')
       else quiet()
     }
@@ -81,7 +86,8 @@ export function setupSounds() {
   document.addEventListener('click', (event) => {
     if (clicks.get(event) !== generation || event.button !== 0) return
     const target = event.target
-    if (target.closest('[data-sound], .buddy, .hear, #film, video')) return
+    if (target.closest('[data-sound], .buddy, .hear, nibloft-mascot, [data-move], .duo-play, #film, video'))
+      return
     // A label forwards another click to its input.
     if (target.closest('label') && !target.matches('input')) return
     cue('tap')

@@ -198,7 +198,8 @@ test('a single voice session stays connected for review, mutes private audio and
   })
   const { startCall } = await import('../src/services/call.ts')
   const api = await import('../src/services/api.ts')
-  api.setAccessCode('test-only')
+  api.registerStudentToken(async () => 'test-only')
+  api.setAccessCode('student:mock')
   let phrase = '',
     uploads = 0
   const tick = () => new Promise((r) => setImmediate(r))

@@ -1,12 +1,15 @@
 {
   "build": {
     "preview": {
+      "env": { "EXPO_PUBLIC_STUDENT_LOGIN": "1", "EXPO_PUBLIC_STUDENT_ONLY": "1" },
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
     "simulator": {
       "ios": { "simulator": true }
     },
-    "production": {}
+    "production": {
+      "env": { "EXPO_PUBLIC_STUDENT_LOGIN": "1", "EXPO_PUBLIC_STUDENT_ONLY": "1" }
+    }
   }
 }

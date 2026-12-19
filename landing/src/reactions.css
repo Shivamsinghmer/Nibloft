@@ -1,0 +1,76 @@
+.stage .effects.tongue {
+  left: calc(4.5% + 50px);
+  font-size: 14px;
+  font-weight: 800;
+}
+.tap-tools {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: clamp(14px, 1.4vw, 17px);
+  font-weight: 700;
+}
+.tap-tools button {
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  background: #ffffffbf;
+  color: var(--ink);
+  font-size: 14px;
+}
+.tap-tools .icon {
+  width: 20px;
+}
+.buddy[data-scene] {
+  z-index: 3;
+}
+.buddy[data-scene] .bubble {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  font-size: clamp(14px, 1.4vw, 20px);
+  width: max-content;
+  max-width: 95%;
+  padding: 0.46em 0.77em;
+  line-height: 1.12;
+  top: 0;
+  pointer-events: none;
+  text-wrap: balance;
+  font-family: DM, system-ui, sans-serif;
+  font-weight: 800;
+}
+.stage.reading .buddy[data-scene] .bubble {
+  top: 3%;
+  max-width: 78%;
+}
+@media (max-width: 680px) {
+  .stage .effects.tongue {
+    left: calc(5% + 43px);
+  }
+  .stage:not(.reading) .explore {
+    left: 55%;
+    font-size: 12px;
+  }
+  .buddy[data-scene] .bubble {
+    font-size: clamp(12px, 3.35vw, 16px);
+    max-width: 85%;
+    padding: 0.45em 0.62em;
+    top: -10%;
+  }
+  .stage.reading .buddy[data-scene] .bubble {
+    top: 5%;
+    max-width: 60%;
+  }
+  .stage:not(.reading) .buddy[data-who='0'][data-scene] .bubble {
+    left: 57%;
+  }
+  .stage:not(.reading) .buddy[data-who='2'][data-scene] .bubble {
+    left: 43%;
+  }
+}
+@media (max-width: 365px) {
+  .stage:not(.reading) .explore .icon {
+    display: none;
+  }
+}

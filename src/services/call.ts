@@ -6,7 +6,7 @@ import { animateVoice, callTimeline } from './articulation'
 import { fromByteArray, toByteArray } from 'base64-js'
 import { characterVoice } from './characterVoice'
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native'
-import { readCall, readFrames, trimStart } from './callStream'
+import { callResampler, readCall, readFrames, trimStart } from './callStream'
 import { liveInput } from './liveInput'
 import { api, liveSocket, hosted, callStream, transcribe, ask, synthesize, type Identity } from './api'
 
@@ -22,7 +22,7 @@ let released = Promise.resolve()
 export function startCall(
   identity: Identity,
   state: (phase: CallPhase) => void,
-  ended: (failed: boolean, limitReached: boolean) => void,
+  ended: (failed: boolean, limitReached: boolean, exhausted?: boolean) => void,
   onTurn: (text: string) => boolean,
   reviewing: () => boolean,
   memory?: {
@@ -60,6 +60,7 @@ export function startCall(
     if (ms >= 0 && ms < 30000) output.reportTiming?.(event, Math.round(ms))
   }
   const language = identity.language === 'auto' ? 'en-IN' : identity.language
+  const speaker = { who: identity.who, studio: identity.studio, companion: identity.companion }
   let history: string[] = []
   // Hold one checked conversational request until its first playable audio.
   // Actions, clarification answers and approval prompts never enter this slot.
@@ -70,10 +71,11 @@ export function startCall(
           () => liveSocket({ ...identity, language }),
           () => {
             if (reviewing() || memory.context().length) return
-            if (!unanswered) return { who: identity.who, history }
+            if (!unanswered) return { ...speaker, history }
             if (!unanswered.recovered && Date.now() - unanswered.end < 6000)
-              return { who: identity.who, history, prefix: unanswered.text }
+              return { ...speaker, history, prefix: unanswered.text }
           },
+          () => finish(false, false, true),
         )
       : undefined
   const controller = new AbortController()
@@ -126,10 +128,12 @@ export function startCall(
       if (!line && !local && memory?.transport) {
         let buffers = 0
         let path: 'socket' | 'http' = 'socket'
-        const push = async (chunk: Int16Array) => {
+        let direct = false
+        const push = async (chunk: Int16Array, studio = direct) => {
           if (!valid()) throw Error('stale')
           if (!buffers && lastEnd) timing(path, lastEnd)
-          const voiced = voice(chunk)
+          direct = studio
+          const voiced = studio ? chunk : voice(chunk)
           const pcm = buffers ? voiced : trimStart(voiced)
           timeline.append(pcm)
           await output.playAudioChunk(
@@ -162,7 +166,14 @@ export function startCall(
         if (!reply) {
           if (!valid()) throw Error('interrupted')
           path = 'http'
-          const stream = await callStream(identity, text, history, excerpts, turn.signal, memory.transport)
+          const stream = await callStream(
+            { ...identity, session: relay?.session() },
+            text,
+            history,
+            excerpts,
+            turn.signal,
+            memory.transport,
+          )
           lastConnection = Date.now()
           reply = await readCall(stream, valid, push)
         }
@@ -176,31 +187,39 @@ export function startCall(
         ? local[0]
         : line
           ? text
-          : await ask(identity, text, history, false, 'Sarvam', turn.signal, excerpts, true)
+          : await ask(
+              { ...identity, session: relay?.session() },
+              text,
+              history,
+              false,
+              'Sarvam',
+              turn.signal,
+              excerpts,
+              true,
+            )
       if (!valid()) return
       if (unsafeReply(full)) throw Error('guardrail')
       // Leave room for the caller. Drop an unsolicited follow-up question.
       const reply = local || line ? full : full.replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
       const speechIdentity = {
+        session: relay?.session(),
         ...identity,
         language: identity.language === 'auto' && /[\u0900-\u097f]/.test(reply) ? 'hi-IN' : language,
       }
-      const clip = local ? local[1] : line && (lines as Record<string, string[]>)[reply]?.[identity.who]
-      const { pcm, rate } = clip
-        ? { pcm: toByteArray(clip).buffer, rate: 16000 }
+      const clip =
+        !identity.studio &&
+        (local ? local[1] : line && (lines as Record<string, string[]>)[reply]?.[identity.who])
+      const { pcm, rate, studio } = clip
+        ? { pcm: toByteArray(clip).buffer, rate: 16000, studio: false }
         : await synthesize(speechIdentity, reply, 'Sarvam', turn.signal)
       if (!valid()) return
       if ((!clip && rate !== 24000) || pcm.byteLength % 2 || pcm.byteLength < 6 || pcm.byteLength > 7990000)
         throw Error('audio')
       const raw = new Int16Array(pcm)
-      const samples = new Int16Array((clip ? raw.length : Math.floor((raw.length * 2) / 3)) + 1600)
-      if (clip) samples.set(raw)
-      else
-        for (let i = 0; i < samples.length - 1600; i++) {
-          const j = Math.floor(i * 1.5)
-          samples[i] = i % 2 ? (raw[j] + raw[j + 1]) / 2 : raw[j]
-        }
-      timeline.append(voice(samples))
+      const converted = clip ? raw : callResampler()(raw)
+      const samples = new Int16Array(converted.length + 1600)
+      samples.set(converted)
+      timeline.append(studio ? samples : voice(samples))
       unanswered = undefined
       // Split complete offline clips and fixed prompts into short buffers.
       const size = Math.max(
@@ -216,7 +235,11 @@ export function startCall(
       if (line) return Math.ceil(samples.length / 16)
       history = [...history, text, reply].slice(-10)
       memory?.onReply(reply)
-    } catch {
+    } catch (error) {
+      if (valid() && error instanceof Error && error.message === 'credits') {
+        finish(false, false, true)
+        return
+      }
       if (valid()) {
         if (lastEnd) timing('failed', lastEnd)
         unanswered = undefined
@@ -410,7 +433,9 @@ export function startCall(
       }
       // A genuinely voiced clip with an empty final gets the same bounded
       // fallback as a dropped socket. A blocked transcript never retries.
-      const text = fast || (await transcribe({ ...identity, language }, wav, job.signal, true))
+      const text =
+        fast ||
+        (await transcribe({ ...identity, language, session: relay?.session() }, wav, job.signal, true))
       if (!valid() || job.signal.aborted) return
       if (lastEnd) timing('recognition', lastEnd)
       const prior = unanswered
@@ -446,7 +471,8 @@ export function startCall(
         if (prior && !continuation) relay?.discard()
         void respond(continuation ? prior.text + ' ' + text : text, memory?.context() ?? [])
       }
-    } catch {
+    } catch (error) {
+      if (valid() && error instanceof Error && error.message === 'credits') return finish(false, false, true)
       if (valid()) {
         unanswered = undefined
         if (lastEnd) timing('failed', lastEnd)
@@ -508,7 +534,7 @@ export function startCall(
     }
     return muted
   }
-  function finish(failed = false, limitReached = false) {
+  function finish(failed = false, limitReached = false, exhausted = false) {
     if (signal.aborted) return
     controller.abort()
     relay?.close()
@@ -530,7 +556,7 @@ export function startCall(
         await input.resetAudioMode().catch(() => {})
       })()
     }
-    ended(failed, limitReached)
+    ended(failed, limitReached, exhausted)
   }
   async function connect() {
     warmConnection()

@@ -221,6 +221,13 @@ test('Gmail fixed, bounded reads filter archived, sent, draft and stale results'
 })
 
 test('background worker only reads after opt-in, opens a private review, prevents silent or repeated writes', async (t) => {
+  // This fixture exercises an explicitly enabled migration build.
+  const previous = process.env.EXPO_PUBLIC_STUDENT_ONLY
+  process.env.EXPO_PUBLIC_STUDENT_ONLY = '0'
+  t.after(() => {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_STUDENT_ONLY
+    else process.env.EXPO_PUBLIC_STUDENT_ONLY = previous
+  })
   let now = start,
     registered = false,
     worker,
@@ -277,6 +284,7 @@ test('background worker only reads after opt-in, opens a private review, prevent
     'expo-secure-store':
       'export const {getItemAsync,setItemAsync,deleteItemAsync}=m;export const WHEN_UNLOCKED_THIS_DEVICE_ONLY=1',
     'expo-crypto': '',
+    'expo-application': 'export const applicationId="app.nibloft.companion"',
     'expo-web-browser': 'export const openAuthSessionAsync=()=>{}',
     'expo-task-manager': 'export const defineTask=m.define,isTaskRegisteredAsync=m.registered',
     'expo-background-task':

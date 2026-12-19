@@ -78,6 +78,26 @@ function studentAccess(request, env, preview) {
       expires: session.expires_in,
     })
   }
-  return { enabled, verify, login }
+  // Non-billable test telemetry. Scope is derived by PostgreSQL from the
+  // authenticated JWT. No content or caller-supplied account ID is recorded.
+  async function record(header, operation) {
+    if (!enabled || env.STUDENT_TEST_CREDITS !== '1' || !['chat', 'call'].includes(operation)) return
+    try {
+      const response = await post('/rest/v1/rpc/student_test_credits', { operation }, header.slice(7))
+      if (!response.ok || (await response.json()).status !== 'ok') throw Error()
+    } catch {
+      console.warn('Student test usage unavailable')
+    }
+  }
+  async function balance(header) {
+    const response = await post(
+      '/rest/v1/rpc/student_test_credits',
+      { operation: 'balance' },
+      header.slice(7),
+    )
+    if (!response.ok) throw Error('Balance unavailable')
+    return response.json()
+  }
+  return { enabled, verify, login, record, balance }
 }
 module.exports = { studentAccess }

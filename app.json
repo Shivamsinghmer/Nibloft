@@ -3,7 +3,7 @@
     "name": "Nibloft",
     "slug": "nibloft",
     "scheme": "nibloft",
-    "version": "1.45.0",
+    "version": "1.55.0",
     "orientation": "portrait",
     "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
@@ -24,7 +24,7 @@
         "backgroundColor": "#F6F2FF"
       },
       "package": "app.nibloft.companion",
-      "versionCode": 58,
+      "versionCode": 82,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "permissions": [
@@ -45,6 +45,7 @@
     "plugins": [
       "expo-font",
       "./plugins/withBriefing.cjs",
+      "./plugins/withMascotAnimations.cjs",
       [
         "expo-audio",
         {
@@ -62,6 +63,7 @@
         }
       ],
       "./plugins/withShortCmakePath.cjs",
+      "./plugins/withBillingSandbox.cjs",
       "./plugins/withLocalApi.cjs",
       "./plugins/withNativeAudio.cjs",
       [

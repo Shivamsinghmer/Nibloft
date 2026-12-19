@@ -1,16 +1,16 @@
+import { loadProps, startReaction, stopReaction, sceneFrame } from './reactions'
 import { cue, voiceActive } from './sounds'
 import { installActs } from './scenes'
 import { glideTo } from './scroll'
 import { scroll } from 'motion'
 import { burst } from './motion'
-import { createStage } from '../../src/three/stage.ts'
+import { createStage, unpackModel } from '../../src/three/stage.ts'
 import { atTime } from '../../src/services/articulation.ts'
 import zippy from '../../assets/models/Zippy.glb?url'
 import folio from '../../assets/models/Folio.glb?url'
 import inky from '../../assets/models/Inky.glb?url'
-import zv from '../../assets/voice/zippy.mp3'
-import fv from '../../assets/voice/folio.mp3'
-import iv from '../../assets/voice/inky.mp3'
+import samples from './duo-voice.json'
+const voices = ['zippy', 'folio', 'inky']
 import { icon } from './icons'
 const clamp = (x) => Math.max(0, Math.min(1, x))
 const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
@@ -46,7 +46,7 @@ export function animateCrew(names) {
     mouseY = 0
   let audio = null,
     speaker = -1,
-    cues = []
+    cues = voices.map((id) => Uint8Array.from(atob(samples[id].cues), (v) => v.charCodeAt(0)))
   let w, h, range, fold
   const buttons = all('.hear')
   const list = all('.buddy').map((el, i) => ({
@@ -58,12 +58,6 @@ export function animateCrew(names) {
     turnedAt: 0,
     draw: null,
   }))
-  fetch('/cues.json')
-    .then((res) => res.json())
-    .then((data) => {
-      cues = data.map((s) => Uint8Array.from(atob(s), (v) => v.charCodeAt(0)))
-    })
-    .catch(() => {})
   async function loadModel(obj) {
     const canvas = obj.el.querySelector('canvas')
     const gl = canvas.getContext('webgl', {
@@ -75,7 +69,7 @@ export function animateCrew(names) {
     if (!gl) return
     // Expo's endFrameEXP presents the frame. Browsers present it automatically.
     gl.endFrameEXP = () => {}
-    const res = await fetch([zippy, folio, inky][obj.i])
+    const [res, props] = await Promise.all([fetch([zippy, folio, inky][obj.i]), loadProps(names[obj.i][0])])
     if (!res.ok) return
     const data = new Uint8Array(await res.arrayBuffer())
     function initialize() {
@@ -83,7 +77,7 @@ export function animateCrew(names) {
         900,
         Math.round(Math.max(440, Math.min(innerHeight, innerWidth) * devicePixelRatio)),
       )
-      obj.draw = createStage(gl, data, obj.i)
+      obj.draw = createStage(gl, unpackModel(data), obj.i, props)
       dirty = true
     }
     canvas.addEventListener('webglcontextlost', (e) => {
@@ -95,6 +89,7 @@ export function animateCrew(names) {
     initialize()
   }
   function stop() {
+    stopReaction('crew')
     if (audio) {
       audio.pause()
       voiceActive(false)
@@ -111,7 +106,7 @@ export function animateCrew(names) {
     stop()
     if (again) return
     speaker = i
-    const clip = new Audio([zv, fv, iv][i])
+    const clip = new Audio('/' + voices[i] + '-hello.wav?v=5')
     audio = clip
     voiceActive(true)
     buttons[i].innerHTML = icon('Pause') + ' Stop'
@@ -148,6 +143,7 @@ export function animateCrew(names) {
       const dx = e.clientX - o.drag.start
       if (Math.abs(dx) > 6) o.moved = true
       if (o.moved) {
+        stopReaction('crew')
         o.yaw = o.drag.angle + dx * 0.016
         o.turnedAt = performance.now() + 850
         dirty = true
@@ -158,14 +154,18 @@ export function animateCrew(names) {
     }
     b.onclick = (e) => {
       if (!o.moved || e.detail === 0) {
-        react(o)
-        if (visiting || active < 0) speak(o.i)
-        else cue(names[o.i][0])
+        acts.cancel()
+        stop()
+        o.yaw = 0
+        o.lastTap = -5
+        startReaction('crew', o.i, b, b.querySelector('.bubble'), e)
+        dirty = true
       }
     }
     b.onkeydown = (e) => {
       if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault()
+        stopReaction('crew')
         o.yaw += e.key === 'ArrowLeft' ? -0.48 : 0.48
         o.turnedAt = performance.now() + 1100
         dirty = true
@@ -250,7 +250,7 @@ export function animateCrew(names) {
     dots = all('[data-slide]')
   function show(i) {
     acts.enter(i)
-    if (active !== i && speaker >= 0) stop()
+    if (active !== i) stop()
     active = i
     const reading = i >= 0
     intro.inert = reading
@@ -294,6 +294,7 @@ export function animateCrew(names) {
     offscreen = !visiting && scrollY > journey.offsetTop + range + h
     if (offscreen) {
       if (audio) stop()
+      stopReaction('crew')
       dirty = false
       return
     }
@@ -400,15 +401,20 @@ export function animateCrew(names) {
         ? atTime(cues[i], audio.currentTime * 1000)
         : undefined
     if (o.draw && !el.classList.contains('drawing')) {
-      o.draw(
-        clock + i * 0.55,
-        yaw + o.yaw,
-        pitch,
-        beat,
-        !paused && age < 1.4 ? 4 : speaker === i ? 1 : 0,
-        mouth,
-        tap,
-      )
+      const scene = !paused && sceneFrame(i, now)
+      if (scene) {
+        const { pose, voice } = scene
+        o.draw(clock + i * 0.55, pose.yaw, pose.pitch, 1, 4, voice, 1, pose)
+      } else
+        o.draw(
+          clock + i * 0.55,
+          yaw + o.yaw,
+          pitch,
+          beat,
+          !paused && age < 1.4 ? 4 : speaker === i ? 1 : 0,
+          mouth,
+          tap,
+        )
       el.classList.add('ready')
     }
   }

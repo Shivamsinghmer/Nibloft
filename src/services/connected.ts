@@ -85,7 +85,16 @@ function safe(text: string) {
 // Only explicit requests from a person enter this router. Never parse model output.
 export function connectedProposal(raw: string, level: number, now: number): Tool | undefined {
   if (![5, 6, 7].includes(level) || raw.length > 700 || !safe(raw)) return
-  const q = raw.trim().replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
+  const q = raw
+    .trim()
+    .replace(/^(?:(?:please|can you|could you|would you|kindly)[, ]+)+/i, '')
+    .replace(/^look up (?=(?:my |the )?(?:google |gmail|drive|slack|emails?\b|files?\b))/i, 'find ')
+    .replace(/^what (?:did i miss|is new) (?:on|in) slack( #[\w-]+)?[?.!]?$/i, 'show my Slack messages$1')
+    .replace(/^(?:what(?:'s|’s| is) new in my inbox|any new emails?)[?.!]?$/i, 'show unread emails in Gmail')
+    .replace(/^(?:मेरा |मेरे )?(?:गूगल |Google )?(?:कैलेंडर|calendar) दिखाओ[।!?]?$/i, 'show my calendar')
+    .replace(/^(?:मेरे )?(?:जीमेल|gmail) (?:के )?(?:ईमेल|मेल) दिखाओ[।!?]?$/i, 'show my Gmail emails')
+    .replace(/^(?:मेरे )?(?:स्लैक|slack) (?:के )?(?:मैसेज|संदेश) दिखाओ[।!?]?$/i, 'show my Slack messages')
+    .replace(/^(?:मेरे )?(?:गूगल टास्क|google tasks) दिखाओ[।!?]?$/i, 'show my Google Tasks')
   const tool = offerPlan(q, directProposal(q, now))
   if (tool?.external?.lookup && /^(?:connect|link)\b/i.test(q)) tool.setupOnly = true
   return tool
@@ -190,6 +199,7 @@ function directProposal(q: string, now: number): Tool | undefined {
       return ' '
     },
   )
+  if (app === 'tasks' && end && /^(?:a |the |my )?task$/i.test(end[1])) body = body.replace(/^to +/i, '')
   if (app === 'calendar') {
     body = body.replace(/\bfor (\d{1,3}) (minutes?|mins?|hours?|hrs?)\b/i, (_, n: string, unit: string) => {
       draft.minutes = +n * (/^h/i.test(unit) ? 60 : 1)

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Horizon } from '../components/Horizon'
+import { StepTransition } from '../components/Motion'
 import { Options, Progress } from '../components/StageControls'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Keyboard, TextInput, View, useWindowDimensions } from 'react-native'
@@ -28,7 +29,9 @@ export function Study({ prefs, update }: Pick<Flow, 'prefs' | 'update'>) {
           }}
         />
       )}
-      {mode === 1 ? <Flashcards /> : <Lessons prefs={prefs} update={update} />}
+      <StepTransition index={mode} style={{ gap: 13 }}>
+        {mode === 1 ? <Flashcards /> : <Lessons prefs={prefs} update={update} />}
+      </StepTransition>
     </>
   )
 }
@@ -65,8 +68,13 @@ function Lessons({ prefs, update }: Pick<Flow, 'prefs' | 'update'>) {
   const completed = lesson?.[4].filter((item) => notes[id(item)]?.trim()).length || 0
   const correct = answer === q[2]
   const labels = topics.map((topic) => t(topic))
+  const slot = (Math.min(width, 610) - 50) / labels.length - 6
   const compact = labels.some(
-    (v) => v.length * 7 * Math.min(1.45, fontScale) > ((width - 60) * 1.9) / labels.length,
+    (text) =>
+      Math.max(text.length / 1.9, ...text.split(/\s+/).map((word) => word.length)) *
+        7.6 *
+        Math.min(1.45, fontScale) >
+      slot,
   )
   function clear() {
     Keyboard.dismiss()

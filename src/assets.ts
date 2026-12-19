@@ -324,20 +324,3 @@ export const clips = [
   require('../assets/voice/inky-native-36-1.mp3'),
   require('../assets/voice/inky-native-36-2.mp3'),
 ]
-export const motions = [
-  require('../assets/lottie/zippy-idle.json'),
-  require('../assets/lottie/zippy-tap.json'),
-  require('../assets/lottie/zippy-focus.json'),
-  require('../assets/lottie/zippy-hint.json'),
-  require('../assets/lottie/zippy-win.json'),
-  require('../assets/lottie/folio-idle.json'),
-  require('../assets/lottie/folio-tap.json'),
-  require('../assets/lottie/folio-focus.json'),
-  require('../assets/lottie/folio-hint.json'),
-  require('../assets/lottie/folio-win.json'),
-  require('../assets/lottie/inky-idle.json'),
-  require('../assets/lottie/inky-tap.json'),
-  require('../assets/lottie/inky-focus.json'),
-  require('../assets/lottie/inky-hint.json'),
-  require('../assets/lottie/inky-win.json'),
-]

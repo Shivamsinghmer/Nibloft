@@ -192,6 +192,10 @@ function advance(d: Draft, id: string, data: Material, now: number): Draft {
     throw Error('stale')
   const workflow: Workflow = {
     ...prior,
+    steps:
+      d.lookup && prior.index === 0
+        ? prior.steps.map((s, i) => (i === 0 ? { ...s, read: true } : s))
+        : prior.steps,
     index,
     bindings: { ...prior.bindings, [d.app]: id },
     expires: Math.min(prior.expires ?? Infinity, now + 300000),

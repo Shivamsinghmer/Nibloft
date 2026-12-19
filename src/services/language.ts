@@ -7,6 +7,7 @@ import signalCopy from '../data/signal-copy.json'
 import flowCopy from '../data/workflow-copy.json'
 import writes from '../data/write-copy.json'
 import reset from '../data/reset-copy.json'
+import studentCopy from '../data/student-copy.json'
 import recovery from '../data/recovery-copy.json'
 import labels from '../data/labels.json'
 import phrases from '../data/phrases.json'
@@ -28,6 +29,7 @@ export function getLanguage(lang: number, who: number) {
     rtl = ['ar', 'he', 'fa', 'ur'].includes(languageKey)
   const appLabels = (connected as Record<string, string[]>)[languageKey]
   const t = (key: string) =>
+    studentCopy[lang - 1]?.[studentCopy[0].indexOf(key)] ||
     reset[lang - 1]?.[reset[0].indexOf(key)] ||
     recovery[lang - 1]?.[recovery[0].indexOf(key)] ||
     copy[languageKey]?.[key] ||
@@ -42,7 +44,7 @@ export function getLanguage(lang: number, who: number) {
   const match = (phrases as Record<string, Record<string, string[]>>)[languageKey]
   const words = (play as Record<string, Record<string, string>>)[languageKey] || play.en
   const greeting = match?.hello[who] || intros[who],
-    locale = lang === 3 ? 'hi-IN' : code,
+    locale = code,
     name = names[who]
   const example = (side: number, reply = false) => (samples ?? [])[4 * side + (reply ? 1 + who : 0)]
   const provider = providerFor(language[5] === 'world')

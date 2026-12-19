@@ -240,7 +240,10 @@ function Footer() {
         </div>
         <nav aria-label="Footer">
           <a href="#crew">Meet the crew</a>
+          <a href="#duo">Lumi &amp; Dash</a>
           <a href="#peek">Sneak peek</a>
+          <a href="#stories">Campus stories</a>
+          <a href="#plans">Plans</a>
           <a href="#faq">FAQs</a>
           <button data-film="">
             <span data-i="Play"></span>Watch film

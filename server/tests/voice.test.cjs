@@ -114,6 +114,8 @@ test('origin, stage, language and text checks before contacting provider', async
     { text: '' },
     { text: 'a'.repeat(3001) },
     { language: 'bad' },
+    { language: 'hinglish' },
+    { language: 'ta-IN' },
   ])
     assert.equal((await post('/speak', { ...req, ...invalid })).status, 400)
   assert.equal((await post('/speak', req, 'https://example.org')).status, 403)
@@ -156,18 +158,27 @@ test('chat prompts and PCM voices cover every language and preserve all three ma
       assert.equal(res.status, 200)
       await res.arrayBuffer()
       const body = calls.at(-1).body
-      assert.equal(body.language_code, code === 'hinglish' ? 'hi-IN' : code)
+      assert.equal(body.language_code, code)
       outputs.push(body)
     }
     for (const k of ['speaker', 'pace', 'pitch']) assert.equal(new Set(outputs.map((o) => o[k])).size, 3)
   }
   const n = calls.length
-  for (const language of ['unknown', 'hi-IN&mode=translate', true, {}, '__proto__']) {
+  for (const language of [
+    'unknown',
+    'hinglish',
+    'ta-IN',
+    'bn-IN',
+    'hi-IN&mode=translate',
+    true,
+    {},
+    '__proto__',
+  ]) {
     assert.equal((await post('/chat', { level: 5, who: 1, language, text: 'ok', history: [] })).status, 400)
   }
   assert.equal(calls.length, n)
 })
-test('Saaras streaming uses native language codes and code-mixed transcription for Hinglish', async (t) => {
+test('Streaming uses native English and Hindi codes and ignores unsupported auto detections', async (t) => {
   for (const [code] of languageList.filter((row) => !row[5])) {
     const { connect, origin, streams } = await serve(t, { detected: code === 'auto' ? 'or-IN' : undefined })
     const ws = connect(5, origin, code),
@@ -179,12 +190,9 @@ test('Saaras streaming uses native language codes and code-mixed transcription f
     })
     await once(ws, 'close')
     assert.equal(messages.at(-1).event, 'final')
-    if (code === 'auto') assert.equal(messages.at(-1).language, 'od-IN')
-    assert.equal(streams[0].searchParams.get('mode'), code === 'hinglish' ? 'codemix' : 'transcribe')
-    assert.equal(
-      streams[0].searchParams.get('language_code'),
-      code === 'od-IN' ? 'or-IN' : code === 'hinglish' ? 'hi-IN' : code,
-    )
+    if (code === 'auto') assert.equal(messages.at(-1).language, undefined)
+    assert.equal(streams[0].searchParams.get('mode'), 'transcribe')
+    assert.equal(streams[0].searchParams.get('language_code'), code)
   }
   const { connect, origin } = await serve(t)
   await new Promise((done) =>

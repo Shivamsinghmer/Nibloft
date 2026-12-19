@@ -16,7 +16,7 @@ module.exports = function withDeviceSpeech(config) {
     async (mod) => {
       const dest = path.join(mod.modRequest.platformProjectRoot, 'app/src/main/java/app/nibloft/companion')
       await fs.mkdir(dest, { recursive: true })
-      for (const file of ['DeviceSpeechPackage.kt', 'DeviceVoice.java'])
+      for (const file of ['DeviceSpeechPackage.kt', 'DeviceVoice.java', 'ChatPhoto.kt'])
         await fs.copyFile(path.join(__dirname, file), path.join(dest, file))
       return mod
     },

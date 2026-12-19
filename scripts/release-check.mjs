@@ -13,6 +13,11 @@ check(
 )
 check(expo.android.allowBackup === false, 'Disable Android cloud backup of local data.')
 check(
+  expo.android.package === 'app.nibloft.companion' &&
+    !Object.entries(env).some(([name, value]) => name.startsWith('EXPO_PUBLIC_') && /^test_/.test(value)),
+  'Exclude the internal billing sandbox and Test Store keys from distribution.',
+)
+check(
   env.EXPO_PUBLIC_STUDENT_LOGIN === '1' && env.EXPO_PUBLIC_STUDENT_ONLY === '1',
   'Enable student login and disable preview codes for the build.',
 )

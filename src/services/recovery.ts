@@ -1,11 +1,12 @@
-export type ChatFailure = 'stopped' | 'timeout' | 'access' | 'network' | 'edit'
-export type CallExit = 'background' | 'failed' | 'limit'
+export type ChatFailure = 'stopped' | 'timeout' | 'access' | 'network' | 'edit' | 'credits'
+export type CallExit = 'background' | 'failed' | 'limit' | 'credits'
 export type PauseReason = 'background' | 'stopped' | 'network' | 'timeout'
 
 export function chatFailure(stopped: boolean, aborted: boolean, reason: string): ChatFailure {
   if (stopped) return 'stopped'
   if (aborted) return 'timeout'
   if (reason === 'access') return 'access'
+  if (reason === 'credits') return 'credits'
   return reason === 'connection' ? 'network' : 'edit'
 }
 

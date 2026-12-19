@@ -1,3 +1,5 @@
+import studioLines from '../../landing/src/duo-voice.json'
+import { usePro } from './usePro'
 import type { CallQuestion } from '../services/callQuestions'
 import { callNotebook, openingFor, type CallNote } from '../services/callNotes'
 import { bookKey } from '../services/recall'
@@ -10,7 +12,7 @@ import { AppState } from 'react-native'
 import { useBriefing } from './useBriefing'
 import { useRecall } from './useRecall'
 import { useAgentWork } from './useAgentWork'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { sessionReads } from '../services/sessionReads'
 import { Alert } from '../services/dialogs'
 import { AccessibilityInfo, BackHandler, Keyboard } from 'react-native'
@@ -22,8 +24,11 @@ import { getLanguage } from '../services/language'
 import { useChat } from './useChat'
 import { usePlanner } from './usePlanner'
 import { useSpeech } from './useSpeech'
+import { createReactionCycle } from '../three/homeReactions'
+
 export function useSessionState() {
-  const [prefs, save] = useState<Preferences>(initial),
+  const [nextHomeReaction] = useState(createReactionCycle)
+  const [saved, save] = useState<Preferences>(initial),
     [tasks, setTasks] = useState<Task[]>([]),
     [loaded, load] = useState(false)
   const [step, next] = useState(0),
@@ -40,12 +45,43 @@ export function useSessionState() {
   const [playing, setPlaying] = useState<number | null>(null)
 
   const allowSave = useRef(true)
-  const { lang, level, who } = prefs
-  const language = getLanguage(lang, who)
+  const [restricted, restrict] = useState(false)
+  const { lang, level, who } = saved
+  const pro = usePro(saved.ready && level >= 5 && !restricted)
+  const dash = !!(pro && who === 0 && saved.dash)
+  const lumi = !!(pro && who === 2 && saved.lumi)
+  const prefs = useMemo(
+    () => ({
+      ...saved,
+      lumi,
+      dash,
+      homeRooms: pro ? saved.homeRooms : saved.homeRooms?.map((id, i) => (id >= 3 ? i : id)),
+    }),
+    [saved, pro, lumi, dash],
+  )
+  const language = useMemo(() => {
+    const base = getLanguage(lang, who)
+    if (lang === 1) {
+      const key = dash ? 'dash' : lumi ? 'lumi' : (['zippy', 'folio', 'inky'] as const)[who]
+      return { ...base, name: dash ? 'Dash' : lumi ? 'Lumi' : base.name, greeting: studioLines[key].text }
+    }
+    if (dash)
+      return {
+        ...base,
+        name: 'Dash',
+        greeting: base.greeting.replace(/Zippy/gi, 'Dash'),
+      }
+    return lumi
+      ? {
+          ...base,
+          name: 'Lumi',
+          greeting: base.greeting.replace(/Inky/gi, 'Lumi'),
+        }
+      : base
+  }, [lang, who, lumi, dash])
   const { t } = language
   const playback = useSpeech(prefs, language)
   const { stop, speak } = playback
-  const [restricted, restrict] = useState(false)
   const recall = useRecall(restricted ? { ...prefs, ready: false } : prefs, t, tasks)
   const appReads = useRef<ReturnType<typeof sessionReads> | null>(null)
   const [chatRevision, restartChat] = useState(0)
@@ -168,6 +204,12 @@ export function useSessionState() {
   const planner = usePlanner(prefs, tasks, setTasks, allowSave, language, sheet, showDay, recall.plannerScope)
   const briefing = useBriefing(prefs, tasks, language, update, () => showDay(true))
   function update(delta: Partial<Preferences>) {
+    if (delta.who !== undefined)
+      delta = {
+        ...delta,
+        dash: delta.who === 0 && pro && delta.dash === true,
+        lumi: delta.who === 2 && pro && delta.lumi === true,
+      }
     save((v) => ({ ...v, ...delta }))
   }
   useEffect(() => {
@@ -328,7 +370,11 @@ export function useSessionState() {
     open('')
   }
   function changeProfile(delta: Partial<Preferences>, home = false) {
-    if (delta.lang === lang || delta.level === level || delta.who === who) {
+    if (
+      delta.lang === lang ||
+      delta.level === level ||
+      (delta.who === who && !!delta.lumi === lumi && !!delta.dash === dash)
+    ) {
       open('')
       return
     }
@@ -402,8 +448,8 @@ export function useSessionState() {
   }, [])
   useEffect(() => {
     if (loaded && allowSave.current)
-      persist(prefs, tasks).catch(() => Alert.alert(t('Could not save changes.')))
-  }, [loaded, prefs, tasks])
+      persist(saved, tasks).catch(() => Alert.alert(t('Could not save changes.')))
+  }, [loaded, saved, tasks])
   const flow = {
     prefs,
     update,
@@ -414,6 +460,8 @@ export function useSessionState() {
   }
   return {
     prefs,
+    nextHomeReaction,
+    pro,
     loaded,
     restricted,
     tasks,

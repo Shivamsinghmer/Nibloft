@@ -13,25 +13,15 @@ const voices = [
   { speaker: 'shubh_enhi_companion', pace: 0.97, pitch: -0.09 },
   { speaker: 'ishita_enhi_companion', pace: 1, pitch: 0.07 },
 ]
-// Bulbul personas are language-specific where available. Keep pace and pitch per character.
-const regional = {
-  'bn-IN': ['bimal_bn_suspense', 'arnab_bn_conversation', 'roopa_bn_conversational'],
-  'gu-IN': ['pooja_gu_customer', 'bhavik_gu_conversation', 'pooja_gu_conversational'],
-  'kn-IN': ['chaitra_kn_conversation', 'chetan_kn_conversation', 'suchitra_kn_narration'],
-  'mr-IN': ['rupali_mr_stories', 'mukul_mr_stories', 'ishita_mr_conversational'],
-  'pa-IN': ['anand_pa_conversation', 'jaspal_pa_banking', 'harpreet_pa_narration'],
-  'ta-IN': ['aravind_ta_ads', 'gokul_ta_narration', 'vijay_ta_narration'],
-  'te-IN': ['pooja_te_conversation', 'tarun_te_narration', 'kavitha_te_narration'],
-}
 const validLevel = (n) => [5, 6, 7].includes(n)
 function listenURL(language, stream = 'balanced') {
   const url = new URL('wss://api.sarvam.ai/speech-to-text-realtime/ws')
   url.search = new URLSearchParams({
     model: 'saaras:v4',
-    language_code: language === 'od-IN' ? 'or-IN' : language === 'hinglish' ? 'hi-IN' : language,
+    language_code: language,
     encoding: 'linear16',
     sample_rate: '16000',
-    mode: language === 'hinglish' ? 'codemix' : 'transcribe',
+    mode: 'transcribe',
     endpointing: 'manual',
     stream_type: stream,
   })
@@ -109,7 +99,7 @@ function attachVoice(app, key, dial = (url, options) => new WebSocket(url, optio
           if (msg.event === 'transcript.partial') {
             if (text) tell('partial', text)
           } else {
-            const detected = msg.language === 'or-IN' ? 'od-IN' : msg.language
+            const detected = msg.language
             tell('final', text, supported(detected) && !world(detected) ? detected : undefined)
             finish()
           }
@@ -133,9 +123,8 @@ function attachVoice(app, key, dial = (url, options) => new WebSocket(url, optio
 }
 function speechConfig({ who, text, language }, stream) {
   return {
-    language_code: language === 'hinglish' ? 'hi-IN' : language,
+    language_code: language,
     ...voices[who],
-    speaker: regional[language]?.[who] || voices[who].speaker,
     output_audio_codec: 'linear16',
     speech_sample_rate: 24000,
     enable_preprocessing: !stream || /[0-9@%₹$]|\b[A-Z]{2,}\b/.test(text),

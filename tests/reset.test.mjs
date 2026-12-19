@@ -1,3 +1,4 @@
+import { lastLanguageSlot } from '../src/data/languageSlots.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -82,7 +83,7 @@ test('a dismissal never grants approval, and duplicate taps cannot run a reset t
 test('every language has a separate confirmation label and warning', () => {
   const json = (name) => JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url)))
   const rows = json('reset-copy')
-  assert.equal(rows.length, json('languages').length - 1)
+  assert.equal(rows.length, lastLanguageSlot)
   for (const [start, warning, confirm] of rows) {
     assert.ok(start && confirm && warning.length > 40)
     assert.notEqual(start, confirm)

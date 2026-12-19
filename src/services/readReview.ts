@@ -13,6 +13,7 @@ export function reviewRead(
   summary: string,
   read: (grant: boolean) => void,
   cancel: () => void,
+  review?: import('./agentProgress').AgentReview,
 ) {
   if (access.permitted) return read(false)
   const copy = sessionReadCopy(lang, inCall)
@@ -45,5 +46,7 @@ export function reviewRead(
       { text: t('Cancel'), style: 'cancel', onPress: cancel },
     ],
     details,
+    undefined,
+    review ?? { kind: 'read', index: 0, steps: [] },
   )
 }

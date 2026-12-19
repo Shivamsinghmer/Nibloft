@@ -13,7 +13,7 @@ import com.facebook.react.uimanager.ViewManager
 
 class DeviceSpeechPackage : ReactPackage {
     override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
-        listOf(DeviceSpeech(context), DeviceReset(context))
+        listOf(DeviceSpeech(context), DeviceReset(context), ChatPhoto(context))
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }
 

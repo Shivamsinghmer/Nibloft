@@ -1,6 +1,8 @@
-# Nibloft waitlist
+# Nibloft website and waitlist
 
-This is a standalone website for the Nibloft app. It uses Lenis to smooth desktop wheel input and Motion to drive the scroll sequence, the existing WebGL character renderer and voice samples for the three companions, and Supabase Postgres for signups. It does not need an AI key or a phone connection.
+[Nibloft's public website](https://nibloft.shivammer.me) introduces the app, compares preview plans and collects waitlist signups. It uses Lenis for desktop wheel input, Motion for transitions, the shared WebGL renderer for the companions and Supabase Postgres for signups. Public voice playback needs no AI credentials or phone connection.
+
+The Free crew shows Zippy, Folio and Inky. The Pro section displays Lumi and Dash side by side on desktop and mobile. Drag either character to rotate, tap for one of five voiced scenes, or select **Hear Lumi** or **Hear Dash**. Playing one voice stops the other. Each companion has a prerecorded English introduction and timed mouth movements. [Updating the introductions](../docs/studio-voices.md#updating-the-introductions) explains the shared audio files and checks. The [price preview](../src/data/preview-prices.json) changes by region. Joining the waitlist does not buy Pro or grant an invitation.
 
 ## Run the built bundle
 
@@ -15,7 +17,17 @@ npm ci
 npm run dev
 ```
 
-The source build imports models and voice clips from `../assets`, and the renderer and articulation code from `../src`. Run `npm test` to check registration and `npm run build` followed by `npm start` for the production server. The dev server and production server both implement `POST /api/waitlist`. Serving the built folder alone will disable registration.
+The source build imports models and voice clips from `../assets`, and the renderer and articulation code from `../src`. Run `npm test` to check registration, mail delivery, search metadata, mascots and films and `npm run build` followed by `npm start` for the production server. The dev server and production server both implement `POST /api/waitlist`. Serving the built folder alone will disable registration.
+
+## Checking the media
+
+From `landing/`, run `npm test`, `npm run build` and then `npm run build:mascots`. The second build creates the [standalone web component](src/mascots/README.md) in `dist/mascots/`. Run `npm start` and open the local site. Check a narrow phone layout and a desktop layout.
+
+1. Tap each of the five companions six times, letting each action finish. Compare the first five with the [scene sheet](../docs/home-reactions.png). The sixth should repeat the first. Switch languages and repeat. A fast second tap should cut off the old line. With sounds off, check that the text still appears.
+2. Check that a drag rotates the model and that **Hear** plays the introduction. Pause animation and try a tap again. The line should still be available. The [tap player](src/reactions.js) shares assets with the app. It does not require a voice API key.
+3. Open [Campus stories](http://127.0.0.1:4173/#stories). Play Internals with Inky, Placements with Folio and College day with Zippy. Each film runs for 1 minute 48 seconds in a 4:5 frame. Enable English captions, seek to the middle, close the player and check that audio stops. Then use **Watch film** to check the original landscape reveal.
+
+Each [campus film](public/campus) has a matching MP4, JPG poster and WebVTT caption file. Keep the same base name across all three files and the card's `data-film` value in [index.html](index.html). The [shared player](src/films.js) loads the chosen source only when opened. The original reveal uses `/film.mp4` and `/film.vtt`. Update the visible runtime and accessible label when replacing a film.
 
 ## Vercel deployment
 
@@ -38,7 +50,7 @@ The signup function saves the address before returning success. It processes que
 
 The preview, FAQ, loft copy and footer use scroll-linked React Motion divs. Each follows its own position in the viewport. Focusing an action reveals it immediately. Reduced motion and the pause control keep every block fully visible.
 
-Tap a companion for a greeting in the meadow or the loft. Drag horizontally or use the arrow keys to turn the model. Scroll, use the chapter controls or open `/#crew` for individual introductions. Open [the interactive preview](/#peek), choose Inky for presentation practice, Folio for a writing session or Zippy for a game, then select a time and approve a sample reminder. This simulation runs in the browser. It never creates a calendar event or schedules a notification. The FAQ uses an accordion and the footer links back to each section. The film includes English captions.
+Tap any 3D companion in the meadow, chapters, Pro section or loft. Each companion cycles through five [Home scenes](../docs/home-reactions.png). The EN / हिन्दी control selects one of two local recordings for each scene. The tap sound switch also mutes reactions. With animation paused, the caption and voice still work. The Hear buttons play the original English introductions. Drag horizontally or use the arrow keys to turn the model. Scroll, use the chapter controls or open `/#crew` for individual introductions. Open [the interactive preview](https://nibloft.shivammer.me/#peek), choose Inky for presentation practice, Folio for a writing session or Zippy for a game, then select a time and approve a sample reminder. This simulation runs in the browser. It never creates a calendar event or schedules a notification. The FAQ uses an accordion and the footer links back to each section. The [Campus stories](https://nibloft.shivammer.me/#stories) section includes Internals, Placements and College Day. The new 4:5 films and the original 16:9 reveal share one player. The browser loads a video only after selection. All four have English captions.
 
 Motion staggers the header, headline, form, companions and scroll cue as the meadow appears. A wheel, tap or key skips the sequence. Deep links and reduced motion bypass it. Touch scrolling stays native.
 

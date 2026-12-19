@@ -9,12 +9,50 @@ export function trimStart(block: Int16Array) {
   return block.subarray(trim)
 }
 
+// Convert 24 kHz speech to the Android call mix at 16 kHz. Filter before
+// decimation so sibilants don't fold back as a metallic buzz after pitch
+// lifting. The two phases are spaced by 1.5 source samples.
+const taps = 24
+const phases = [0, 0.5].map((fraction) => {
+  const weights = Float64Array.from({ length: taps }, (_, i) => {
+    const t = i - 12 + fraction
+    const cutoff = 6500 / 12000
+    const sinc = t === 0 ? cutoff : Math.sin(Math.PI * t * cutoff) / (Math.PI * t)
+    return sinc * (0.5 + 0.5 * Math.cos((Math.PI * t) / 12))
+  })
+  const sum = weights.reduce((a, b) => a + b, 0)
+  return weights.map((w) => w / sum)
+})
+
+// Keep filter history across every transport boundary. A stream passes
+// complete groups of three samples except for the very last block.
+export function callResampler() {
+  const history = new Int16Array(32)
+  let cursor = 0
+  return (raw: Int16Array) => {
+    const out = new Int16Array(Math.floor((raw.length * 2) / 3))
+    let j = 0
+    for (let i = 0; i < raw.length; i++) {
+      history[cursor & 31] = raw[i]
+      const phase = i % 3
+      if (phase < 2 && j < out.length) {
+        const weights = phases[phase]
+        let value = 0
+        for (let k = 0; k < taps; k++) value += weights[k] * history[(cursor - k) & 31]
+        out[j++] = Math.max(-32768, Math.min(32767, Math.round(value)))
+      }
+      cursor++
+    }
+    return out
+  }
+}
+
 // One UTF-8 JSON line followed by 24 kHz linear PCM. A network read may
 // split even one sample. Process 100 ms at a time to bound JS work.
 export async function readCall(
   response: Response,
   valid: () => boolean,
-  play: (chunk: Int16Array) => Promise<void>,
+  play: (chunk: Int16Array, studio: boolean) => Promise<void>,
 ) {
   if (
     response.headers.get('content-type') !== 'application/x-nibloft-call' ||
@@ -29,20 +67,17 @@ export async function readCall(
 export async function readFrames(
   reader: { read(): Promise<{ done: boolean; value?: Uint8Array }>; cancel(): Promise<void> },
   valid: () => boolean,
-  play: (chunk: Int16Array) => Promise<void>,
+  play: (chunk: Int16Array, studio: boolean) => Promise<void>,
 ) {
   let pending: Uint8Array = new Uint8Array(0),
     reply = '',
     bytes = 0
+  const convert = callResampler()
+  let studio = false
   let initial = 2
   async function emit(block: Uint8Array) {
     const raw = new Int16Array(block.buffer, block.byteOffset, block.length / 2)
-    const samples = new Int16Array(Math.floor((raw.length * 2) / 3))
-    for (let i = 0; i < samples.length; i++) {
-      const j = Math.floor(i * 1.5)
-      samples[i] = i % 2 ? (raw[j] + raw[j + 1]) / 2 : raw[j]
-    }
-    await play(samples)
+    await play(convert(raw), studio)
   }
   try {
     for (;;) {
@@ -60,7 +95,9 @@ export async function readFrames(
         const at = pending.indexOf(10)
         if (at > 16000 || (at < 0 && pending.length > 16000)) throw Error('header')
         if (at < 0) continue
-        const line = JSON.parse(new TextDecoder().decode(pending.subarray(0, at))).reply
+        const header = JSON.parse(new TextDecoder().decode(pending.subarray(0, at)))
+        const line = header.reply
+        studio = header.studio === true
         if (typeof line !== 'string' || !line.trim() || line.length > 3000 || unsafeReply(line))
           throw Error('reply')
         reply = line

@@ -75,6 +75,7 @@ test('student login is separate from grants, nonce checked by Auth, only receipt
     redirect: 'manual',
   })
   const redirect = new URL(callback.headers.get('location'))
+  assert.equal(redirect.protocol, 'nibloft:')
   assert.equal(redirect.hostname, 'signin')
   assert.deepEqual([...redirect.searchParams.keys()], ['receipt'])
   const claim = { app: 'google', op: 'claim', state, verifier, receipt: redirect.searchParams.get('receipt') }
@@ -141,4 +142,99 @@ test('Google credentials and pending authorisations are bound to the approved st
   assert.notEqual((await post(refresh, '')).status, 200)
   assert.equal(refreshes, 0)
   assert.equal((await post(refresh, owner)).access, 'token')
+})
+
+test('signed-in students cannot use legacy Slack grants or replay a different student’s channel', async () => {
+  const configuration = {
+    ...env,
+    SLACK_CLIENT_ID: 'id',
+    SLACK_CLIENT_SECRET: 'server-only',
+    SLACK_TWO_WAY: '1',
+  }
+  let reads = 0
+  const broker = connections(async (url) => {
+    if (url.endsWith('oauth.v2.access'))
+      return Response.json({
+        ok: true,
+        scope: 'incoming-webhook,channels:history,chat:write',
+        access_token: 'mock',
+        team: { name: 'Test' },
+        bot_user_id: 'U123',
+        incoming_webhook: { channel_id: 'C123', channel: '#demo' },
+      })
+    reads++
+    return Response.json({ ok: true, messages: [] })
+  }, configuration)
+  const post = (input, who) =>
+    broker.handle(input, new AbortController().signal, (status, result) => ({ status, ...result }), who)
+  const slack = { ...start, app: 'slack' }
+  assert.equal((await post(slack, owner)).status, 403)
+  const { state } = await post({ ...slack, twoWay: true }, owner)
+  let receipt
+  broker.callback('/connect/callback/slack?state=' + state + '&code=code', {
+    writeHead: (_, headers) => (receipt = new URL(headers.Location).searchParams.get('receipt')),
+    end() {},
+  })
+  const { label, handle } = await post({ app: 'slack', op: 'claim', state, verifier, receipt }, owner)
+  const read = { app: 'slack', op: 'history', label, handle }
+  for (const other of ['', 'other']) assert.notEqual((await post(read, other)).status, 200)
+  assert.equal(reads, 0)
+  assert.equal((await post(read, owner)).status, 200)
+  assert.equal(reads, 1)
+})
+test('active call guard rechecks ownership, closes revoked sessions, and stops after disposal', async () => {
+  const { watchStudent } = require('../live.cjs')
+  for (const result of [{ status: 403 }, { status: 503 }, { status: 200, owner: 'other' }]) {
+    let checks = 0
+    const closed = Promise.withResolvers()
+    const stop = watchStudent(
+      async () => (++checks === 1 ? { status: 200, owner } : result),
+      owner,
+      closed.resolve,
+      3,
+    )
+    await closed.promise
+    stop()
+    assert.equal(checks, 2)
+  }
+  let touched = false
+  const stop = watchStudent(
+    async () => {
+      touched = true
+    },
+    owner,
+    () => {
+      touched = true
+    },
+    1,
+  )
+  stop()
+  await new Promise((r) => setTimeout(r, 12))
+  assert.equal(touched, false)
+})
+test('test counter records only successful student generations and never stores the prompt', async (t) => {
+  const records = []
+  const app = fromEnvironment(
+    { ...env, STUDENT_TEST_CREDITS: '1', SARVAM_API_KEY: 'mock' },
+    async (url, opts) => {
+      if (url.endsWith('/rpc/student_access')) return Response.json({ status: 'ok', owner })
+      if (url.endsWith('/rpc/student_test_credits')) {
+        records.push([JSON.parse(opts.body), opts.headers.Authorization])
+        return Response.json({ status: 'ok' })
+      }
+      return Response.json({ choices: [{ message: { content: 'Hi!' } }] })
+    },
+  )
+  await new Promise((r) => app.listen(0, '127.0.0.1', r))
+  t.after(() => app.close())
+  const post = (text) =>
+    fetch('http://127.0.0.1:' + app.address().port + '/chat', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, level: 5, who: 0, language: 'en-IN', history: [] }),
+    })
+  assert.equal((await post('I am 14 years old')).status, 403)
+  assert.equal((await post('')).status, 400)
+  assert.equal((await post('Hello')).status, 200)
+  assert.deepEqual(records, [[{ operation: 'chat' }, 'Bearer ' + access]])
 })

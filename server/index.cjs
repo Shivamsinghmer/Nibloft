@@ -7,6 +7,8 @@ const {
   urgent,
 } = require('../supabase/functions/_shared/guardrails.ts')
 const { studentAccess } = require('./students.cjs')
+const { cleanPhoto, photoReply } = require('./photo.cjs')
+const { billing } = require('./billing.cjs')
 const sarvam = require('./sarvam.cjs')
 const { agentConfig, createSession } = require('./agents.cjs')
 const http = require('node:http')
@@ -14,6 +16,7 @@ const { world, globalChat, globalSpeak } = require('./international.cjs')
 const { buildMessages, replyLanguage, wrongScript } = require('./messages.cjs')
 const { systemSpeech } = require('./system-speech.cjs')
 const { attachVoice, speak } = require('./voice.cjs')
+const { studioVoices, sendStudio } = require('./studio.cjs')
 const { liveReplies, callStyle } = require('./live-reply.cjs')
 function server(
   key = process.env.SARVAM_API_KEY,
@@ -29,6 +32,7 @@ function server(
   if (hosted && env.STUDENT_ONLY !== '1' && !/^[a-zA-Z0-9_-]{32,128}$/.test(accessToken))
     throw Error('Set a strong NIBLOFT_ACCESS_TOKEN')
   const students = studentAccess(request, env, accessToken)
+  const credits = billing(env, request)
   const signins = []
   let active = 0
   const recent = []
@@ -46,6 +50,7 @@ function server(
   const upstream = request
   const pool = hosted && request === fetch && key ? require('./voice-pool.cjs').voicePool() : undefined
   request = (url, options) => upstream(url, { ...options, redirect: 'error' })
+  const studio = credits.reserve && studioVoices(env, request)
   const broker = require('./connections.cjs').connections(request, env)
   key = key?.trim()
   // Existing single-key installations can continue to use one Sarvam subscription.
@@ -101,18 +106,19 @@ function server(
         return end(200, {
           service: 'nibloft',
           regional: Boolean(key),
-          agents: agents.map(Boolean),
+          agents: owner ? agents.map(() => false) : agents.map(Boolean),
           international: Boolean(international),
           multilingualChat: Boolean(key),
           model: key ? sarvam.model : null,
         })
       const url = new URL('http://' + host)
       const path = req.url.split('?')[0]
+      const billingRoute = hosted && ['/billing/test', '/billing/play', '/billing/balance'].includes(path)
       if (
         req.method !== 'POST' ||
         (!signingIn &&
-          !(hosted && path === '/connect') &&
-          !['/chat', '/speak', '/transcribe', '/agent-session'].includes(path))
+          !(hosted && (path === '/connect' || billingRoute)) &&
+          !['/chat', '/photo', '/speak', '/transcribe', '/agent-session'].includes(path))
       )
         return end(404, {})
       if (!hosted && req.headers.origin !== 'http://' + host) return end(403, {})
@@ -120,25 +126,62 @@ function server(
       res.on('close', () => controller.abort())
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
       try {
+        async function meter(kind, units = 1) {
+          if (!owner || !credits.reserve) return true
+          if (kind === 'speech' && credits.covered(owner, req.headers['x-nibloft-call'])) return true
+          const hold = await credits.reserve(owner, kind, units)
+          if (hold.status !== 200) {
+            end(hold.status, { error: hold.status === 402 ? 'credits' : 'unavailable', meter: kind })
+            return false
+          }
+          if (res.destroyed || signal.aborted) {
+            void hold.settle(false)
+            return false
+          }
+          res.once('finish', () => void hold.settle(res.statusCode === 200))
+          res.once('close', () => void hold.settle(res.writableFinished && res.statusCode === 200))
+          return true
+        }
         if (path === '/transcribe') {
           url.search = req.url.slice(path.length)
-          return await sarvam.transcribe(req, url, transcriptionKey, pool?.request ?? request, signal, end)
+          return await sarvam.transcribe(
+            req,
+            url,
+            transcriptionKey,
+            pool?.request ?? request,
+            signal,
+            end,
+            owner && credits.reserve ? (seconds) => meter('speech', seconds) : undefined,
+          )
         }
-        if (!signingIn && !key && !international && path !== '/connect') return end(404, {})
+        if (!signingIn && !key && !international && path !== '/connect' && !billingRoute) return end(404, {})
         if (req.url !== path || req.headers['content-type']?.split(';')[0] !== 'application/json')
           return end(403, {})
-        if (Number(req.headers['content-length']) > 66000) return end(413, {})
+        const photo = path === '/photo'
+        if (photo && (!owner || !key || !credits.reserve)) return end(403, {})
+        const limit = photo ? 710000 : 66000
+        if (Number(req.headers['content-length']) > limit) return end(413, {})
         let raw = ''
         let size = 0
         req.setEncoding('utf8')
         for await (const chunk of req) {
           size += Buffer.byteLength(chunk)
-          if (size > 66000) return end(413, {})
+          if (size > limit) return end(413, {})
           raw += chunk
         }
         const input = JSON.parse(raw)
         if (!input || typeof input !== 'object' || Array.isArray(input)) return end(400, {})
         if (signingIn) return await broker.handle(input, signal, end, '', students.login)
+        if (billingRoute) {
+          if (Object.keys(input).length) return end(400, {})
+          return await credits.status(
+            owner,
+            path.slice(9),
+            signal,
+            () => students.balance(req.headers.authorization),
+            end,
+          )
+        }
         if (path === '/connect') return await broker.handle(input, signal, end, owner)
         if (owner && path === '/agent-session') return end(404, {})
         if (path === '/agent-session') {
@@ -150,6 +193,9 @@ function server(
           }
           return await createSession(agents, input, request, signal, end)
         }
+        // Reject retired selections before reserving any read-aloud credits.
+        if (path === '/speak' && (input.language === 'auto' || !replyLanguage(input.language)))
+          return end(400, {})
         if (
           path === '/speak' &&
           typeof input.text === 'string' &&
@@ -160,6 +206,18 @@ function server(
         // Only clients explicitly selecting the existing account use this path.
         // Old clients and clients selecting another provider keep their original route.
         const multilingual = world(input.language) && input.provider === 'Sarvam' && Boolean(key)
+        if (path === '/speak' && owner && credits.reserve) {
+          if (typeof input.text !== 'string' || !input.text.trim() || input.text.length > 3000)
+            return end(400, {})
+          // Estimate read-aloud at 400 characters per minute. Local device playback is free.
+          if (!(await meter('speech', Math.ceil((Array.from(input.text).length * 60) / 400)))) return
+        }
+        if (studio && owner && path === '/speak' && input.studio === true) {
+          const paid = input.companion === 'lumi' || input.companion === 'dash'
+          if (paid && !(await credits.pro(owner, signal))) return end(403, { error: 'pro' })
+          const audio = await studio(input, signal, !!req.headers['x-nibloft-call'], paid)
+          if (audio) return await sendStudio(audio, res, signal)
+        }
         if (multilingual && req.url === '/speak') return await systemSpeech(input, res, end, signal)
         const globalRoute = !multilingual && (world(input.language) || !key)
         if (input.provider !== undefined && input.provider !== (globalRoute ? 'OpenAI' : 'Sarvam'))
@@ -208,6 +266,52 @@ function server(
           (input.draft !== undefined && typeof input.draft !== 'boolean')
         )
           return end(400, {})
+        const dash = input.companion === 'dash'
+        const lumi = input.companion === 'lumi'
+        const cleaned = photo && cleanPhoto(input.image)
+        if (photo && !cleaned) return end(415, {})
+        if (
+          photo &&
+          (mode !== 'auto' ||
+            history.length ||
+            memories.length ||
+            input.plan ||
+            input.draft ||
+            input.appPlan ||
+            input.call)
+        )
+          return end(400, {})
+        if (!photo && input.image !== undefined) return end(400, {})
+        if ((dash && who !== 0) || (lumi && who !== 2)) return end(400, {})
+        if (photo || lumi || dash) {
+          try {
+            if (!(await credits.pro(owner, signal))) return end(403, { error: 'pro' })
+          } catch {
+            return end(503, {})
+          }
+        }
+        if (owner && credits.reserve) {
+          // A client flag alone cannot turn a chat or plan into a free call.
+          const inCall =
+            input.call === true &&
+            !photo &&
+            mode === 'auto' &&
+            !input.plan &&
+            !input.draft &&
+            !input.appPlan &&
+            !input.localTime
+          if (inCall && credits.covered(owner, req.headers['x-nibloft-call'])) {
+            // Already timed by this owner's open voice socket.
+          } else if (inCall && input.stream === true) {
+            if (!(await meter('speech', 15))) return
+          } else if (!(await meter(photo ? 'photo' : 'chat'))) return
+        } else if (owner) {
+          // Count successful replies only, after guardrails. Never block a
+          // student on a test counter. Failed streams are not settled.
+          res.once('finish', () => {
+            if (res.statusCode === 200) void students.record(req.headers.authorization, 'chat')
+          })
+        }
         if (input.appPlan !== undefined) {
           const { planningMessages, safePlan } = require('./app-plan.cjs')
           const requestPlan = planningMessages(text, input.appPlan)
@@ -225,9 +329,29 @@ function server(
         const spoken =
           input.call === true && mode === 'auto' && !input.localTime && !multilingual && !globalRoute
         const messages = buildMessages(
-          { who, level, mode, language, history, text, memories, spoken },
+          {
+            who,
+            level,
+            mode,
+            language,
+            history,
+            text,
+            memories,
+            spoken,
+            companion: dash ? 'dash' : lumi ? 'lumi' : undefined,
+          },
           globalRoute,
         )
+        if (photo) {
+          try {
+            const reply = await photoReply(key, request, messages[0].content, text, cleaned, signal)
+            if (!reply) return end(502, {})
+            if (unsafeReply(reply) || containsSecret(reply)) return end(422, {})
+            return end(200, { reply })
+          } catch {
+            return end(502, {})
+          }
+        }
         if (spoken) messages[0].content += callStyle
         if (mode === 'think' && input.draft === true) {
           messages[0].content +=
@@ -285,6 +409,15 @@ function server(
           ) {
             const text = reply.trim().replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
             const locale = language === 'auto' ? (/[\u0900-\u097f]/.test(text) ? 'hi-IN' : 'en-IN') : language
+            if (studio && owner && input.studio === true) {
+              const audio = await studio(
+                { level, who, text, language: locale, companion: input.companion, studio: true },
+                signal,
+                true,
+                lumi || dash,
+              )
+              if (audio) return await sendStudio(audio, res, signal, text)
+            }
             return await speak(
               { level, who, text, language: locale },
               key,
@@ -314,9 +447,11 @@ function server(
       students.verify,
       transcriptionKey,
       dial,
-      key ? liveReplies(key, pool?.request ?? request, reserve) : undefined,
+      key ? liveReplies(key, pool?.request ?? request, reserve, studio) : undefined,
       pool?.warm,
       pool && !dial ? () => require('./live-speech.cjs').liveSpeech(key) : undefined,
+      students.record,
+      credits.reserve,
     )
   if (pool) app.once('close', () => void pool.close())
   return app

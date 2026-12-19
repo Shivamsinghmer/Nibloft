@@ -23,12 +23,38 @@ export function registerStudentToken(resolve: (marker: string) => Promise<string
 }
 async function headers(code = credential): Promise<Record<string, string>> {
   if (!hosted) return { Origin: api }
+  if (process.env.EXPO_PUBLIC_STUDENT_ONLY !== '0' && !code.startsWith('student:')) throw Error('access')
   if (code.startsWith('student:')) code = (await getStudentToken?.(code)) ?? ''
   if (!code) throw Error('access')
   return { Authorization: 'Bearer ' + code }
 }
 export type Provider = 'Sarvam' | 'OpenAI'
-export type Identity = { level: number; who: number; language: string }
+export function voiceChoice(prefs: {
+  who: number
+  level: number
+  studio?: boolean
+  lumi?: boolean
+  dash?: boolean
+}) {
+  const companion =
+    prefs.who === 0 && prefs.dash
+      ? ('dash' as const)
+      : prefs.who === 2 && prefs.lumi
+        ? ('lumi' as const)
+        : undefined
+  return {
+    ...(prefs.studio && prefs.level >= 5 ? { studio: true } : {}),
+    ...(companion ? { companion } : {}),
+  }
+}
+export type Identity = {
+  studio?: boolean
+  companion?: 'lumi' | 'dash'
+  session?: string
+  level: number
+  who: number
+  language: string
+}
 export async function liveSocket(identity: Identity) {
   if (!hosted || ![5, 6, 7].includes(identity.level)) throw Error('disabled')
   const url =
@@ -70,16 +96,22 @@ async function post(path: string, identity: Identity, body: object, signal: Abor
     (Array.isArray(data.memories) && data.memories.some((v) => typeof v !== 'string' || privateNote(v)))
   )
     throw Error('guardrail')
+  const { session, ...details } = identity
   const response = await transport(api + path, {
     method: 'POST',
     redirect: 'error',
-    headers: { ...(await headers()), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...identity, ...body }),
+    headers: {
+      ...(await headers()),
+      ...(session ? { 'X-Nibloft-Call': session } : {}),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ...details, ...body }),
     signal,
   }).catch(() => {
     throw Error('connection')
   })
   if (response.status === 401) throw Error('access')
+  if (response.status === 402) throw Error('credits')
   if (response.status >= 500 || response.status === 408) throw Error('connection')
   if (!response.ok) throw Error('response')
   return response
@@ -154,6 +186,24 @@ export async function draftStep(
     return reply.trim().slice(0, 3000) as string
   })
 }
+export async function photoReply(
+  identity: Identity,
+  text: string,
+  image: string,
+  companion: 'lumi' | 'dash' | undefined,
+  signal: AbortSignal,
+) {
+  const r = await post(
+    '/photo',
+    identity,
+    { text, image, history: [], ...(companion ? { companion } : {}) },
+    signal,
+  )
+  const result = await r.json()
+  if (typeof result.reply !== 'string' || !result.reply.trim() || unsafeReply(result.reply))
+    throw Error('guardrail')
+  return result.reply.trim() as string
+}
 export async function agentReply(
   identity: Identity,
   text: string,
@@ -164,6 +214,7 @@ export async function agentReply(
   localTime: string,
   plan: boolean,
   memories: string[] = [],
+  companion?: 'lumi' | 'dash',
 ): Promise<{ reply?: string; action?: unknown }> {
   const response = await post(
     '/chat',
@@ -171,6 +222,7 @@ export async function agentReply(
     {
       text,
       history: history.slice(-10),
+      ...(companion ? { companion } : {}),
       mode: listen ? 'listen' : 'auto',
       provider,
       ...(listen ? {} : { localTime, plan }),
@@ -234,7 +286,11 @@ export async function ask(
 export async function synthesize(identity: Identity, text: string, provider: Provider, signal: AbortSignal) {
   const response = await post('/speak', identity, { text, provider }, signal)
   if (!response.headers.get('content-type')?.startsWith('audio/pcm')) throw Error('audio')
-  return { pcm: await response.arrayBuffer(), rate: Number(response.headers.get('x-audio-rate')) }
+  return {
+    pcm: await response.arrayBuffer(),
+    rate: Number(response.headers.get('x-audio-rate')),
+    studio: response.headers.get('x-nibloft-voice') === 'studio',
+  }
 }
 export async function transcribe(
   identity: Identity,
@@ -247,12 +303,17 @@ export async function transcribe(
     api + '/transcribe?level=' + identity.level + '&language=' + encodeURIComponent(identity.language),
     {
       method: 'POST',
-      headers: { 'Content-Type': wave ? 'audio/wav' : 'audio/mp4', ...(await headers()) },
+      headers: {
+        'Content-Type': wave ? 'audio/wav' : 'audio/mp4',
+        ...(identity.session ? { 'X-Nibloft-Call': identity.session } : {}),
+        ...(await headers()),
+      },
       redirect: 'error',
       body: recording,
       signal,
     },
   )
+  if (res.status === 402) throw Error('credits')
   if (!res.ok) throw Error('transcribe')
   const { transcript } = await res.json()
   if (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 700)

@@ -1,3 +1,4 @@
+import { scrolling } from '../components/Motion'
 import React, { useEffect, useState } from 'react'
 import { View, ScrollView, Animated, Easing } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -177,6 +178,7 @@ export function Pairs({ embedded = false }: { embedded?: boolean }) {
     <View style={{ flex: 1, backgroundColor: '#201C43' }}>
       <Horizon who={who} tall shaded />
       <ScrollView
+        {...scrolling}
         contentContainerStyle={[
           s.wrap,
           {

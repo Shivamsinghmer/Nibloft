@@ -1,7 +1,14 @@
 import { decodeAutomation } from './services/routineSpec.ts'
+import { currentLanguage, lastLanguageSlot, retiredLanguage } from './data/languageSlots.ts'
 import { urgent } from '../supabase/functions/_shared/guardrails.ts'
 import type { Action } from './services/actions'
 export type Preferences = {
+  legacyBookLang?: number
+  homeRooms?: number[]
+  dash?: boolean
+  dashRoom?: number
+  lumi?: boolean
+  lumiRoom?: number
   setup?: boolean
   deviceFirst?: boolean
   routine?: import('./services/day').Routine
@@ -10,8 +17,17 @@ export type Preferences = {
   level: number
   year: number
   paused: boolean
+  studio?: boolean
   sound: boolean
   ready: boolean
+}
+// Stable room slots correspond to the sky loft, tree library and moon room.
+// Each companion starts in its original room, including on older installations.
+export function homeRooms(value: unknown): number[] {
+  return [0, 1, 2].map((fallback) => {
+    const room = Array.isArray(value) ? value[fallback] : undefined
+    return Number.isInteger(room) && room >= 0 && room <= 5 ? room : fallback
+  })
 }
 export const initial: Preferences = {
   lang: 1,
@@ -35,6 +51,7 @@ export type Task = {
   daily?: boolean
 }
 export type Message = {
+  photo?: string
   text: string
   mine: boolean
   scene?: number
@@ -115,7 +132,7 @@ export const colours = [
 ]
 export const voices = ['Playful and energetic', 'Curious storyteller', 'Gentle listener']
 export function voiceIndex(who: number, lang: number, scene: number) {
-  return (who * 36 + lang - 1) * 3 + scene
+  return (who * lastLanguageSlot + lang - 1) * 3 + scene
 }
 export function dueTime(now: number, minutes: number) {
   if (minutes > 0) return now + minutes * 60000
@@ -238,7 +255,7 @@ export function decodeProfile(raw: string | null) {
     !prefs ||
     !Number.isInteger(prefs.lang) ||
     prefs.lang < 1 ||
-    prefs.lang > 36 ||
+    prefs.lang > lastLanguageSlot ||
     ![0, 1, 2].includes(prefs.who) ||
     !Number.isInteger(prefs.level) ||
     prefs.level < (prefs.ready ? 0 : -1) ||
@@ -251,7 +268,17 @@ export function decodeProfile(raw: string | null) {
     throw new Error('Invalid profile')
   }
   const { lang, who, level, year, sound, paused, ready } = prefs
-  const preferences: Preferences = { lang, who, level, year, sound, paused, ready }
+  const preferences: Preferences = { lang: currentLanguage(lang), who, level, year, sound, paused, ready }
+  const bookLang = retiredLanguage(lang) ? lang : prefs.legacyBookLang
+  if (ready && level >= 5 && retiredLanguage(bookLang)) preferences.legacyBookLang = bookLang
+  if (ready && level >= 5 && prefs.studio === true) preferences.studio = true
+  if (ready && who === 0 && prefs.dash === true) preferences.dash = true
+  if (ready && Number.isInteger(prefs.dashRoom) && prefs.dashRoom >= 0 && prefs.dashRoom <= 5)
+    preferences.dashRoom = prefs.dashRoom
+  if (ready && who === 2 && prefs.lumi === true) preferences.lumi = true
+  if (ready && Number.isInteger(prefs.lumiRoom) && prefs.lumiRoom >= 0 && prefs.lumiRoom <= 5)
+    preferences.lumiRoom = prefs.lumiRoom
+  if (ready && Array.isArray(prefs.homeRooms)) preferences.homeRooms = homeRooms(prefs.homeRooms)
   if (ready && prefs.setup === true) preferences.setup = true
   if (ready && prefs.deviceFirst === true) preferences.deviceFirst = true
   const r = prefs.routine

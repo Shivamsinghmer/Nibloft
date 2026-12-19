@@ -19,7 +19,7 @@ export function RecoveryNotice({ title, detail, symbol, action, close, quiet, id
   const brands = marksIn(title)
   return (
     <Enter
-      fade
+      kind="fade"
       style={{
         borderWidth: 1,
         borderColor: quiet ? '#DCD6F3' : '#EAD8BD',

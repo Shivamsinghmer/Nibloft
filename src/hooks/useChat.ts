@@ -39,7 +39,7 @@ import {
 import type { useRecall } from './useRecall'
 import { useLiveReplies } from './useLiveReplies'
 import { liveEligible } from '../services/livePreference'
-import { agentReply } from '../services/api'
+import { agentReply, photoReply } from '../services/api'
 import {
   activityNames,
   localAction,
@@ -68,6 +68,8 @@ export function useChat(
   audible.current = chatVisible && prefs.sound
   const [messages, setMessages] = useState<Message[]>([])
   const [appContext] = useState(appThread)
+  const [photo, attachPhoto] = useState('')
+  const [photoError, photoNotice] = useState('')
   const [draft, write] = useState('')
   const [missed, setMissed] = useState<{ text: string; reason: ChatFailure | 'draft' }[]>([])
   const [callExit, setCallExit] = useState<CallExit>()
@@ -150,6 +152,8 @@ export function useChat(
   const job = useRef<AbortController | null>(null)
   useEffect(() => () => job.current?.abort(), [])
   function clearChat() {
+    attachPhoto('')
+    photoNotice('')
     setVoiceExcerpt(undefined)
     setMissed([])
     setCallExit(undefined)
@@ -164,6 +168,69 @@ export function useChat(
     setMessages([])
     write('')
     listen(false)
+  }
+  async function sendPhoto() {
+    if (!photo || !live || level < 5 || restricted || waiting || job.current) return
+    const text = draft.trim() || t('What’s in this photo?')
+    if (intentOf(text, match) === 'danger' || underageDisclosure(text)) {
+      attachPhoto('')
+      photoNotice('')
+      return send(text)
+    }
+    if (containsSecret(text) || unsafeInstruction(text)) {
+      photoNotice('Please remove sensitive information.')
+      return
+    }
+    stop()
+    appContext.clear()
+    photoNotice('')
+    planMode(false)
+    recall.select(undefined)
+    recall.share(false)
+    const controller = new AbortController()
+    job.current = controller
+    wait(true)
+    try {
+      const reply = await boundedReply(
+        controller.signal,
+        (signal) =>
+          photoReply(
+            { who, level, language: language[0] },
+            text,
+            photo,
+            prefs.dash ? 'dash' : prefs.lumi ? 'lumi' : undefined,
+            signal,
+          ),
+        35000,
+      )
+      if (job.current !== controller || controller.signal.aborted) return
+      // The full image stays in this session only. Neither turn enters recall, tool routing or future provider history.
+      setMessages((previous) => [
+        ...previous.map((m, i) =>
+          m.photo && i < previous.length - 6
+            ? { ...m, photo: undefined, text: t('Photo') + ' · ' + m.text }
+            : m,
+        ),
+        { mine: true, text, photo },
+        { mine: false, text: reply, remote: true, motion: 1 },
+      ])
+      write('')
+      attachPhoto('')
+    } catch (error) {
+      if (job.current === controller)
+        photoNotice(
+          error instanceof Error && error.message === 'credits'
+            ? 'Monthly photo limit reached. Your photo is still attached.'
+            : controller.signal.aborted
+              ? 'Stopped. Photo still attached.'
+              : 'Could not send. Check Pro and your connection, then try again.',
+        )
+    } finally {
+      if (job.current === controller) {
+        job.current = null
+        wait(false)
+      }
+    }
   }
   async function send(value: string, forced?: number, mode = false) {
     const text = value.trim()
@@ -394,6 +461,7 @@ export function useChat(
               localTime(new Date()),
               wantsPlan,
               attached,
+              prefs.dash ? 'dash' : prefs.lumi ? 'lumi' : undefined,
             ),
           35000,
         )
@@ -467,8 +535,8 @@ export function useChat(
     if (live && chatVisible && !wantsPlan && local?.type === 'tool' && answer.action === local)
       offerLookup(local)
     setMessages((current) => [...current.filter((m) => m !== mine), mine, answer])
-    if (answer.remote && audible.current) void speakReply(answer.text, answer.motion)
-    if (prefs.sound && answer.scene !== undefined) speak(who, answer.scene, expression)
+    if (answer.remote && audible.current) void speakReply(answer.text, answer.motion, true)
+    else if (prefs.sound && answer.scene !== undefined) speak(who, answer.scene, expression)
   }
   // Only a local proposal is shown after a call. Never store or send the
   // surrounding transcript as part of chat history or automatic memories.
@@ -541,6 +609,11 @@ export function useChat(
     closePlan,
     resolveTool,
     messages,
+    photo,
+    attachPhoto,
+    photoError,
+    photoNotice,
+    sendPhoto,
     draft,
     write,
     listening,

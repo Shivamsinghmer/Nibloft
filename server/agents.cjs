@@ -6,7 +6,6 @@ const languages = new Map([
   ['auto', 'English'],
   ['en-IN', 'English'],
   ['hi-IN', 'Hindi'],
-  ['hinglish', 'Hindi'],
 ])
 
 // Only the server chooses the workspace, mascot and committed version.

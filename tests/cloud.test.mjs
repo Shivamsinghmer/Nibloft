@@ -1,3 +1,4 @@
+import { lastLanguageSlot } from '../src/data/languageSlots.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
@@ -10,7 +11,7 @@ const file = (name) =>
 test('cloud controls cover every selectable language', () => {
   const copy = file('cloud-copy')
   assert.equal(file('key-labels').length, copy.length)
-  assert.equal(copy.length, file('languages').length - 1)
+  assert.equal(copy.length, lastLanguageSlot)
   for (const row of copy) {
     assert.equal(row.length, 6)
     assert.ok(row.every((s) => s.trim()))

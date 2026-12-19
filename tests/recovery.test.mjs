@@ -1,3 +1,4 @@
+import { lastLanguageSlot } from '../src/data/languageSlots.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -104,7 +105,7 @@ test('provider errors have safe messages and never echo raw error text', () => {
 test('all language choices include every recovery label', () => {
   const json = (name) => JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url)))
   const copy = json('recovery-copy')
-  assert.equal(copy.length, json('languages').length - 1)
+  assert.equal(copy.length, lastLanguageSlot)
   for (const row of copy) {
     assert.equal(row.length, copy[0].length)
     assert.ok(row.every((x) => x.trim()))

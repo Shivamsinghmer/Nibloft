@@ -1,6 +1,7 @@
 import { useCallQuestion } from '../hooks/useCallQuestion'
 import { spokenAddress } from '../services/callQuestions'
 import React, { useEffect, useRef, useState } from 'react'
+import { reviewFacts } from '../services/agentProgress'
 import { Alert } from '../services/dialogs'
 import { TextInput, View } from 'react-native'
 import { useSession } from '../hooks/useSession'
@@ -14,6 +15,7 @@ import { WorkspacePreview } from './WorkspacePreview'
 import { Action, Txt, styles as s, sub, purple } from '../ui'
 
 type Props = {
+  direct: boolean
   followRead?: (text: string) => boolean
   capture: (item: import('../services/lookups').Entry) => void
   chatResult: boolean
@@ -32,6 +34,7 @@ type Props = {
 }
 
 export function GoogleEditor({
+  direct,
   followRead,
   capture,
   draft,
@@ -56,6 +59,7 @@ export function GoogleEditor({
     reply = w.kind === 'reply'
   const allowed =
     !!account && (w.kind === 'read' || !!account.twoWay) && live && !restricted && level >= 5 && !busy
+  const guided = draft.workflow?.guided || direct
   const label = (send: boolean) =>
     t(
       isMail
@@ -79,14 +83,23 @@ export function GoogleEditor({
     const snapshot = { ...w, send }
     if (!validWork(snapshot, draft.app, a.id, Date.now())) return
     const deadline = Date.now() + 120000
+    const details = [
+      { icon: 'key', active: true, label: apps[draft.app], value: a.label },
+      ...(w.to || (reply && w.source?.sender)
+        ? [
+            {
+              icon: 'send',
+              active: true,
+              label: t('Recipient'),
+              value: [reply ? w.source?.sender : '', w.to].filter(Boolean).join(' → '),
+            },
+          ]
+        : []),
+      { icon: 'page', active: true, label: t(isMail ? 'Subject' : 'Title'), value: w.title },
+    ]
     const message = [
-      a.label,
-      reply ? w.source?.sender : undefined,
-      w.to ? '→ ' + w.to : '',
       share ? role : shared,
       isMail && draft.workflow?.link ? t('Sharing this link keeps existing file permissions.') : undefined,
-      t('Check the result'),
-      w.title,
       !isMail && w.source ? 'https://drive.google.com/open?id=' + w.source.id : '',
       w.file ? [w.file.before, '↓'].join('\n') : '',
       part ? [part.add ? t('Add') : part.label, part.text, '↓'].filter(Boolean).join('\n') : '',
@@ -108,8 +121,8 @@ export function GoogleEditor({
       label(send) + ' · ' + (w.format ? formats[w.format].name : apps[draft.app]),
       message,
       [
-        { text: t('Cancel'), style: 'cancel', onPress: draft.workflow?.guided ? dismiss : undefined },
-        ...(draft.workflow?.guided ? [{ text: t('Edit') }] : []),
+        { text: t('Cancel'), style: 'cancel', onPress: guided ? dismiss : undefined },
+        ...(guided ? [{ text: t('Edit') }] : []),
         {
           text: label(send),
           onPress: () =>
@@ -155,8 +168,9 @@ export function GoogleEditor({
             }),
         },
       ],
-      undefined,
+      details,
       trail,
+      reviewFacts({ ...draft, google: snapshot }),
     )
   }
   const answered = useRef(false)
@@ -186,11 +200,10 @@ export function GoogleEditor({
   }, [w])
   const offered = useRef(false)
   useEffect(() => {
-    if (offered.current || !draft.workflow?.guided || !allowed || !account || reading || signal.aborted)
-      return
+    if (offered.current || !guided || !allowed || !account || reading || signal.aborted) return
     offered.current = true
     if (validWork(w, draft.app, account.id, Date.now())) preview(!!w.send)
-  }, [allowed, account?.id])
+  }, [allowed, account?.id, guided])
   function assist() {
     if (!notes.trim() || !permittedText(notes) || busy || !live || restricted || level < 5) return
     stop()

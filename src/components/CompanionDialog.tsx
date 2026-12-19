@@ -1,10 +1,12 @@
+import { duration } from '../services/motion'
+import { scrolling, glide } from './Motion'
 import { AppMarks, marksIn } from './AppMarks'
+import { AgentPlan } from './AgentPlan'
 import { WorkActivity } from './WorkActivity'
 import React, { useEffect, useRef } from 'react'
 import {
   Animated,
   AppState,
-  Easing,
   Image,
   Keyboard,
   Pressable,
@@ -16,8 +18,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { currentDialog, decideDialog, type Dialog } from '../services/dialogs'
 import { Icon, Mascot, Tap, Txt, ink, paper, purple, rooms, useTheme } from '../ui'
-
-const ease = Easing.bezier(0.22, 1, 0.36, 1)
 
 // Keep the measured text and the native label at the same scale even when
 // Android changes its font settings with an approval already on screen.
@@ -40,14 +40,19 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
   const insets = useSafeAreaInsets()
   const progress = useRef(new Animated.Value(still ? 1 : 0)).current
   const busy = useRef(false)
-  const { title, message, buttons } = dialog
+  const { title, message, buttons, review } = dialog
+  const external = review?.kind === 'deliver' || review?.kind === 'share'
+  const badge =
+    review && t(review.kind === 'read' ? 'Read only' : external ? 'Review before sending' : 'Save changes')
+  const badgeColor = external ? '#92500E' : review?.kind === 'read' ? '#056954' : purple
   const danger = buttons.some((b) => b.style === 'destructive')
   const success = !buttons.length && (message === t('Done') || title === t('Done'))
   const primary = buttons.filter((b) => b.style !== 'cancel')
   const cancel = buttons.find((b) => b.style === 'cancel')
   const body = success && message === t('Done') ? title : message
   const heading = success ? t('Done') : title
-  const brands = marksIn(title)
+  const current = review?.steps[review.index]
+  const brands = current ? [current.source] : marksIn(title)
   const compact = height < 575 || fontScale > 1.28
   const pinHeading = mature && height >= 490 && heading.length <= (compact ? 24 : 50) && brands.length <= 2
   const size = compact ? 54 : 92
@@ -68,8 +73,8 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
     }
     const enter = Animated.timing(progress, {
       toValue: 1,
-      duration: 250,
-      easing: ease,
+      duration: duration.route,
+      easing: glide,
       useNativeDriver: true,
     })
     enter.start()
@@ -80,12 +85,15 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
     busy.current = true
     const finish = () => decideDialog(dialog, AppState.currentState === 'active' ? index : undefined)
     if (still) return finish()
-    Animated.timing(progress, { toValue: 0, duration: 150, easing: ease, useNativeDriver: true }).start(
-      ({ finished }) => {
-        if (finished) finish()
-        else busy.current = false
-      },
-    )
+    Animated.timing(progress, {
+      toValue: 0,
+      duration: duration.quick,
+      easing: glide,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished) finish()
+      else busy.current = false
+    })
   }
   const button = (choice: Dialog['buttons'][number]) => {
     const muted = choice.style === 'cancel'
@@ -94,6 +102,7 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
     const text = choice.text || t('Done')
     const edit = text === t('Edit')
     const secondary = muted || edit
+    const once = review?.kind === 'read' && primary.length > 1 && choice === primary[0] && !edit
     return (
       <Tap
         key={index}
@@ -106,18 +115,28 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
           secondary ? s.quiet : destructive ? s.destructive : s.confirm,
           mature && { borderBottomWidth: 0, borderRadius: 15, minHeight: 48 },
           mature && muted && !sideBySide && { backgroundColor: 'transparent' },
+          !!review && { borderRadius: 14, minHeight: 46, paddingVertical: 10, borderBottomWidth: 0 },
+          !!review && !secondary && !once && { backgroundColor: '#312A56' },
+          once && { backgroundColor: '#EFEAFE' },
         ]}
       >
         {marksIn(text).length ? (
           <AppMarks names={marksIn(text)} />
         ) : (
-          !secondary && <Icon n={destructive ? 'delete' : 'check'} color="white" size={19} weight={2.3} />
+          !secondary && (
+            <Icon
+              n={destructive ? 'delete' : external ? 'send' : 'check'}
+              color={once ? purple : 'white'}
+              size={18}
+              weight={2.3}
+            />
+          )
         )}
         <ReviewText
           font="Bold"
           center
           size={16}
-          color={secondary ? ink : 'white'}
+          color={once ? purple : secondary ? ink : 'white'}
           style={{ flexShrink: 1, marginStart: secondary ? 0 : 7 }}
         >
           {text}
@@ -224,8 +243,8 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
         )}
         <View style={[s.content, mature && { marginTop: 0, paddingBottom: 12 }]}>
           <ScrollView
+            {...scrolling}
             bounces={false}
-            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator
             style={{ flexShrink: 1, flexGrow: 0 }}
             contentContainerStyle={[s.text, mature && { paddingHorizontal: 18, paddingTop: 12, gap: 12 }]}
@@ -246,30 +265,66 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
                 {heading}
               </ReviewText>
             )}
+            {!!review && (
+              <>
+                {heading !== badge && (
+                  <View
+                    style={{
+                      alignSelf: 'flex-start',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      borderRadius: 10,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      backgroundColor: external ? '#FFF0D6' : review.kind === 'read' ? '#E0F7F0' : '#F0EBFF',
+                    }}
+                  >
+                    <Icon
+                      n={external ? 'send' : review.kind === 'read' ? 'key' : 'papers'}
+                      color={badgeColor}
+                      size={14}
+                    />
+                    <ReviewText size={13} font="Bold" color={badgeColor} style={{ flexShrink: 1 }}>
+                      {badge}
+                    </ReviewText>
+                  </View>
+                )}
+                <AgentPlan review={review} />
+                {review.kind === 'read' && !!body && (
+                  <ReviewText selectable size={15} color="#514A67" style={{ lineHeight: 21 }}>
+                    {body}
+                  </ReviewText>
+                )}
+              </>
+            )}
             {dialog.details?.map((row, i) => (
-              <View key={i} style={[s.detail, mature && s.reviewRow]}>
-                <View style={[s.token, { backgroundColor: row.active ? '#EAE3FF' : '#ECEAF1' }]}>
-                  {marksIn(row.label).length ? (
-                    <AppMarks names={marksIn(row.label)} />
-                  ) : (
-                    <Icon n={row.icon} color={row.active ? purple : '#716980'} size={20} />
-                  )}
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <ReviewText font="Bold" size={15}>
+              <View key={i} style={[s.detail, mature && s.reviewRow, !!review && s.agentRow]}>
+                {(!review || !!marksIn(row.label).length) && (
+                  <View style={[s.token, { backgroundColor: row.active ? '#EAE3FF' : '#ECEAF1' }]}>
+                    {marksIn(row.label).length ? (
+                      <AppMarks names={marksIn(row.label)} />
+                    ) : (
+                      <Icon n={row.icon} color={row.active ? purple : '#716980'} size={20} />
+                    )}
+                  </View>
+                )}
+                <View style={{ flex: 1, gap: 3 }}>
+                  <ReviewText font="Bold" size={review ? 13 : 15} color={review ? '#6A637F' : ink}>
                     {row.label}
                   </ReviewText>
-                  <ReviewText selectable color="#625972" size={14}>
+                  <ReviewText selectable color={review ? ink : '#625972'} size={review ? 15 : 14}>
                     {row.value}
                   </ReviewText>
                 </View>
               </View>
             ))}
-            {!!body && (
+            {!!body && review?.kind !== 'read' && (
               <ReviewText
                 center={!mature && body.length < 92 && !body.includes('\n')}
                 color="#594D70"
                 size={mature ? 15 : 16}
+                selectable={!!review}
                 style={{ lineHeight: 22 }}
               >
                 {body}
@@ -278,12 +333,13 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
             {!!dialog.activity?.length && <WorkActivity compact events={dialog.activity} />}
           </ScrollView>
           <ScrollView
+            {...scrolling}
             bounces={false}
-            keyboardShouldPersistTaps="handled"
             style={{ maxHeight: maxHeight * 0.48, flexShrink: 0, flexGrow: 0 }}
             contentContainerStyle={[
               s.buttons,
               mature && { paddingTop: 10 },
+              !!review && { borderTopWidth: 1, borderColor: '#E8E5F1', paddingTop: 12, gap: 7 },
               sideBySide && { flexDirection: 'row' },
             ]}
           >
@@ -298,7 +354,12 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
                 </ReviewText>
               </Tap>
             ) : (
-              (sideBySide ? buttons : [...primary, ...(cancel ? [cancel] : [])]).map(button)
+              (sideBySide && review && cancel
+                ? [cancel, ...primary]
+                : sideBySide
+                  ? buttons
+                  : [...primary, ...(cancel ? [cancel] : [])]
+              ).map(button)
             )}
           </ScrollView>
         </View>
@@ -307,6 +368,16 @@ export function CompanionDialog({ dialog, who }: { dialog: Dialog; who: number }
   )
 }
 const s = StyleSheet.create({
+  agentRow: {
+    borderWidth: 0,
+    borderBottomWidth: 1,
+    borderRadius: 0,
+    borderColor: '#E9E6F1',
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: 10,
+    backgroundColor: 'transparent',
+  },
   reviewTop: {
     flexDirection: 'row',
     alignItems: 'center',

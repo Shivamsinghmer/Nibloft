@@ -48,7 +48,28 @@ export function ChatRecovery({ focus, disabled }: { focus: () => void; disabled:
   const edit = !same || reason === 'edit' || reason === 'draft'
   return (
     <>
-      {callExit && (
+      {(reason === 'credits' || callExit === 'credits') && (
+        <RecoveryNotice
+          id="credit-limit"
+          symbol="bolt"
+          quiet
+          title={t(callExit === 'credits' ? 'Voice allowance used' : 'Chat credits used')}
+          detail={
+            callExit === 'credits'
+              ? t('You can still type. Check your plan for voice time.')
+              : t('Free resets monthly. Pro resets daily. Local features stay free.')
+          }
+          close={{
+            label: t('Close'),
+            press: () => {
+              if (reason === 'credits') dismissTurn()
+              setCallExit(undefined)
+            },
+          }}
+          action={{ label: t('View plan'), icon: 'spark', disabled, press: () => open('settings') }}
+        />
+      )}
+      {callExit && callExit !== 'credits' && (
         <RecoveryNotice
           id="call-recovery"
           symbol="micOff"
@@ -82,7 +103,7 @@ export function ChatRecovery({ focus, disabled }: { focus: () => void; disabled:
           }}
         />
       )}
-      {missedTurn && (
+      {missedTurn && reason !== 'credits' && (
         <RecoveryNotice
           id="chat-recovery"
           symbol={

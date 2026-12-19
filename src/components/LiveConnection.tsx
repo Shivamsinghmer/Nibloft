@@ -15,9 +15,9 @@ export function LiveConnection({ setup = false }: { setup?: boolean }) {
   const { account } = useStudent()
   const marker = liveMarker(account)
   const [manual, showManual] = useState(!studentLogin)
-  const credential = marker || code.trim()
+  const credential = marker || (studentOnly ? '' : code.trim())
   useEffect(() => {
-    if (!hosted || marker) return
+    if (!hosted || marker || studentOnly) return
     let active = true
     savedPreviewCode()
       .then((saved) => {

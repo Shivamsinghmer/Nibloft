@@ -147,8 +147,15 @@ export function VoiceInput({ disabled, onBusy }: { disabled: boolean; onBusy: (v
       )
       if (active.current === job && !job.signal.aborted)
         write((current) => [current.trimEnd(), text].filter(Boolean).join(' ').slice(0, 700))
-    } catch {
-      if (active.current === job) Alert.alert(t('Unable to transcribe. Check the connection or try again.'))
+    } catch (error) {
+      if (active.current === job)
+        Alert.alert(
+          t(
+            error instanceof Error && error.message === 'credits'
+              ? 'Voice allowance used'
+              : 'Unable to transcribe. Check the connection or try again.',
+          ),
+        )
     } finally {
       clearTimeout(timer)
       if (active.current === job) void cancel()

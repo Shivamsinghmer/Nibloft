@@ -1,30 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { Animated, Easing, View } from 'react-native'
+import React, { useRef, useState } from 'react'
+import { Animated, View, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Icon, line, purple, Round, styles as s, sub, Tap, Txt, useTheme } from '../ui'
+import { tabs } from '../services/motion'
+import { scrolling, useSelection } from './Motion'
+import { Icon, line, paper, purple, Round, styles as s, sub, Tap, Txt, useTheme } from '../ui'
 
-const tabs = ['home', 'chat', 'day', 'play', 'study']
 export function Dock({ current, go }: { current: string; go: (s: string) => void }) {
-  const { t, rtl, still, mature } = useTheme(),
+  const { t, mature } = useTheme(),
     pad = useSafeAreaInsets()
   const [width, measure] = useState(0)
   const step = width / tabs.length
   const index = tabs.indexOf(current)
-  const position = useRef(new Animated.Value(index)).current
-  useEffect(() => {
-    if (still) {
-      position.setValue(index)
-      return
-    }
-    const slide = Animated.timing(position, {
-      toValue: index,
-      duration: 250,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: true,
-    })
-    slide.start()
-    return () => slide.stop()
-  }, [index, position, still])
+  const transform = useSelection(index, step, true)
   return (
     <View
       style={{
@@ -54,7 +41,7 @@ export function Dock({ current, go }: { current: string; go: (s: string) => void
               start: 0,
               width: step,
               alignItems: 'center',
-              transform: [{ translateX: Animated.multiply(position, rtl ? -step : step) }],
+              transform,
             }}
           >
             <View
@@ -104,15 +91,87 @@ export function Dock({ current, go }: { current: string; go: (s: string) => void
   )
 }
 
-export function Header({ title, settings }: { title: string; settings: () => void }) {
-  const { t } = useTheme(),
-    pad = useSafeAreaInsets()
+// The title contracts into a pinned toolbar. No JS work per scroll frame.
+export function SectionPage({
+  title,
+  settings,
+  children,
+}: {
+  title: string
+  settings: () => void
+  children: React.ReactNode
+}) {
+  const { t, rtl, still } = useTheme()
+  const pad = useSafeAreaInsets()
+  const y = useRef(new Animated.Value(0)).current
+  const [height, measure] = useState(72)
+  const range = (end: number, span = 56) =>
+    y.interpolate({
+      inputRange: [0, span],
+      outputRange: [0, end],
+      extrapolate: 'clamp',
+    })
+  const lift = still ? 0 : range(-18)
   return (
-    <View style={[s.wrap, s.between, { paddingTop: pad.top + 12, paddingBottom: 16 }]}>
-      <Txt size={33} font="Round" style={{ flex: 1 }}>
-        {title}
-      </Txt>
-      <Round icon="gear" label={t('Settings')} onPress={settings} />
+    <View style={{ flex: 1 }}>
+      <Animated.ScrollView
+        {...scrolling}
+        showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
+        contentContainerStyle={[s.wrap, { gap: 13, paddingTop: height + pad.top, paddingBottom: 26 }]}
+      >
+        {children}
+      </Animated.ScrollView>
+      <Animated.View
+        style={{
+          position: 'absolute',
+          top: 0,
+          width: '100%',
+          paddingTop: pad.top,
+          backgroundColor: paper,
+          transform: [{ translateY: lift }],
+        }}
+      >
+        <Animated.View
+          onLayout={(e) => measure(e.nativeEvent.layout.height)}
+          style={[
+            s.wrap,
+            s.between,
+            { paddingTop: 12, paddingBottom: 16, transform: [{ translateY: still ? 0 : range(10) }] },
+          ]}
+        >
+          <Animated.View
+            style={{
+              flex: 1,
+              transformOrigin: rtl ? 'right center' : 'left center',
+              transform: [
+                {
+                  scale: still
+                    ? 1
+                    : y.interpolate({ inputRange: [0, 56], outputRange: [1, 0.72], extrapolate: 'clamp' }),
+                },
+              ],
+            }}
+          >
+            <Txt size={33} font="Round" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
+              {title}
+            </Txt>
+          </Animated.View>
+          <Round icon="gear" label={t('Settings')} onPress={settings} />
+        </Animated.View>
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            width: '100%',
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: line,
+            opacity: range(1, 18),
+          }}
+        />
+      </Animated.View>
     </View>
   )
 }

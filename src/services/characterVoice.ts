@@ -1,69 +1,79 @@
-// Shift only the companion's output. The two read heads run faster than real
-// time and crossfade at similar waveforms, keeping every network frame intact.
-const characters = [
-  // Keep playback at 1x. Zippy is bright, Folio round, Inky soft and airy.
-  { semitones: 7.5, brightness: 0.19, echo: 0, delay: 0 },
-  { semitones: 6.5, brightness: -0.08, echo: 0.05, delay: 0.019 },
-  { semitones: 5.75, brightness: 0.05, echo: 0.1, delay: 0.043 },
-]
+// The synthesizer already supplies the character's tone. Keep the extra
+// pitch lift gentle enough to preserve consonants and the rhythm of speech.
+export const characterPitch = [1.2, 1.16, 1.12] as const
+
+// One state per utterance, shared by every network block. Read slightly
+// faster, then overlap a matching period to keep the original duration.
 export function characterVoice(who: number, rate: number) {
-  const profile = characters[who]
-  if (!profile || ![16000, 24000].includes(rate)) throw Error('Unsupported voice')
-  const step = 2 ** (profile.semitones / 12)
+  const step = characterPitch[who]
+  if (!step || ![16000, 24000].includes(rate)) throw Error('Unsupported voice')
   const ms = rate / 1000
-  const mask = 4095
+  const mask = 1023
   const input = new Int16Array(mask + 1)
-  const echo = new Float32Array(mask + 1)
-  const lag = Math.round(profile.delay * rate)
+  const fade = 8 * ms
+  const window = Float32Array.from(
+    { length: fade },
+    (_, i) => 0.5 - 0.5 * Math.cos((Math.PI * (i + 1)) / fade),
+  )
   let head = 0
-  let read = -32 * ms
+  let read = -20 * ms
   let next = 0
-  const fade = 6 * ms
-  let remaining = 0
-  let previous = 0
+  let blend = fade
+
   function sample(pos: number) {
     const i = Math.floor(pos)
     return input[i & mask] + (pos - i) * (input[(i + 1) & mask] - input[i & mask])
   }
-  // Look back roughly one syllable fragment. Matching peaks avoids the
-  // periodic flutter that a fixed loop produces on sustained vowels.
+  // Compare the actual overlap, normalized by both windows' energy.
+  // A short lookback avoids repeating whole syllable fragments. The
+  // 11 ms lead keeps the entire search inside already received audio.
   function match() {
-    const reference = Math.floor(read)
-    let best = 24 * ms,
-      cost = Infinity
-    for (let offset = 18 * ms; offset <= 34 * ms; offset += 2) {
-      let sum = 0
-      for (let k = -ms; k < 5 * ms; k += 4) {
-        const diff = input[(reference + k) & mask] - input[(reference + k - offset) & mask]
-        sum += diff * diff
-        if (sum >= cost) break
+    const start = Math.floor(read)
+    const span = Math.ceil(fade * step)
+    let energy = 0
+    for (let k = 0; k < span; k += 4) {
+      const a = input[(start + k) & mask]
+      energy += a * a
+    }
+    if (!energy) return read - 10 * ms
+
+    let best = 0
+    let score = -Infinity
+    function compare(offset: number) {
+      let product = 0,
+        other = 0
+      for (let k = 0; k < span; k += 4) {
+        const b = input[(start + k - offset) & mask]
+        product += input[(start + k) & mask] * b
+        other += b * b
       }
-      if (sum < cost) {
-        cost = sum
+      const similarity = (2 * product) / (energy + other)
+      if (similarity > score) {
+        score = similarity
         best = offset
       }
     }
+    for (let offset = 4 * ms; offset <= 14 * ms; offset += 2) compare(offset)
+    const coarse = best
+    compare(coarse - 1)
+    compare(coarse + 1)
     return read - best
   }
   return (pcm: Int16Array) => {
     for (let n = 0; n < pcm.length; n++) {
       input[head & mask] = pcm[n]
-      if (!remaining && head - read <= 7 * ms) {
+      if (blend === fade && head - read <= 11 * ms) {
         next = match()
-        remaining = fade
+        blend = 0
       }
       let value = sample(read)
       read += step
-      if (remaining) {
-        value += (sample(next) - value) * (1 - remaining / fade)
+      if (blend < fade) {
+        value += (sample(next) - value) * window[blend++]
         next += step
-        if (--remaining === 0) read = next
+        if (blend === fade) read = next
       }
-      const shaped = value + profile.brightness * (value - previous)
-      previous = value
-      const mixed = shaped + profile.echo * echo[(head - lag) & mask]
-      echo[head & mask] = shaped
-      pcm[n] = Math.max(-32768, Math.min(32767, Math.round(mixed)))
+      pcm[n] = Math.round(value)
       head++
     }
     return pcm
@@ -74,7 +84,7 @@ export function characterReply(pcm: ArrayBuffer, rate: number, who: number) {
   if (rate !== 24000 || pcm.byteLength < 2 || pcm.byteLength % 2 || pcm.byteLength > 7_990_000)
     throw Error('Invalid speech')
   // Flush the delay line so the last consonant is audible.
-  const frames = new Int16Array(pcm.byteLength / 2 + rate / 10)
+  const frames = new Int16Array(pcm.byteLength / 2 + Math.ceil(rate * 0.03))
   frames.set(new Int16Array(pcm))
   characterVoice(who, rate)(frames)
   return frames.buffer

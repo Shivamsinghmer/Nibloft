@@ -16,7 +16,7 @@ import {
   nextStep,
 } from '../src/services/recall.ts'
 import { initial, intentOf } from '../src/model.ts'
-import { agentReply, setAccessCode } from '../src/services/api.ts'
+import { agentReply, registerStudentToken, setAccessCode } from '../src/services/api.ts'
 
 const now = +new Date(2026, 11, 15, 12)
 const day = 86400000
@@ -110,7 +110,8 @@ test('The API omits memory in listen mode and when no sharing is requested', asy
     globalThis.fetch = fetch
     setAccessCode('')
   })
-  setAccessCode('test')
+  registerStudentToken(async () => 'test')
+  setAccessCode('student:mock')
   globalThis.fetch = async (url, opts) => {
     sent.push(JSON.parse(opts.body))
     return Response.json({ reply: 'ok' })

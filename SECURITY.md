@@ -14,6 +14,13 @@ Use GitHub private vulnerability reporting if available, or contact the maintain
 - Sharing a note with live chat and resuming a specific call require separate user choices. The current hosted live call sends detected speech through the Nibloft API to a speech provider before the app receives a final transcript. Provider retention rules apply. A transcript filter can stop further playback or actions but cannot retract audio already sent or heard.
 - Education stage and the live-chat adult confirmation are self-reported. Recognized underage disclosures disable live features and cloud memory for the current session. This is not verified age assurance. Short safety filters miss some paraphrases and languages and may block benign content. This preview is unsuitable for unsupervised sensitive use.
 
+### Studio voices and photos
+
+- **Settings → Preferences → Studio voices** is an adult opt-in. Eligible reply text can include personal details. Fish Audio receives the spoken text for synthesis. Speech recognition handles microphone audio separately. Disable Studio voices to stop using that synthesis path for future requests.
+- Keep synthesis credentials on the backend. Use a dedicated key scoped to text-to-speech for runtime. Do not put a voice-design or billing credential in distributable files.
+- An approved photo question sends the compressed image and question for processing. Avoid sensitive images. The photo request excludes the memory book, tools and earlier chat. Local storage preferences do not prevent processing of a submitted photo.
+- The Test Store uses a pseudonymous account ID to check the entitlement. Never put purchase credentials, personal recordings or private photos in test fixtures. See [test billing](docs/revenuecat.md).
+
 ## Operational checks
 
 Use Node 24 and run `npm ci`, `npm ci --prefix server`, `npm audit`, `npm audit --prefix server`, `npm run check`, and `npm run bundle`. The CI workflow checks both lockfiles and fails on high or critical advisories. The install script adapts pinned Expo and Metro build tooling to updated dependency APIs. Recheck those adapters and a fresh Android prebuild when upgrading. The Android audio bridge in [the native audio plugin](plugins/sarvam-audio) contains the MIT-licensed native portions of the voice SDK 0.0.42 with Nibloft's playback counters. Review upstream security changes separately.
@@ -22,4 +29,4 @@ Apply the ordered database migrations before deploying the memory function. The 
 
 ## Before wider distribution
 
-The Railway preview still uses a shared access code with per-process limits. Move to per-user entitlements, centralized quotas and monitoring before public service access. Add verified age and guardian flows appropriate for intended audiences, review international data handling and retention, and test safety behavior with native speakers. Commission an independent assessment before treating this as production-ready. Dependency and source scans do not establish that all vulnerabilities or secrets have been found.
+Railway requires invited student sessions. The database enforces per-student minute limits and the server limits concurrent work. Live sockets recheck the session every 30 seconds. Test credits have no monetary value. See the [rollout guide](docs/student-rollout.md) for the remaining operational checks. Add verified age and guardian flows appropriate for intended audiences, review international data handling and retention, and test safety behavior with native speakers. Commission an independent assessment before treating this as production-ready. Dependency and source scans do not establish that all vulnerabilities or secrets have been found.

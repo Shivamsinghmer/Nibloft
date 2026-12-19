@@ -8,10 +8,13 @@ import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { preventScreenCaptureAsync, allowScreenCaptureAsync } from 'expo-screen-capture'
 import { Alert, currentDialog, decideDialog, subscribeDialogs } from './src/services/dialogs'
 import { CompanionDialog } from './src/components/CompanionDialog'
-import { Image, KeyboardAvoidingView, Modal, View } from 'react-native'
+import { Image, KeyboardAvoidingView, Modal, Platform, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Dock } from './src/components/Navigation'
-import { Enter, Sheet, Theme, paper } from './src/ui'
+import { SceneCovered } from './src/theme'
+import { ScreenTransition } from './src/components/Motion'
+import { tabs } from './src/services/motion'
+import { Sheet, Theme, paper } from './src/ui'
 
 import { SessionContext, useSessionState } from './src/hooks/useSession'
 import { Router } from './src/screens/Router'
@@ -37,7 +40,6 @@ const titles: Record<string, string> = {
   live: 'Live replies',
   memory: 'My memory book',
 }
-const main = ['home', 'chat', 'day', 'play', 'study']
 const brand = require('./assets/mark.png')
 export default function App() {
   return (
@@ -78,6 +80,7 @@ function ProtectedSheet(props: React.ComponentProps<typeof Sheet>) {
 }
 function Mobile() {
   const [fonts, err] = useFonts({
+    ...(Platform.OS === 'android' ? { NibloftIcons: require('./assets/NibloftIcons.ttf') } : {}),
     Round: require('@expo-google-fonts/fredoka/600SemiBold/Fredoka_600SemiBold.ttf'),
     Body: require('@expo-google-fonts/dm-sans/500Medium/DMSans_500Medium.ttf'),
     Bold: require('@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf'),
@@ -97,6 +100,24 @@ function Mobile() {
     ? ProtectedSheet
     : Sheet
   const { prefs, loaded, screen, panel, reduce, typing, open, go, t, rtl } = session
+  const theme = React.useMemo(
+    () => ({
+      t,
+      rtl,
+      still: prefs.paused || reduce,
+      mature: prefs.level >= 3,
+      lumi: !!prefs.lumi,
+      dash: !!prefs.dash,
+    }),
+    [t, rtl, prefs.paused, reduce, prefs.level, prefs.dash, prefs.lumi],
+  )
+  const canLeave = !session.busy && !session.briefing.saving
+  const back = session.settingsBack
+  const goBack = back && !dialog && canLeave ? () => open(back) : undefined
+  function dismiss() {
+    if (dialog) return decideDialog(dialog)
+    if (canLeave) open('')
+  }
   if (!loaded || (!fonts && !err))
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: paper }}>
@@ -110,28 +131,47 @@ function Mobile() {
   }
   return (
     <SessionContext.Provider value={session}>
-      <Theme.Provider value={{ t, rtl, still: prefs.paused || reduce, mature: prefs.level >= 3 }}>
+      <Theme.Provider value={theme}>
         <StatusBar style={dark ? 'dark' : 'light'} />
         <KeyboardAvoidingView
           enabled={typing}
           style={{ flex: 1, backgroundColor: paper, direction: rtl ? 'rtl' : 'ltr' }}
           behavior="padding"
         >
-          <Enter fade={main.includes(screen)} key={screen + '-' + prefs.ready} style={{ flex: 1 }}>
-            {session.inCall ? <CallRoom /> : <Router />}
-          </Enter>
+          <SceneCovered.Provider
+            value={
+              panel &&
+              (['day', 'study', 'play', 'pairs', 'game', 'brief', 'buddy', 'callStart', 'settings'].includes(
+                panel,
+              ) ||
+                (panel === 'tools' && session.level < 3))
+                ? 'replace'
+                : !session.inCall && !!(panel || dialog)
+            }
+          >
+            <ScreenTransition
+              route={
+                session.inCall
+                  ? 'call'
+                  : !prefs.ready
+                    ? 'intro'
+                    : screen === 'home' && prefs.setup
+                      ? 'setup'
+                      : screen
+              }
+            >
+              {session.inCall ? <CallRoom /> : <Router />}
+            </ScreenTransition>
+          </SceneCovered.Provider>
           {!session.inCall &&
             prefs.ready &&
             !(screen === 'home' && prefs.setup) &&
-            main.includes(screen) &&
+            tabs.includes(screen) &&
             !typing && <Dock current={screen} go={go} />}
           <Panel
             visible={!!panel}
-            onBack={
-              session.settingsBack && !dialog && !session.busy && !session.briefing.saving
-                ? () => open(session.settingsBack!)
-                : undefined
-            }
+            backPage={session.settingsBack}
+            onBack={goBack}
             overlay={popup}
             title={
               panel === 'preferences'
@@ -150,10 +190,7 @@ function Mobile() {
                             ? session.briefing.labels[0]
                             : t(titles[panel] || '')
             }
-            onClose={() => {
-              if (dialog) return cancelPopup()
-              if (!session.busy && !session.briefing.saving) open('')
-            }}
+            onClose={dismiss}
             page={panel}
             notice={session.inCall ? <CallPrivacy /> : undefined}
           >

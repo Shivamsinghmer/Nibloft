@@ -1,4 +1,4 @@
-// Chat, single read, scope and optional live-call label in languages.json order.
+// Chat, single read, scope and optional live-call label in original saved slot order.
 const labels = [
   [
     'Allow for this chat',

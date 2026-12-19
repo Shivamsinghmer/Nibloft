@@ -16,8 +16,8 @@ const bolt = [
 export function companion(who: number) {
   const { part, ball, cord, badge, star, batches, body, surface, decal } = sculpt()
   const zippy = who === 0,
-    inky = who === 2
-  const skin = [0xffcf36, 0x41e8ce, 0xa58aff][who]
+    inky = who === 2 || who === 3 || who === 4
+  const skin = [0xffcf36, 0x41e8ce, 0xa58aff, 0xff99ad, 0x3979f6][who]
   let depth: (x: number, y: number) => number
   if (zippy) {
     depth = body(
@@ -224,6 +224,171 @@ export function companion(who: number) {
     ball(0x078d98, [0, -0.25, -0.63], [0.61, 0.66, 0.25])
     ball(0x13beae, [0, -0.12, -0.77], [0.57, 0.39, 0.17])
     star(gold, [0, -0.27, -0.96], 0.14)
+  } else if (who === 3) {
+    // Lumi is a coral axolotl. The outer fronds and little fins
+    // form a wide silhouette, with a pearl and star on her forehead.
+    depth = body(
+      skin,
+      [
+        [0, -1.06, 0.02],
+        [0, -0.92, 0.52],
+        [0, -0.62, 0.71],
+        [0, -0.42, 0.9],
+        [0, -0.1, 1.025],
+        [0, 0.32, 0.98],
+        [0, 0.65, 0.76],
+        [0, 0.88, 0.44],
+        [0, 0.95, 0.01],
+      ],
+      0.79,
+    )
+    for (const d of [-1, 1]) {
+      for (const [x, y, r, angle] of [
+        [0.77, 0.82, 0.46, 0.49],
+        [1.025, 0.49, 0.42, 1.04],
+        [1.06, 0.135, 0.34, 1.74],
+      ]) {
+        ball(0xfc537b, [d * x, y, -0.07], [0.175, r, 0.155], -angle * d)
+        ball(0xff929e, [d * x, y, 0.049], [0.099, r * 0.77, 0.072], -angle * d)
+      }
+      ball(0xf76088, [d * 0.34, -1.01, 0.04], [0.31, 0.17, 0.36], 0.16 * d)
+      ball(0xffb2ba, [d * 0.34, -0.98, 0.07], [0.29, 0.146, 0.36], 0.16 * d)
+    }
+    decal(depth, 0xffeddb, [0, 0.024, 0.009], 0.819, 0.58, 0.013)
+    const outer = depth
+    depth = (x, y) => outer(x, y) + 0.009 + 0.013 * (1 - (x / 0.819) ** 2 - ((y - 0.024) / 0.58) ** 2)
+    ball(0x36c8bb, [0, -0.61, 0], [0.777, 0.083, 0.597])
+    ball(0xf68c39, [0, -0.67, 0.59], [0.167, 0.169, 0.066])
+    star(0xffec80, [0, -0.666, 0.665], 0.125)
+    cord(0xff688e, 0.1, [0, -0.88, -0.23], [0.32, -0.97, -0.78], [0.72, -0.72, -0.95], [0.82, -0.45, -0.96])
+    ball(0xff91ae, [0.82, -0.42, -0.94], [0.196, 0.3, 0.09], -0.5)
+    // Shape the jewel against the same curved surface as the head. Its
+    // vertices stay in the body mesh through breathing, waving and spins.
+    const jewel = (color: number, size: number, offset: number, bulge: number) => {
+      surface(
+        color,
+        64,
+        15,
+        (u, v) => {
+          const theta = u * Math.PI * 2
+          const scale = size * (1 - v * 0.9999)
+          const x = scale * Math.cos(theta) * (0.4 + 0.6 * Math.abs(Math.cos(theta)) ** 5)
+          const y = 0.705 + scale * 0.84 * Math.sin(theta) * (0.4 + 0.6 * Math.abs(Math.sin(theta)) ** 5)
+          return [x, y, outer(x, y) + offset + bulge * (1 - (1 - v) ** 2)]
+        },
+        true,
+      )
+    }
+    jewel(0xde7133, 0.18, 0.012, 0.021)
+    jewel(0xffc02a, 0.157, 0.038, 0.035)
+    jewel(0xffef98, 0.106, 0.077, 0.017)
+    for (const d of [-1, 1])
+      ball(0xffeabb, [d * 0.235, 0.697, outer(d * 0.235, 0.697) + 0.02], [0.046, 0.046, 0.045])
+  } else if (who === 4) {
+    // Dash, a sky-racing dragon. Swept horns, folded wings, a flight
+    // jacket and a pair of brass-rimmed goggles keep him readable in profile.
+    const orange = 0xff7b25,
+      blue = 0x2156bc
+    depth = body(
+      skin,
+      [
+        [0, -1.07, 0.02],
+        [0, -0.97, 0.45],
+        [0, -0.79, 0.6],
+        [0, -0.55, 0.66],
+        [0, -0.38, 0.88],
+        [0, -0.12, 1.01],
+        [0, 0.31, 0.979],
+        [0, 0.64, 0.795],
+        [0, 0.85, 0.49],
+        [0, 0.93, 0.01],
+      ],
+      0.82,
+    )
+    const outer = depth
+    for (const d of [-1, 1]) {
+      // Curved, tapered amber horns.
+      surface(
+        orange,
+        36,
+        25,
+        (u, v) => {
+          const a = 2 * Math.PI * u,
+            r = 0.196 * (1 - v ** 1.5) + 0.002
+          return [
+            d * (0.59 + 0.24 * v + 0.07 * Math.sin(Math.PI * v)) + Math.sin(a) * r,
+            0.52 + 0.75 * v,
+            -0.06 - 0.27 * v * v + Math.cos(a) * r,
+          ]
+        },
+        true,
+      )
+      ball(0xffc14d, [d * 0.685, 0.723, -0.077], [0.196, 0.059, 0.191], -0.32 * d)
+      ball(blue, [d * 0.922, 0.352, -0.14], [0.175, 0.366, 0.196], -0.99 * d)
+      ball(0x63c5ff, [d * 0.986, 0.393, 0.016], [0.08, 0.22, 0.056], -0.99 * d)
+      const wing = [
+        [0.44, -0.65],
+        [0.68, -0.17],
+        [1.248, 0.118],
+        [1.143, -0.32],
+        [1.244, -0.55],
+        [0.985, -0.53],
+        [0.96, -0.796],
+        [0.64, -0.63],
+      ]
+      badge(
+        blue,
+        [0, 0, -0.42],
+        wing.map(([x, y]) => [x * d, y]),
+        0.113,
+        0.038,
+      )
+      badge(
+        0x4bcafa,
+        [0, 0, -0.347],
+        wing.map(([x, y]) => [(0.84 + (x - 0.84) * 0.72) * d, -0.36 + (y + 0.36) * 0.7]),
+        0.017,
+        0.015,
+      )
+      ball(0x182f67, [d * 0.344, -1.043, 0.084], [0.339, 0.193, 0.408], d * 0.13)
+      ball(orange, [d * 0.344, -1.006, 0.125], [0.33, 0.159, 0.405], d * 0.13)
+      ball(0xffe1a5, [d * 0.344, -1.027, 0.47], [0.155, 0.052, 0.049])
+    }
+    cord(blue, 0.14, [0, -0.88, -0.22], [0.29, -1, -0.794], [0.68, -0.94, -1.02], [0.93, -0.72, -0.98])
+    badge(
+      orange,
+      [0.973, -0.71, -1.02],
+      [
+        [-0.16, -0.04],
+        [0.092, 0.225],
+        [0.146, -0.066],
+        [0.018, -0.127],
+      ],
+      0.11,
+      0.024,
+    )
+    for (let i = 0; i < 4; i++)
+      ball(0x51c1fa, [0, 0.926 - i * 0.245, -0.154 - i * 0.197], [0.128, 0.17, 0.17])
+    decal(depth, 0xc6eaff, [0, -0.008, 0.012], 0.789, 0.514, 0.02)
+    depth = (x, y) => outer(x, y) + 0.012 + 0.02 * (1 - (x / 0.789) ** 2 - ((y + 0.008) / 0.514) ** 2)
+    ball(0x163a83, [0, -0.607, 0], [0.754, 0.164, 0.622])
+    ball(0xff8127, [0, -0.563, 0.016], [0.79, 0.109, 0.662], -0.035)
+    badge(
+      0xffde71,
+      [0, -0.606, 0.708],
+      bolt.map(([x, y]) => [x * 0.53, y * 0.53]),
+      0.046,
+      0.017,
+    )
+    cord(0x173567, 0.069, [-0.26, 0.71, 0.64], [0, 0.696, 0.67], [0.26, 0.71, 0.64])
+    for (const d of [-1, 1]) {
+      const x = d * 0.345
+      ball(0x1c3467, [x, 0.726, 0.508], [0.322, 0.235, 0.168], -0.164 * d)
+      ball(0xffb730, [x, 0.729, 0.602], [0.292, 0.207, 0.123], -0.164 * d)
+      ball(0x134d8a, [x, 0.731, 0.668], [0.244, 0.164, 0.091], -0.164 * d)
+      ball(0x26ddfc, [x, 0.75, 0.717], [0.198, 0.119, 0.058], -0.164 * d)
+      ball(0xb5faff, [x - 0.075, 0.766, 0.767], [0.041, 0.084, 0.02], -0.48)
+    }
   } else {
     const hood = body(
       0x9774ff,
@@ -287,7 +452,7 @@ export function companion(who: number) {
     const x = inky ? 1.052 : zippy ? 1.019 : 0.83
     const z = inky ? 0.46 : zippy ? 0.578 : 0.94
     cord(
-      inky ? 0x7046d2 : skin,
+      who === 4 ? 0x275cc8 : who === 3 ? 0xff7997 : inky ? 0x7046d2 : skin,
       0.114,
       [arm * d, y - 0.01, 0.09],
       [(x + 0.065) * d, y - 0.06, z * 0.62],
@@ -309,10 +474,31 @@ export function companion(who: number) {
       s = zippy ? 1.38 : inky ? 0.937 : 1
     part('eyes')
     const iris = x * 0.94
-    decal(depth, inky ? 0xffc548 : navy, [x, y, 0.009], 0.265 * s, 0.316 * s, 0.018)
-    decal(depth, inky ? 0xffed9b : white, [x, y - 0.004, 0.029], 0.241 * s, 0.288 * s, 0.023)
+    decal(
+      depth,
+      who === 4 ? 0x173568 : who === 3 ? 0x782d56 : inky ? 0xffc548 : navy,
+      [x, y, 0.009],
+      0.265 * s,
+      0.316 * s,
+      0.018,
+    )
+    decal(
+      depth,
+      who === 4 ? white : inky ? 0xffed9b : white,
+      [x, y - 0.004, 0.029],
+      0.241 * s,
+      0.288 * s,
+      0.023,
+    )
     part('pupils')
-    decal(depth, inky ? 0xc656ba : 0x7660dc, [iris, y - 0.014, 0.054], 0.188 * s, 0.233 * s, 0.016)
+    decal(
+      depth,
+      who === 4 ? 0x2f96f9 : inky ? 0xc656ba : 0x7660dc,
+      [iris, y - 0.014, 0.054],
+      0.188 * s,
+      0.233 * s,
+      0.016,
+    )
     decal(depth, 0x241747, [iris, y + 0.002, 0.072], 0.179 * s, 0.21 * s, 0.031)
     decal(depth, 0x140c35, [iris, y + 0.023, 0.084], 0.159 * s, 0.175 * s, 0.023)
     decal(depth, white, [iris - 0.072 * s, y + 0.1 * s, 0.109], 0.063 * s, 0.069 * s, 0.01)
@@ -324,7 +510,7 @@ export function companion(who: number) {
         const yy = 0.433 - 2.55 * dx * dx - dx * d * 0.1
         return [x + dx, yy, depth(x + dx, yy) + 0.022]
       })
-      cord(0xb8a0ff, 0.022, ...brow)
+      cord(who === 4 ? 0x172754 : who === 3 ? 0xb04466 : 0xb8a0ff, 0.022, ...brow)
     } else {
       const xb = zippy ? -0.137 : x
       const brow = [-0.16, -0.08, 0, 0.08, 0.16].map((dx): Point => {

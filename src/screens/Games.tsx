@@ -7,7 +7,7 @@ import { DailyGame } from './Pairs'
 import { useSession } from '../hooks/useSession'
 
 export function Games() {
-  const { setPlaying, go, words, who, t } = useSession()
+  const { setPlaying, go, words, who, name, t } = useSession()
   const { mature, rtl } = useTheme()
   const { width, fontScale } = useWindowDimensions()
   const tight = width < 370 || fontScale > 1.2
@@ -16,13 +16,14 @@ export function Games() {
     <>
       <DailyGame />
       {order.map((i, j) => {
+        const companion = i === who ? name : names[i]
         const featured = j === 0 && !mature
         const dark = !mature
         const size = featured ? (tight ? 116 : 144) : mature ? (tight ? 80 : 100) : tight ? 98 : 126
         return (
           <Tap
             key={i}
-            label={names[i] + ' · ' + words[games[i]]}
+            label={companion + ' · ' + words[games[i]]}
             onPress={() => {
               setPlaying(i)
               go('game')
@@ -71,7 +72,7 @@ export function Games() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Icon n={games[i]} size={17} color={dark ? accents[i] : inks[i]} />
                   <Txt font="Bold" size={14} color={dark ? accents[i] : inks[i]}>
-                    {names[i]}
+                    {companion}
                   </Txt>
                 </View>
                 <Txt color={dark ? 'white' : undefined} font="Round" size={featured ? 24 : mature ? 19 : 22}>

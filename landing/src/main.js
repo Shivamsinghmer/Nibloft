@@ -1,3 +1,8 @@
+import { setupFilms } from './films'
+import { setupReactions } from './reactions'
+import './reactions.css'
+import { setupPlans } from './plans'
+import { startDuo } from './duo'
 import { crew } from './content'
 import { mountSections } from './sections.jsx'
 import { setupSounds, cue, quiet, primeSound } from './sounds'
@@ -12,13 +17,14 @@ const $ = (s) => document.querySelector(s)
 const all = (s) => [...document.querySelectorAll(s)]
 
 mountSections()
+setupPlans()
 all('[data-i]').forEach((span) => (span.outerHTML = icon(span.dataset.i)))
 
 $('.descriptions').replaceChildren()
 crew.forEach(([name, role, copy, art], i) => {
   $('.buddies').insertAdjacentHTML(
     'beforeend',
-    `<button class="buddy" aria-label="Play with ${name}" data-who="${i}"><span class="buddy-art"><span class="shade"></span><img alt="" src="/${name}.webp"><canvas aria-hidden="true"></canvas></span><span class="bubble">${name}</span></button>`,
+    `<button class="buddy" aria-label="Play with ${name}. Tap for five voiced reactions or drag to rotate." data-who="${i}"><span class="buddy-art"><span class="shade"></span><img alt="" src="/${name}.webp"><canvas aria-hidden="true"></canvas></span><span class="bubble" role="status">${name}</span></button>`,
   )
   $('.descriptions').insertAdjacentHTML(
     'beforeend',
@@ -44,21 +50,16 @@ all('.question button').forEach(
 )
 
 setupSounds()
+setupReactions()
 const api = animateCrew(crew)
 startSceneMotion()
 startCartoons()
-const film = $('#film'),
-  video = $('video')
-all('[data-film]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      api.stop()
-      quiet()
-      film.showModal()
-      video.play().catch(() => {})
-    }),
-)
-film.onclose = () => video.pause()
+const stopDuo = startDuo(api.stop)
+setupFilms(() => {
+  api.stop()
+  stopDuo()
+  quiet()
+})
 all('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
 all('dialog').forEach((d) =>
   d.addEventListener('click', (e) => {

@@ -12,23 +12,26 @@ import { Games } from './Games'
 import { Playground } from './Playground'
 import { Study } from './Study'
 import { SettingsHome, PreferencesPanel, PrivacyPanel } from './SettingsHome'
-import { View, useWindowDimensions } from 'react-native'
+import { FlatList, View, useWindowDimensions } from 'react-native'
 import { BuddyList, MoodRow, Stages } from '../components/Choices'
-import { languages } from '../data/catalog'
+import { languageChoices } from '../data/catalog'
 import { LiveConnection } from '../components/LiveConnection'
 import { Briefing, RoutineSettings } from '../components/Briefing'
 import { CloudMemory } from '../components/CloudMemory'
 import { MemoryStorage } from '../components/MemoryStorage'
 import { Memory } from '../components/Memory'
+import { scrolling } from '../components/Motion'
 import { Action, Row, Txt, sub } from '../ui'
 
 import { useSession } from '../hooks/useSession'
+// Catalog index zero is automatic detection, not a selectable language.
 export function Settings() {
   const {
     prefs,
     screen,
     live,
     restricted,
+    pro,
     draftNote,
     inCall,
     request,
@@ -137,21 +140,46 @@ export function Settings() {
         <RoutineSettings />
       )
     case 'language':
-      return languages.map(
-        ([code, english, local], i) =>
-          i > 0 && (
+      return (
+        <FlatList
+          decelerationRate={scrolling.decelerationRate}
+          keyboardShouldPersistTaps="handled"
+          data={languageChoices}
+          keyExtractor={(item) => item.row[0]}
+          extraData={lang}
+          initialNumToRender={Math.ceil(height / 78)}
+          maxToRenderPerBatch={6}
+          windowSize={5}
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+          renderItem={({
+            item: {
+              row: [, english, local],
+              slot,
+            },
+          }) => (
             <Row
-              key={code}
               icon="language"
-              chosen={lang === i}
+              chosen={lang === slot}
               title={local}
               subtext={english !== local ? english : undefined}
-              onPress={() => changeProfile({ lang: i })}
+              onPress={() => changeProfile({ lang: slot })}
             />
-          ),
+          )}
+        />
       )
     case 'buddy':
-      return <BuddyList current={who} choose={(i) => changeProfile({ who: i }, true)} />
+      return (
+        <BuddyList
+          bonus={level >= 5 && !restricted ? pro : undefined}
+          current={prefs.dash ? 4 : prefs.lumi ? 3 : who}
+          choose={(i) =>
+            i >= 3 && !pro
+              ? open('settings')
+              : changeProfile({ who: i === 4 ? 0 : i === 3 ? 2 : i, lumi: i === 3, dash: i === 4 }, true)
+          }
+        />
+      )
     case 'stage':
       return <Stages current={level} choose={(i) => changeProfile({ level: i, year: 0 }, true)} />
     case 'moods':

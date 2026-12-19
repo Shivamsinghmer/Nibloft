@@ -1,8 +1,8 @@
 # How Nibloft works
 
-[Back to the README](../README.md) · [High-level diagram](../README.md#high-level-design) · [Action flow](../README.md#low-level-design) · [Connected app setup](connected-apps.md)
+[Back to the README](../README.md) · [High-level diagram](../README.md#high-level-design) · [Action flow](../README.md#low-level-design) · [Connected app setup](connected-apps.md) · [Voices](studio-voices.md) · [Subscriptions](revenuecat.md)
 
-This guide follows the code in the **1.44.1 Android preview**. It explains how to follow a request through the app, where to change the behaviour and what to check if something fails. Examples use fictional data.
+This guide follows the code in the **1.55.0 Android preview**. It explains how to follow a request through the app, where to change the behaviour and what to check if something fails. Examples use fictional data.
 
 ## High-level design
 
@@ -16,6 +16,26 @@ This guide follows the code in the **1.44.1 Android preview**. It explains how t
 | Memory                  | Supabase Auth, an Edge Function and PostgreSQL                                                                      | Separate user sessions, saved excerpts and similarity search                                                       | Pending eligible saves have a small local queue. Wait for sync before changing phones.                              |
 | Google and Slack        | Connected accounts                                                                                                  | Authoritative copies of messages, events, tasks and files                                                          | A failed response can leave the result unknown. Check the destination before retrying a change.                     |
 | Website                 | [Separate web project](../landing/README.md) and registration API                                                   | Public introduction, character previews and waitlist                                                               | Mobile sessions, calls and tasks are independent of website registration.                                           |
+
+### Identity, access and allowances
+
+A student signs in through Google for an invited Supabase account. Connected apps have their own permissions. The memory book uses a separate recovery key. [Student rollout](student-rollout.md#account-flow) describes what happens on sign-in, sign-out and device changes.
+
+```mermaid
+flowchart LR
+    Phone["Mobile app"] -->|"Student session"| API["Nibloft API"]
+    API -->|"Check invitation and session"| Auth["Supabase Auth and student records"]
+    Phone -->|"Simulate a purchase"| Store["RevenueCat Test Store"]
+    API -->|"Check entitlement for student"| Store
+    API -->|"Reserve and settle usage"| Meters["PostgreSQL usage counters"]
+    API -->|"Approved request"| Work["Chat, photo or speech service"]
+    Work -->|"Result"| API
+    API -->|"Reply or limit message"| Phone
+```
+
+[Student validation](../server/students.cjs) checks the caller. [Billing](../server/billing.cjs) looks up the plan using a server-derived customer identity. The phone cannot grant itself Pro. The server reserves the relevant allowance before a metered request and settles the reservation when work ends. A failed request normally releases its hold. A crash during settlement may need reconciliation. [The meter guide](revenuecat.md#meter-enforcement) describes the reset periods and recovery limits.
+
+A photo question uses a separate route. [The photo handler](../server/photo.cjs) takes a compressed image and a question from an eligible Pro account. It excludes chat history, memory and tool calls. Sending the image uses a photo slot. Reading a reply aloud can use voice time.
 
 ### Why the phone coordinates actions
 
@@ -67,13 +87,13 @@ These are simplified views of real types. Optional fields appear only when a fea
 
 **Storage boundaries**
 
-| Location                        | Examples                                                                                                      | Lifetime                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| React state and references      | Open chat, current call history, selected app results, read approvals                                         | Session-bound. Selections also expire.                            |
-| AsyncStorage                    | Profile and tasks in `nibloft.mobile.v1`, independent notes, study work, flashcards and daily matching scores | Local across restarts. This is ordinary, unencrypted app storage. |
-| Expo SecureStore                | Pairing code, sealed connection handles, memory session and key, device book, pending saves and alert state   | Device-specific. Different controls remove different records.     |
-| Supabase                        | Synced excerpt text, timestamps, scope and vectors                                                            | Kept until deleted. Administrators can read stored text.          |
-| External apps and Android Clock | Posted messages, created files, calendar changes, alarms and timers                                           | Controlled by the destination even after a local reset.           |
+| Location                        | Examples                                                                                                                             | Lifetime                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| React state and references      | Open chat, current call history, selected app results, read approvals                                                                | Session-bound. Selections also expire.                            |
+| AsyncStorage                    | Profile and tasks in `nibloft.mobile.v1`, independent notes, study work, flashcards and daily matching scores                        | Local across restarts. This is ordinary, unencrypted app storage. |
+| Expo SecureStore                | Student refresh token, consent marker, sealed connection handles, memory session and key, device book, pending saves and alert state | Device-specific. Different controls remove different records.     |
+| Supabase                        | Synced excerpt text, timestamps, scope and vectors                                                                                   | Kept until deleted. Administrators can read stored text.          |
+| External apps and Android Clock | Posted messages, created files, calendar changes, alarms and timers                                                                  | Controlled by the destination even after a local reset.           |
 
 [storage.ts](../src/services/storage.ts) serialises profile writes. [useActivity](../src/hooks/useActivity.ts) manages saved activity state. A pair board uses the local day, number of pairs and round as a repeatable seed. Early years gets three pairs, primary and middle school get six, and later stages get eight.
 
@@ -105,10 +125,19 @@ sequenceDiagram
         P->>P: Discard speculative reply and route action
         P-->>S: Ask for missing detail or show review
     else Ordinary conversation
-        A->>V: Generate and synthesise the reply
-        V-->>A: Audio chunks
-        A-->>P: Checked text and audio
-        P-->>S: Apply character sound and animate face
+        A->>V: Generate a reply
+        V-->>A: Reply text
+        A->>A: Check reply and voice eligibility
+        alt Studio enabled and eligible
+            A->>V: Request selected voice with acting cue
+            V-->>A: Speech audio
+            A->>A: Shape the voice across audio chunks
+        else Default route
+            A->>V: Request default speech
+            V-->>A: Speech audio
+        end
+        A-->>P: Checked text, audio and voice mode
+        P-->>S: Play audio and animate face
         opt Student interrupts
             S->>P: Start speaking
             P->>P: Stop queued playback and reset animation
@@ -122,9 +151,17 @@ The sequence shows the normal decision points. Some work overlaps in time.
 - **Capture.** [VoiceCall](../src/components/VoiceCall.tsx) starts [call.ts](../src/services/call.ts). Android opens the microphone and speaker in communication mode. The phone keeps a short lead-in so the first sound is less likely to be lost. Mute stops speech forwarding. A clarification can listen for one answer for up to 20 seconds. An approval pauses microphone transmission.
 - **Recognition.** [liveInput.ts](../src/services/liveInput.ts) groups audio into turns. [live.cjs](../server/live.cjs) can prepare text from a late partial transcript. A partial transcript cannot authorise an action. The phone can merge a continuation or reject a superseded answer.
 - **Conversation.** [live-reply.cjs](../server/live-reply.cjs) handles eligible conversation without tools. [live-speech.cjs](../server/live-speech.cjs) reuses the speech connection within a call. Approved saved context uses a separate HTTPS path. Some short greetings and fixed prompts play locally.
-- **Playback.** [callStream.ts](../src/services/callStream.ts) checks framing and converts 24 kHz samples to 16 kHz for Android playback. [spokenText.ts](../src/services/spokenText.ts) adjusts common headings before synthesis while leaving displayed text alone. [characterVoice.ts](../src/services/characterVoice.ts) adjusts pitch, brightness and echo without shortening the reply. [articulation.ts](../src/services/articulation.ts) drives mouth movement from audio or timing cues. [ModelView](../src/components/ModelView.tsx) renders the character.
+- **Studio voices.** [studio.cjs](../server/studio.cjs) checks consent flags, profile, language, content and the Pro selection. [cartoon.cjs](../server/cartoon.cjs) applies the companion's acting cue and shapes audio across the entire reply. Requests for an unsupported voice can use the existing route. See [Studio voices and live call testing](studio-voices.md).
+- **Playback.** [callStream.ts](../src/services/callStream.ts) checks framing and converts 24 kHz samples to 16 kHz for Android. [spokenText.ts](../src/services/spokenText.ts) adjusts headings for speech. The app skips [local pitch processing](../src/services/characterVoice.ts) for audio marked as Studio. [articulation.ts](../src/services/articulation.ts) drives mouth movement from audio or timing cues. [ModelView](../src/components/ModelView.tsx) renders the character.
 - **Recovery.** An unavailable live connection can fall back to uploading the current short speech clip for transcription. A failed live answer can fall back to HTTPS before playback has progressed. A partially heard answer is not replayed from the beginning. Backgrounding ends the call and releases the microphone. Returning shows a new-call option.
 - **Measurement.** Recognition time, arrival of audio and the start of playback are separate events measured from the end of speech. They overlap. Do not add them together. The Android timing log records event names and milliseconds, without the spoken text.
+
+#### A tap on Home or the website
+
+1. The [shared scene code](../src/three/homeReactions.ts) tracks the next action for each companion. After five taps on one companion the cycle returns to its first action. Each scene defines a prop, movement, spoken line and timing.
+2. The app loads bundled props and uses the [recording index](../src/data/reactionClips.ts) for English and Hindi. For other languages it can read the translated line with the phone's speech engine. The text remains visible when audio is unavailable.
+3. The [website player](../landing/src/reactions.js) uses the same scene definitions. It fetches the selected recording on demand and uses [articulation analysis](../src/services/articulation.ts) to time the mouth movements. A missing prop leaves the character visible. A late recording is skipped if it would play past the end of the action.
+4. A new tap interrupts the previous line. These reactions work independently of live speech synthesis, account sign-in and the voice allowance. Opening a [film](../landing/src/films.js) stops mascot speech and hands playback to the browser's video controls.
 
 ### 5. Connecting Google and Slack
 
@@ -150,7 +187,7 @@ sequenceDiagram
 
 The server keeps pending sign-ins in memory for five minutes. After the callback, the receipt lasts 90 seconds. Restarting that process loses pending sign-ins. Keep a single instance for this design or implement shared, expiring state before scaling it.
 
-A handle is a provider grant encrypted and bound to the application and account label using AES-256-GCM. The API derives its key from server-side configuration. It can open the handle when the phone asks to use the connection. Rotating the associated client secret can require users to reconnect.
+A handle is a provider grant encrypted and bound to the signed-in student, application and account label using AES-256-GCM. The API derives its key from server-side configuration. It can open the handle when the phone asks to use the connection. Rotating the associated client secret can require users to reconnect.
 
 - **Google.** One new grant covers Calendar, Tasks, Gmail and Drive, including the supported Docs, Sheets and Slides operations. The phone obtains a short-lived Google access token through the API and calls Google directly. Older individual handles can still be read until a successful upgrade. Removing Google on the device clears the combined and older handles.
 - **Slack.** The API opens the protected grant and [checks the selected channel and bot](../server/slack.cjs). For two-way connections the phone requests channel operations through the API. The bot must belong to that public channel.
@@ -238,20 +275,24 @@ A daily plan can propose a 30-minute block per nonempty source around known conf
 
 ### 9. API reference
 
-The mobile client is in [api.ts](../src/services/api.ts). The HTTP entry point is [server/index.cjs](../server/index.cjs). Hosted API calls require a private bearer code except the public readiness probe and browser sign-in callbacks, which have their own checks.
+The mobile client is in [api.ts](../src/services/api.ts). The HTTP entry point is [server/index.cjs](../server/index.cjs). The invited preview requires a verified student session for protected HTTP routes and live calls. Shared preview codes are retired. The readiness probe is public. Sign-in initiation and provider callbacks have separate checks.
 
-| Route                                                            | Purpose                                                                                                 |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `GET /ready`                                                     | Hosted readiness probe. It does not test AI credits, a real answer or connected accounts.               |
-| `GET /health`                                                    | Reports configured capabilities for pairing.                                                            |
-| `POST /chat`                                                     | Text replies, planning, draft preparation and the HTTP fallback for streamed call answers.              |
-| `POST /transcribe`                                               | Convert an approved recording or fallback speech clip to text.                                          |
-| `POST /speak`                                                    | Return speech audio for a checked reply.                                                                |
-| `WebSocket /live`                                                | Hosted Android call turns, recognition and optional conversational audio.                               |
-| `POST /connect`                                                  | Hosted sign-in start, receipt claim, Google token refresh and Slack operations.                         |
-| `GET /connect/callback/google` and `GET /connect/callback/slack` | Browser return paths for pending authorisations.                                                        |
-| `POST /agent-session`                                            | Older signed-session interface. The current Android call controller uses the live relay and HTTP paths. |
-| `WebSocket /listen`                                              | Local transcription interface, disabled on the hosted service.                                          |
+| Route                                                            | Purpose                                                                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /ready`                                                     | Hosted readiness probe. It does not test AI credits, a real answer or connected accounts.   |
+| `GET /health`                                                    | Returns configured capabilities to an authenticated student.                                |
+| `POST /student`                                                  | Start student sign-in or claim the browser result using the original verifier.              |
+| `POST /billing/balance`                                          | Fetch the authenticated student's plan and usage.                                           |
+| `POST /billing/test` and `POST /billing/play`                    | Get billing status for the configured store. Only the Test Store is enabled in the preview. |
+| `POST /chat`                                                     | Text replies, planning, draft preparation and the HTTP fallback for streamed call answers.  |
+| `POST /photo`                                                    | Ask a question about a single reviewed image on Pro.                                        |
+| `POST /transcribe`                                               | Convert an approved recording or fallback speech clip to text.                              |
+| `POST /speak`                                                    | Return speech audio for a checked reply.                                                    |
+| `WebSocket /live`                                                | Hosted Android call turns, recognition and optional conversational audio.                   |
+| `POST /connect`                                                  | Hosted sign-in start, receipt claim, Google token refresh and Slack operations.             |
+| `GET /connect/callback/google` and `GET /connect/callback/slack` | Browser return paths for pending authorisations.                                            |
+| `POST /agent-session`                                            | Legacy interface. Returns 404 for signed-in student sessions.                               |
+| `WebSocket /listen`                                              | Local transcription interface, disabled on the hosted service.                              |
 
 ### 10. Verification checklist
 
@@ -261,11 +302,11 @@ Run `npm run check` and `npm run bundle` from the repository root. Use [the buil
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Lose the network during chat and reconnect                       | The failed text is still editable. A retry sends it once.                                                             |
 | Background a call and return                                     | Android stops the microphone. A new call requires a deliberate start.                                                 |
-| Say “step one,” then ask for “PDF”                               | Common headings sound like words. Abbreviations remain distinct. Test all three voices on the actual speaker.         |
+| Say “step one,” then ask for “PDF”                               | Common headings sound like words. Abbreviations remain distinct. Test all five voices on the actual speaker.          |
 | Interrupt a story, mute and unmute                               | Old audio stops on interruption. While muted the mascot can finish speaking. New input works after unmute.            |
 | Read Gmail then Slides in the same granted session               | A covered read can reuse consent. A draft or send still asks for a tap. A new session asks for read permission again. |
 | Interrupt a three-item draft run after item two                  | Continue offers only the third title. The first two results remain unchanged.                                         |
 | Simulate losing the response after a write in a test environment | An uncertain outcome prompts a destination check and prevents automatic duplicate writes.                             |
 | Cancel Start over                                                | No profile or local storage changes. Test confirmed reset only on a disposable profile.                               |
 
-The shared preview credential, in-process limits, device-dependent scheduling, self-declared age and language coverage are important deployment limits. Review [SECURITY.md](../SECURITY.md) before broader distribution.
+The invitation requirement, in-process limits, device-dependent scheduling, self-declared age and language coverage are important deployment limits. Review [SECURITY.md](../SECURITY.md) before broader distribution.

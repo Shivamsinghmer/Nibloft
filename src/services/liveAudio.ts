@@ -17,7 +17,7 @@ export function liveAudio(id: number) {
     frames.length = 0
     wake?.()
   }
-  function accept(msg: { event: string; reply?: string; data?: string }) {
+  function accept(msg: { event: string; reply?: string; studio?: boolean; data?: string }) {
     if (complete || failed) return
     if (msg.event === 'done') {
       complete = true
@@ -25,7 +25,11 @@ export function liveAudio(id: number) {
     } else if (msg.event === 'audio' && typeof msg.data === 'string' && msg.data.length <= 16000) {
       if (!bytes) {
         if (typeof msg.reply !== 'string' || msg.reply.length > 3000) return fail()
-        frames.push(new TextEncoder().encode(JSON.stringify({ reply: msg.reply }) + '\n'))
+        frames.push(
+          new TextEncoder().encode(
+            JSON.stringify({ reply: msg.reply, ...(msg.studio === true ? { studio: true } : {}) }) + '\n',
+          ),
+        )
       }
       const block = toByteArray(msg.data)
       bytes += block.length

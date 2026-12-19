@@ -5,7 +5,7 @@ import server from '../index.cjs'
 import { recentChat, reaction } from '../../src/model.ts'
 import { toWave } from '../../src/services/wave.ts'
 
-const identity = { level: 5, who: 2, language: 'hinglish' }
+const identity = { level: 5, who: 2, language: 'hi-IN' }
 const signal = () => AbortSignal.timeout(4000)
 const audio = Uint8Array.from(Buffer.from('0000ftypM4A test-sample')).buffer
 async function start(t, key, request, international = '', speechToTextKey, workspace = {}) {
@@ -132,7 +132,7 @@ test('phone to API to Sarvam covers transcription, LLM context and spoken replie
     if (url.endsWith('/speech-to-text')) {
       assert.equal(o.body.get('model'), 'saaras:v4')
       assert.equal(o.body.get('language_code'), 'hi-IN')
-      assert.equal(o.body.get('mode'), 'codemix')
+      assert.equal(o.body.get('mode'), 'transcribe')
       assert.equal(o.body.get('file').type, 'audio/mp4')
       return Response.json({ transcript: 'hello dost' })
     }
@@ -142,7 +142,7 @@ test('phone to API to Sarvam covers transcription, LLM context and spoken replie
       assert.equal(body.messages.at(-1).content, 'hello dost')
       assert.match(body.messages[0].content, /Inky/)
       assert.match(body.messages[0].content, /No advice/)
-      assert.match(body.messages[0].content, /Hinglish/)
+      assert.match(body.messages[0].content, /Hindi using Devanagari/)
       assert.equal(body.messages.length, 12)
       return Response.json({ choices: [{ message: { content: 'I hear you.' } }] })
     }

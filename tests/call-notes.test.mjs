@@ -10,7 +10,7 @@ import {
 } from '../src/services/callNotes.ts'
 import { emptyBook, readBook, remember, bookKey } from '../src/services/recall.ts'
 import { initial } from '../src/model.ts'
-import { ask, setAccessCode } from '../src/services/api.ts'
+import { ask, registerStudentToken, setAccessCode } from '../src/services/api.ts'
 const now = Date.now()
 const note = {
   text: 'My dog Mango loves playing with a ball.',
@@ -99,7 +99,8 @@ test('the exact selected note is previewed and only two bounded excerpts can go 
     sent.push(JSON.parse(init.body))
     return Response.json({ reply: 'Mango' })
   })
-  setAccessCode('test')
+  registerStudentToken(async () => 'test')
+  setAccessCode('student:mock')
   for (const [quiet, memories] of [
     [false, undefined],
     [false, context],

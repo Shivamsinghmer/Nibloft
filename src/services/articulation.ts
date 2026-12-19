@@ -51,19 +51,19 @@ export function wordCues(text: string, rate: number) {
   return Uint8Array.from(marks)
 }
 
-type Source = { who: number; motion?: number; read: (now: number) => Mouth }
+type Source = { who: number; motion?: number; reaction?: boolean; read: (now: number) => Mouth }
 let source: Source | undefined
 // Ownership prevents a late stop event from silencing a newer playback.
-export function animateVoice(who: number, read: Source['read'], motion?: number) {
-  const track = { who, read, motion }
+export function animateVoice(who: number, read: Source['read'], motion?: number, reaction = false) {
+  const track = { who, read, motion, reaction }
   source = track
   return () => {
     if (source === track) source = undefined
   }
 }
-export function voiceFrame(who: number, now: number) {
+export function voiceFrame(who: number, now: number): Mouth & { motion?: number; reaction?: boolean } {
   if (source?.who !== who) return closed
-  return { ...source.read(now), motion: source.motion }
+  return { ...source.read(now), motion: source.motion, reaction: source.reaction }
 }
 
 // Keep only the compact cues, never the user's audio or call transcript.

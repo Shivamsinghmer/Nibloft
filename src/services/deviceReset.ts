@@ -13,14 +13,14 @@ import { discardDialogs } from './dialogs'
 import { drainProfile } from './storage'
 import { forgetAccount } from './accounts'
 import { ownedData, resetMarker, resetPlan } from './resetPlan'
-import { languages } from '../data/catalog'
+import { currentLanguage, lastLanguageSlot } from '../data/languageSlots'
 
 export async function pendingReset() {
   const saved = await AsyncStorage.getItem(resetMarker)
   if (saved === null) return 0
   const lang = Number(saved)
-  if (!Number.isInteger(lang) || lang < 1 || lang >= languages.length) throw Error('invalid reset')
-  return lang
+  if (!Number.isInteger(lang) || lang < 1 || lang > lastLanguageSlot) throw Error('invalid reset')
+  return currentLanguage(lang)
 }
 
 async function forgetBooks() {
@@ -31,7 +31,7 @@ async function forgetBooks() {
   const owner = await currentOwner()
   if (owner) await SecureStore.deleteItemAsync('nibloft.locations.v1.' + owner)
   for (const level of [5, 6, 7])
-    for (let lang = 0; lang < languages.length; lang++) {
+    for (let lang = 0; lang <= lastLanguageSlot; lang++) {
       const keys = [0, 1, 2].flatMap((who) => {
         const key = ['nibloft.recall.v1', level, lang, who].join('.')
         return owner ? [key, key + '.device.' + owner, key + '.outbox.' + owner] : [key]

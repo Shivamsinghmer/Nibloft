@@ -1,3 +1,4 @@
+import { lastLanguageSlot } from '../src/data/languageSlots.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
@@ -55,7 +56,7 @@ test('Known cards get spaced practice. Missed ones repeat today, with no midnigh
 test('Every activity label and game face is available offline', () => {
   const json = (file) => JSON.parse(readFileSync(new URL('../src/data/' + file + '.json', import.meta.url)))
   const labels = json('activity-copy')
-  assert.equal(labels.length, json('languages').length - 1)
+  assert.equal(labels.length, lastLanguageSlot)
   for (const row of labels) assert.ok(row.length === 11 && row.every(Boolean))
   const icons = json('hugeicons')
   for (const face of faces) assert.ok(icons[face])

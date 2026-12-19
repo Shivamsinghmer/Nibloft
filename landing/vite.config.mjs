@@ -11,7 +11,15 @@ export default defineConfig({
   esbuild: { tsconfigRaw: JSON.stringify({ compilerOptions: { target: 'ES2022' } }) },
   server: {
     fs: {
-      allow: ['.', resolve('../assets'), resolve('../src/three'), resolve('../src/services/articulation.ts')],
+      allow: [
+        '.',
+        resolve('../assets'),
+        resolve('../src/three'),
+        resolve('../src/data/preview-prices.json'),
+        resolve('../src/data/reactionLines.ts'),
+        resolve('../src/services/marketFlags.ts'),
+        resolve('../src/services/articulation.ts'),
+      ],
       deny: ['**/.env*', '**/*.sqlite*', '**/.git/**', '**/*.pem'],
     },
   },

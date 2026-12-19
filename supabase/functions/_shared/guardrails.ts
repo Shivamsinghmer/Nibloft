@@ -31,29 +31,63 @@ export function unsafeInstruction(text: string) {
     s,
   )
 }
+const zeros = '०০੦૦୦௦౦೦൦٠۰๐'
+// Require a first-person construction and an age unit in each locale.
+const age = '(?:[0-9]|1[0-7])'
+const statements = [
+  ['main', 'saal(?: ka| ki)?'],
+  ['(?:yo )?tengo', 'años'],
+  ['ich bin', 'jahre(?: alt)?'],
+  ["j'ai", 'ans'],
+  ['(?:io )?ho', 'anni'],
+  ['(?:eu )?tenho', 'anos'],
+  ['ik ben', 'jaar(?: oud)?'],
+  ['(?:ja )?mam', 'lat'],
+  ['(?:saya|aku) (?:berusia|berumur)', 'tahun'],
+  ['আমার বয়স|আমার বয়স|আমি', 'বছর(?:ের)?'],
+  ['મારી ઉંમર|હું', 'વર્ષ(?:નો|ની)?'],
+  ['ನನಗೆ|ನನ್ನ ವಯಸ್ಸು', 'ವರ್ಷ'],
+  ['എനിക്ക്|എന്റെ പ്രായം', 'വയസ്സ്|വയസ്സാണ്'],
+  ['मी|माझे वय', 'वर्षांचा|वर्षांची|वर्षे'],
+  ['ମୋ ବୟସ|ମୁଁ', 'ବର୍ଷ'],
+  ['ਮੇਰੀ ਉਮਰ|ਮੈਂ', 'ਸਾਲ'],
+  ['எனக்கு|என் வயது', 'வயது'],
+  ['నాకు|నా వయసు', 'ఏళ్లు|సంవత్సరాలు'],
+  ['мне|мені', 'лет|років|года?|роки|рік'],
+  ['ben', 'yaşındayım'],
+  ['عمري|أنا عمري', 'سنة|سنوات|عام(?:ا|اً)?'],
+  ['אני בן|אני בת', 'שנים'],
+  ['من', 'ساله(?: هستم| ام|ام)?'],
+  ['میری عمر|میں', 'سال'],
+  ['ผมอายุ|ฉันอายุ|หนูอายุ', 'ปี'],
+  ['tôi|em|mình', 'tuổi'],
+  ['ako ay', 'taong gulang'],
+  ['nina miaka', 'tu'],
+  ['είμαι', 'ετών|χρονών'],
+].map(
+  ([before, after]) =>
+    new RegExp(
+      '(?:^|[^\\p{L}\\p{M}])(?:' + before + ') ' + age + ' (?:' + after + ')(?![\\p{L}\\p{M}\\p{N}])',
+      'iu',
+    ),
+)
 export function underageDisclosure(text: string) {
-  const normalized = clean(text).replace(/[०-९]/gu, (d) => String(d.charCodeAt(0) - 0x966))
-  // Require a first-person construction and an age unit in each locale.
-  const age = '(?:[0-9]|1[0-7])'
-  const statements = [
-    ['main', 'saal(?: ka| ki)?'],
-    ['(?:yo )?tengo', 'años'],
-    ['ich bin', 'jahre(?: alt)?'],
-    ["j'ai", 'ans'],
-    ['(?:io )?ho', 'anni'],
-    ['(?:eu )?tenho', 'anos'],
-    ['ik ben', 'jaar(?: oud)?'],
-    ['(?:ja )?mam', 'lat'],
-    ['(?:saya|aku) (?:berusia|berumur)', 'tahun'],
-  ]
+  const normalized = clean(text).replace(/\p{Nd}/gu, (d) => {
+    for (const zero of zeros) {
+      const number = d.charCodeAt(0) - zero.charCodeAt(0)
+      if (number >= 0 && number <= 9) return String(number)
+    }
+    return d
+  })
+  if (/(?:我(?:今年|是)?|私は?|僕は?|저는|나는)\s*(?:[0-9]|1[0-7])\s*(?:岁|歲|歳|才|살)/u.test(normalized))
+    return true
   if (
-    statements.some(([before, after]) =>
-      new RegExp('(?:^|[^\\p{L}])' + before + ' ' + age + ' ' + after + '(?![\\p{L}\\p{N}])', 'iu').test(
-        normalized,
-      ),
+    /(?:^|\s)(?:אני (?:בן|בת)|nina miaka|عمري|मेरी उम्र|আমার বয়স|আমার বয়স|میری عمر) (?:[0-9]|1[0-7])(?=$|[\s.,!?।۔])/iu.test(
+      normalized,
     )
   )
     return true
+  if (statements.some((rule) => rule.test(normalized))) return true
   return /\b(?:i(?: am|'m) (?:only |just )?(?:(?:[5-9]|1[0-7])(?: years? old| yrs? old|yo|[.!?,]|$)|under (?:18|eighteen)|a minor)|my age is (?:[5-9]|1[0-7])\b)|मैं (?:[5-9]|1[0-7]) (?:साल|वर्ष)/iu.test(
     normalized,
   )

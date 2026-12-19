@@ -1,3 +1,4 @@
+import { lastLanguageSlot } from '../src/data/languageSlots.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -91,7 +92,7 @@ test('all languages have both labels and both destinations', () => {
   const read = (name) =>
     JSON.parse(readFileSync(new URL('../src/data/' + name + '.json', import.meta.url), 'utf8'))
   const copy = read('storage-copy')
-  assert.equal(copy.length, read('languages').length - 1)
+  assert.equal(copy.length, lastLanguageSlot)
   for (const row of copy) {
     assert.equal(row.length, 6)
     assert.ok(row.every((v) => v.trim()))

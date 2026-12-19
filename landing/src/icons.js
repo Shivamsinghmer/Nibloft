@@ -1,4 +1,7 @@
 import {
+  Message01Icon,
+  Image02Icon,
+  UserGroupIcon,
   VolumeHighIcon,
   VolumeMute01Icon,
   RefreshIcon,
@@ -22,6 +25,9 @@ import {
 } from '@hugeicons/core-free-icons'
 
 const glyphs = {
+  Message01Icon,
+  Image02Icon,
+  UserGroupIcon,
   VolumeHighIcon,
   VolumeMute01Icon,
   RefreshIcon,

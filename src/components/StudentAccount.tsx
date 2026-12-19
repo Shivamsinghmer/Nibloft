@@ -1,7 +1,9 @@
+import { scrolling } from './Motion'
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { Alert as NativeAlert, ActivityIndicator, Pressable, Text, View, ScrollView } from 'react-native'
 import { StartOver } from './ResetBoundary'
 import { AppMark } from './AppMarks'
+import { TestCredits } from './TestCredits'
 import { student, googleStudent, studentLogin, submitStudentRequest } from '../services/student'
 import { studentMarker } from '../services/studentSession'
 import { hosted, setAccessCode } from '../services/api'
@@ -14,6 +16,7 @@ import { Alert } from '../services/dialogs'
 import { Action, Tap, Txt, purple, sub, line, paper, ink } from '../ui'
 import { getLanguage } from '../services/language'
 import { restore } from '../services/storage'
+import resetCopy from '../data/reset-copy.json'
 
 type Account = { owner: string; email?: string }
 const Student = createContext({ account: null as Account | null, reload: async () => {} })
@@ -42,8 +45,11 @@ export function StudentBoundary({ children }: { children: React.ReactNode }) {
   const [account, show] = useState<Account | null>()
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
+  const [language, setLanguage] = useState(1)
+  const { t, rtl } = getLanguage(language, 1)
   async function reload() {
     const a = await student.read()
+    if (a && !a.email) setLanguage((await restore().catch(() => null))?.prefs.lang || 1)
     show(a ? { owner: a.owner, email: a.email } : null)
   }
   async function run(fn: () => Promise<unknown>) {
@@ -64,20 +70,17 @@ export function StudentBoundary({ children }: { children: React.ReactNode }) {
   async function erase() {
     const lang = (await restore().catch(() => null))?.prefs.lang || 1
     const { t } = getLanguage(lang, 1)
-    NativeAlert.alert(
-      t('Start over'),
-      'This erases all local messages, memories, tasks, app connections and progress. Cloud copies and Clock alarms remain. Make sure you have your memory key.',
-      [
-        { text: t('Cancel') },
-        { text: t('Erase and restart'), style: 'destructive', onPress: () => reset(lang) },
-      ],
-    )
+    NativeAlert.alert(t('Start over'), (resetCopy[lang - 1] ?? resetCopy[0])[1], [
+      { text: t('Cancel') },
+      { text: t('Erase and restart'), style: 'destructive', onPress: () => reset(lang) },
+    ])
   }
   if (account === null || account?.email)
     return <Student.Provider value={{ account, reload }}>{children}</Student.Provider>
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: paper }}
+      {...scrolling}
+      style={{ flex: 1, backgroundColor: paper, direction: rtl ? 'rtl' : 'ltr' }}
       contentContainerStyle={{
         flexGrow: 1,
         padding: 30,
@@ -91,14 +94,14 @@ export function StudentBoundary({ children }: { children: React.ReactNode }) {
       ) : (
         <>
           <Text accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700', color: ink }}>
-            Your Nibloft space
+            {t('Your Nibloft space')}
           </Text>
           <Text style={{ fontSize: 16, color: sub }}>
-            Sign in with the same Google account to reopen your private space on this phone.
+            {t('Sign in with the same Google account to reopen your private space on this phone.')}
           </Text>
           {!!error && (
             <Text accessibilityRole="alert" style={{ color: '#932244' }}>
-              {error}
+              {t(error)}
             </Text>
           )}
           <Pressable
@@ -116,12 +119,12 @@ export function StudentBoundary({ children }: { children: React.ReactNode }) {
             }}
           >
             <AppMark name="google" />
-            <Text style={{ fontWeight: '600', color: ink }}>
-              {account ? 'Continue with Google' : 'Try again'}
+            <Text style={{ fontWeight: '600', color: ink, flexShrink: 1 }}>
+              {t(account ? 'Continue with Google' : 'Try again')}
             </Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => void erase()}>
-            <Text style={{ color: purple, paddingVertical: 10 }}>Start over on this phone</Text>
+            <Text style={{ color: purple, paddingVertical: 10 }}>{t('Start over')}</Text>
           </Pressable>
         </>
       )}
@@ -137,7 +140,7 @@ export function StudentAccount({
   compact?: boolean
 }) {
   const { account, reload } = useStudent()
-  const { disableLive, clearChat, t, inCall, stop, restricted, level, open } = useSession()
+  const { disableLive, clearChat, t, inCall, stop, restricted, level, open, who } = useSession()
   const [busy, wait] = useState(false)
   const [error, fail] = useState('')
   if (!hosted || inCall || (!account && (!studentLogin || restricted || level < 5))) return null
@@ -175,7 +178,7 @@ export function StudentAccount({
       wait(false)
     }
   }
-  const title = account ? 'Sign out' : 'Continue with Google'
+  const title = t(account ? 'Sign out' : 'Continue with Google')
   function confirm() {
     Alert.alert(
       title,
@@ -204,15 +207,24 @@ export function StudentAccount({
       </Txt>
       {account ? (
         <>
-          <Txt font="Bold" size={16}>
+          <Txt font="Bold" size={16} testID="student-signed-in">
             {account.email}
           </Txt>
+          {!compact && (
+            <TestCredits
+              key={account.owner}
+              owner={account.owner}
+              eligible={!restricted && level >= 5}
+              who={who}
+            />
+          )}
           {!compact && <Action soft disabled={blocked} text={title} onPress={confirm} />}
           {!compact && <StudentRequest disabled={blocked} />}
         </>
       ) : (
         <>
           <Tap
+            id="student-google"
             disabled={blocked}
             onPress={confirm}
             style={{
@@ -227,7 +239,7 @@ export function StudentAccount({
             }}
           >
             <AppMark name="google" />
-            <Txt font="Bold" size={16}>
+            <Txt font="Bold" size={16} style={{ flexShrink: 1 }}>
               {title}
             </Txt>
           </Tap>
@@ -237,7 +249,11 @@ export function StudentAccount({
         </>
       )}
       {busy && <ActivityIndicator color={purple} />}
-      {!!error && <Txt color="#932244">{error}</Txt>}
+      {!!error && (
+        <Txt accessibilityRole="alert" color="#932244">
+          {t(error)}
+        </Txt>
+      )}
     </View>
   )
 }

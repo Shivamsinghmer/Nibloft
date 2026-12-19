@@ -148,7 +148,18 @@ function validTurn(clip) {
     clip.readUInt32LE(40) === clip.length - 44
   )
 }
-async function transcribe(req, url, key, request, signal, end) {
+// Android voice notes are AAC in an MP4 movie. Read the movie header, never a client duration field.
+function clipSeconds(clip, wave) {
+  if (wave) return Math.ceil((clip.length - 44) / 32000)
+  const pos = clip.indexOf('mvhd', 12)
+  if (pos < 0 || pos + 36 > clip.length || clip[pos + 4] > 1) return 0
+  const wide = clip[pos + 4] === 1
+  const offset = pos + (wide ? 24 : 16)
+  const scale = clip.readUInt32BE(offset)
+  const duration = wide ? Number(clip.readBigUInt64BE(offset + 4)) : clip.readUInt32BE(offset + 4)
+  return scale ? Math.ceil(duration / scale) : 0
+}
+async function transcribe(req, url, key, request, signal, end, meter) {
   const language = url.searchParams.get('language')
   const regional = languages.some(
     ([code, , , , , provider]) => code === language && code !== 'auto' && provider !== 'world',
@@ -169,6 +180,11 @@ async function transcribe(req, url, key, request, signal, end) {
   const clip = Buffer.concat(chunks)
   if (wave ? !validTurn(clip) : clip.length < 12 || clip.toString('ascii', 4, 8) !== 'ftyp')
     return end(400, {})
+  if (meter) {
+    const seconds = clipSeconds(clip, wave)
+    if (seconds < 1 || seconds > 46) return end(400, {})
+    if (!(await meter(seconds))) return
+  }
   const form = new FormData()
   form.set(
     'file',
@@ -176,8 +192,8 @@ async function transcribe(req, url, key, request, signal, end) {
     wave ? 'turn.wav' : 'voice.m4a',
   )
   form.set('model', 'saaras:v4')
-  form.set('language_code', language === 'hinglish' ? 'hi-IN' : language === 'od-IN' ? 'or-IN' : language)
-  form.set('mode', language === 'hinglish' ? 'codemix' : 'transcribe')
+  form.set('language_code', language)
+  form.set('mode', 'transcribe')
   try {
     const result = await request(base + '/speech-to-text', {
       method: 'POST',

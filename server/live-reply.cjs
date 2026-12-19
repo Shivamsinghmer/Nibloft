@@ -63,7 +63,7 @@ async function* speechChunks(synthesis, input, key, request, signal) {
   if (!signal.aborted) yield* await speechBody(input, key, request, signal, true)
 }
 
-function liveReplies(key, request, reserve) {
+function liveReplies(key, request, reserve, studio) {
   return (context, text, signal, emit) => {
     if (!context || !conversational(context, text)) return
     const release = reserve()
@@ -72,7 +72,7 @@ function liveReplies(key, request, reserve) {
       try {
         const { level, who, language, history } = context
         const messages = buildMessages(
-          { level, who, language, history, text, mode: 'auto', spoken: true },
+          { level, who, language, history, text, companion: context.companion, mode: 'auto', spoken: true },
           false,
         )
         messages[0].content += callStyle
@@ -83,7 +83,17 @@ function liveReplies(key, request, reserve) {
         if (signal.aborted || typeof reply !== 'string' || !reply.trim() || unsafeReply(reply))
           throw Error('reply')
         const line = reply.trim().replace(/([.!।])\s+[^.!?।]+\?$/u, '$1')
-        const body = speechChunks(context.synthesis, { who, text: line, language }, key, request, signal)
+        const audio =
+          context.studio &&
+          studio &&
+          (await studio(
+            { who, level, language, text: line, studio: true, companion: context.companion },
+            signal,
+            true,
+            context.paid,
+          ))
+        const body =
+          audio || speechChunks(context.synthesis, { who, text: line, language }, key, request, signal)
         let bytes = 0
         for await (const chunk of body) {
           if (signal.aborted || (bytes += chunk.length) > 1152000) throw Error('audio')
@@ -97,6 +107,7 @@ function liveReplies(key, request, reserve) {
               ...(bytes === chunk.length && !i
                 ? {
                     reply: line,
+                    ...(audio ? { studio: true } : {}),
                     generationMs: Math.round(generated - started),
                     speechMs: Math.round(performance.now() - generated),
                   }

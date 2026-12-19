@@ -26,11 +26,11 @@ export const questions = [
   ],
   [
     'Can I talk to Nibloft by voice?',
-    'Yes. You can talk out loud or type a message. Each companion has a different voice. Tap a character in the meadow to hear a sample.',
+    'Yes. You can talk out loud or type a message. You can listen to all five voices here. Tap a companion for five different reactions in English or Hindi, or select Hear for an English introduction.',
   ],
   [
     'Can I switch companions?',
-    'Yes. You can visit Zippy, Folio or Inky whenever you want a change of pace. Try each voice in the meadow above.',
+    'Yes. You can visit Zippy, Folio or Inky whenever you want a change of pace. Pro also includes Lumi, a creative axolotl, and Dash, a sporty dragon.',
   ],
   [
     'Is it just for studying?',
@@ -39,6 +39,10 @@ export const questions = [
   [
     'Who can join the waitlist?',
     'Students aged 18 and over can sign up here. Parents and guardians can join on behalf of younger students. Younger profiles have a separate experience with age-appropriate activities.',
+  ],
+  [
+    'How do the allowances work?',
+    'One chat or AI planning request uses one credit. Free includes 20 credits per month. Pro includes 40 per day. Resets happen at midnight UTC. Free includes a one-time two-minute voice trial. Pro voice and photo allowances reset on the first of each month at midnight UTC, even on yearly plans. Voice includes calls, dictation and cloud read-aloud. A photo question uses one upload. Reminders and on-device tools stay available.',
   ],
   [
     'When will Nibloft launch?',

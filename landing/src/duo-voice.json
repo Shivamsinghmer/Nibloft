@@ -1,0 +1,22 @@
+{
+  "zippy": {
+    "text": "Hey, I'm Zippy! Bet I can make you grin in three, two, one!",
+    "cues": "b5+fn5+fj49vXz8AAJ+fn5+Xpm9OH4+fnx8Ap5+PX08vPxwAAAAAAAAAAAAAAJ+fn4+fn48eT9bU1Mafn18AL4+ft6NzT6afn5+fj7WPj2+FpHMAAACfn5mfn5+fn5+fqGcAAAAAAAAAAAAAP2+Pn5+fn5+fn6zIx5cYAAAAAAAAADOUlMadn5+fn5+Pb09WRkZPVAAAAAAAAAAA"
+  },
+  "folio": {
+    "text": "Folio here. Tiny mystery. Where did I leave my thinking hat?",
+    "cues": "AB+7n5+PnH6en4+Pf296d1dcfH9vb19PTy8fAAAAAAAAAAAAAABfX32fn5+fj5WPn5+npaWfn4pfT08AL096bF9PPC0AAAAAAAAAAAAAAAAAE3acj5+ffz+dfl2fn5+ffn+Oj4+Phklzlp+fj4wvDwAPDx+fj6WUMk9Pf19UZE0/P19vX08vDx9PPx8AAAAAAAAAAAAAAA=="
+  },
+  "inky": {
+    "text": "It's Inky. I saved you a little patch of sky.",
+    "cues": "yNa0AC9fLwCfn6zV1dUAPy/Hx8e2poRmCwAAAAAAAAAAAAAAAAAAf57H1X8/Ly9Pubqfu8WXL2/H1dXHx9W1xsfHx8dTAF9vf5+fuj4ff4/GP19PP18AT6uenp6erauol4ZnKwAAAAAAAAAAAA=="
+  },
+  "lumi": {
+    "text": "Hi, I'm Lumi! If today were a color, what would it be? Let's draw it together.",
+    "cues": "P5+fn5+fn5+Pb08/LQ0AAAAAf5+fn39nZ3Z2eo+Pj5yKVnhvXz8vHQoAAAAAAAAAAAAAAAAAAJ+Peg8AAE9Ph0UUb5+fn4+PqIeIm6yfn59vAAA/Hz9vn599W29vb39vWhkAAAAAACRFjJ+fTxlYj49fn49vAAAAn5+fj4+Pf08vHgAAAAAAAAAAAAAAAAAlW5+fnw8AP08/AD9vn5+fn5+fn08AAD9Ph1Ylb5+fn48pP39vXz8vDwAAAAAAAAAAAAAAAA=="
+  },
+  "dash": {
+    "text": "Hey, I'm Dash! Pick one tiny mission. I'll race you to the finish line!",
+    "cues": "X5+fn5+fn59/Py8AAAAAn5+fn4+1lDQ/n5+fn5+fn38/T09fX18vAAAAAAAAAAAAAF+tn29FHSaEhHSFu5+fn5+opjVPb3+fn5+fpZ+fn9XVn5+aX19fX39fLyYkAAAAAAAAAAAAAJ+fn566ppSDhJ+fn5+5Xy9ff5+fdU+6n29/n4YAAACfn5+On5+Pb19fP6ien5+fn49fLw8UBAAAAAAAAAAAAAAA"
+  }
+}

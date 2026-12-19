@@ -140,6 +140,13 @@ test('chat and voice route explicit transfers to a read proposal and never direc
 })
 
 test('background worker uses read-only calls, checks identity, avoids duplicate requests and clears revoked data', async (t) => {
+  // This fixture covers migration from legacy preview pairings.
+  const previous = process.env.EXPO_PUBLIC_STUDENT_ONLY
+  process.env.EXPO_PUBLIC_STUDENT_ONLY = '0'
+  t.after(() => {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_STUDENT_ONLY
+    else process.env.EXPO_PUBLIC_STUDENT_ONLY = previous
+  })
   const values = new Map(),
     calls = [],
     notices = []
@@ -186,11 +193,12 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
     'expo-secure-store':
       'export const {getItemAsync,setItemAsync,deleteItemAsync}=m.store;export const WHEN_UNLOCKED_THIS_DEVICE_ONLY=1',
     'expo-crypto': '',
+    'expo-application': 'export const applicationId="app.nibloft.companion"',
     'expo-web-browser': 'export const openAuthSessionAsync=()=>{}',
     'expo-task-manager': 'export const defineTask=m.define,isTaskRegisteredAsync=m.registered',
     'expo-background-task':
       'export const registerTaskAsync=m.register,unregisterTaskAsync=m.unregister,BackgroundTaskResult={Success:1,Failed:2}',
-    'react-native': 'export const NativeModules={NibloftBriefing:{totals:m.totals}}',
+    'react-native': 'export const Platform={OS:"android"},NativeModules={NibloftBriefing:{totals:m.totals}}',
     './storage': 'export const restore=m.restore',
     './api': 'export const api=m.origin,hosted=true,registerStudentToken=()=>{},connectionRequest=m.connect',
     './pairingKey': "export const pairingKey='pair'",
@@ -241,6 +249,15 @@ test('background worker uses read-only calls, checks identity, avoids duplicate 
   const owner = '00000000-0000-4000-8000-000000000001'
   const studentKey = 'nibloft.student.v1'
   values.set(studentKey, JSON.stringify({ origin, owner, email: 'example@example.org', refresh: 'rotation' }))
+  const { accountFor } = await import('../src/services/accounts.ts')
+  const accountKey = 'nibloft.connected.v1.slack'
+  const saved = values.get(accountKey)
+  assert.equal(await accountFor('slack'), null)
+  values.set(accountKey, JSON.stringify({ ...JSON.parse(saved), owner }))
+  assert.equal((await accountFor('slack')).id, id)
+  values.set(accountKey, JSON.stringify({ ...JSON.parse(saved), owner: owner.slice(0, -1) + '2' }))
+  assert.equal(await accountFor('slack'), null)
+  values.set(accountKey, saved)
   await run()
   assert.deepEqual(calls, [])
   values.set(studentKey, JSON.stringify({ origin, owner }))

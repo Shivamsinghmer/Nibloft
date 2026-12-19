@@ -3,7 +3,7 @@ import { crew, questions } from '../src/content.js'
 const url = 'https://nibloft.shivammer.me/'
 const title = 'Nibloft – AI Companions for Students | Join the Waitlist'
 const description =
-  'Talk about your day with Inky, co-write a story with Folio or play a game with Zippy. Meet Nibloft’s three AI companions for students and join the waitlist.'
+  'Talk about your day with Inky, co-write a story with Folio or play a game with Zippy. Meet Nibloft’s AI companions for students and join the waitlist.'
 const alt = 'Zippy, Folio and Inky outside the Nibloft cottage at sunset. A little space to be you.'
 const graph = {
   '@context': 'https://schema.org',

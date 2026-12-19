@@ -62,3 +62,28 @@ test('corrupt ownership stays locked until an explicit reset', async () => {
   await client.close(true)
   assert.equal(raw, null)
 })
+
+test('hosted requests reject preview credentials by default and resolve only the student marker', async (t) => {
+  const before = process.env.EXPO_PUBLIC_STUDENT_ONLY
+  delete process.env.EXPO_PUBLIC_STUDENT_ONLY
+  t.after(() => {
+    if (before !== undefined) process.env.EXPO_PUBLIC_STUDENT_ONLY = before
+  })
+  const api = await import('../src/services/api.ts')
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    calls++
+    assert.equal(opts.headers.Authorization, 'Bearer rotated-access')
+    assert.ok(!String(url).includes('rotated-access'))
+    return Response.json({ service: 'nibloft', regional: true })
+  })
+  api.registerStudentToken(async (marker) => {
+    assert.equal(marker, studentMarker(owner))
+    return 'rotated-access'
+  })
+  const signal = new AbortController().signal
+  await assert.rejects(api.checkProvider('Sarvam', signal, 'legacy'), /access/)
+  assert.equal(calls, 0)
+  assert.equal(await api.checkProvider('Sarvam', signal, studentMarker(owner)), true)
+  assert.equal(calls, 1)
+})

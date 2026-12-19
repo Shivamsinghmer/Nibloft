@@ -1,7 +1,5 @@
 import React from 'react'
-import { ScrollView } from 'react-native'
-import { Header } from '../components/Navigation'
-import { styles as s } from '../ui'
+import { SectionPage } from '../components/Navigation'
 import { Home } from './Home'
 import { Intro } from './Onboarding'
 import { Playground } from './Playground'
@@ -52,24 +50,17 @@ export function Router() {
   if (screen === 'pairs') return <Pairs />
   if (screen === 'game') return <Playground who={playing ?? who} copy={words} exit={() => go('play')} />
   return (
-    <>
-      <Header
-        title={t(screen === 'day' ? 'My day' : screen === 'play' ? 'Play' : 'Study')}
-        settings={() => open('settings')}
-      />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[s.wrap, { gap: 13, paddingBottom: 26 }]}
-      >
-        {screen === 'day' ? (
-          <Planner />
-        ) : screen === 'play' ? (
-          <Games />
-        ) : (
-          <Study prefs={prefs} update={update} />
-        )}
-      </ScrollView>
-    </>
+    <SectionPage
+      title={t(screen === 'day' ? 'My day' : screen === 'play' ? 'Play' : 'Study')}
+      settings={() => open('settings')}
+    >
+      {screen === 'day' ? (
+        <Planner />
+      ) : screen === 'play' ? (
+        <Games />
+      ) : (
+        <Study prefs={prefs} update={update} />
+      )}
+    </SectionPage>
   )
 }

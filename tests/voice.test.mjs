@@ -30,7 +30,7 @@ test('all three voices raise pitch differently without changing frame length or 
       assert.equal(full.length, rate)
       const pitch =
         full.reduce((sum, x, i) => sum + Number(i >= rate / 10 && x > 0 && full[i - 1] <= 0), 0) / 0.9
-      const expected = [308, 291, 279][who]
+      const expected = [240, 232, 224][who]
       assert.ok(Math.abs(pitch - expected) < 4, 'unexpected character pitch ' + pitch)
       pitches.push(Math.round(pitch))
       assert.ok(characterVoice(who, rate)(new Int16Array(rate)).every((sample) => sample === 0))
@@ -39,4 +39,27 @@ test('all three voices raise pitch differently without changing frame length or 
   }
   assert.throws(() => characterReply(new ArrayBuffer(3), 24000, 1))
   assert.throws(() => characterVoice(4, 16000))
+})
+
+test('isolated consonants leave no delayed echo and full-scale input stays bounded', () => {
+  for (const rate of [16000, 24000]) {
+    for (const who of [0, 1, 2]) {
+      const sound = new Int16Array(rate / 2)
+      const end = rate / 4
+      for (let i = 0; i < end; i++) sound[i] = i % 3 === 0 ? 30000 : -30000
+      const out = characterVoice(who, rate)(sound)
+      assert.ok(out.every((s) => Math.abs(s) <= 30000))
+      assert.ok(out.subarray(end + rate * 0.03).every((s) => s === 0))
+    }
+  }
+})
+
+test('the last consonant survives the shorter read-aloud tail', () => {
+  const raw = new Int16Array(24000)
+  raw.fill(4500, raw.length - 240)
+  for (const who of [0, 1, 2]) {
+    const out = new Int16Array(characterReply(raw.buffer, 24000, who))
+    assert.ok(out.slice(raw.length).some((x) => x > 1000))
+    assert.ok(out.slice(-48).every((x) => x === 0))
+  }
 })

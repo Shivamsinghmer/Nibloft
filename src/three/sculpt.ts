@@ -175,5 +175,5 @@ export function sculpt() {
       r * 0.075,
     )
   }
-  return { batches, part, ball, cord, badge, star, body, surface, decal }
+  return { batches, bake, part, ball, cord, badge, star, body, surface, decal }
 }

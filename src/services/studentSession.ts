@@ -42,9 +42,12 @@ export function createStudentSession(
     if (owner && owner !== session.owner) throw Error('different')
     const marker = studentMarker(session.owner)
     if (
-      !session.email ||
-      !session.refresh ||
-      !session.access ||
+      typeof session.email !== 'string' ||
+      !session.email.trim() ||
+      typeof session.refresh !== 'string' ||
+      !session.refresh.trim() ||
+      typeof session.access !== 'string' ||
+      !session.access.trim() ||
       !Number.isFinite(session.expires) ||
       session.expires <= 0
     )
@@ -61,7 +64,12 @@ export function createStudentSession(
     if (!account?.refresh || studentMarker(account.owner) !== marker) throw Error('access')
     if (current?.owner === account.owner && Date.now() < expires) return current.access
     const fresh = await refresh(account.refresh)
-    await save(fresh, account.owner)
+    try {
+      await save(fresh, account.owner)
+    } catch (error) {
+      if (fresh?.owner !== account.owner && fresh?.access) await logout(fresh.access).catch(() => {})
+      throw error
+    }
     return fresh.access
   }
   return {

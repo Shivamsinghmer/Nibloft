@@ -1,19 +1,35 @@
 # Student accounts and release readiness
 
-The v1.45.0 Android test build enables Google login for invited adults. The hosted service accepts both student sessions and existing preview credentials during migration. The older 1.44.1 app still uses preview pairing. Local features remain available without a Google account. Connecting a mailbox or channel is a separate permission decision.
+The Android v1.55.0 test build and the hosted service use student-only access for live features. Students can use local features without signing in. Only invited adults can use live chat and calls. Google sign-in, connected app grants and the memory recovery key serve separate purposes. Preview access codes are retired on the hosted service.
 
-## What has started
+## Preview allowances
 
-| Phase                 | Included in this change                                                                                                    | Required before a public release                                                                                      |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 1. Accounts           | Google login, Supabase sessions, invitation checks, sign-out and an owner lock on this installation                        | Run a real two-account test, verify token rotation and retire the preview credential                                  |
-| 2. Privacy and safety | Review a chat or last voice excerpt before reporting it, request account deletion and detect more explicit age disclosures | Staff the review queue, publish support and deletion pages, verify full erasure, address all languages and age groups |
-| 3. Operations         | Per-student minute limits, bounded verification requests, service-wide request limits                                      | Monitor failures and costs, set spending alerts, load-test, practise rollback and plan shared infrastructure          |
-| 4. Integrations       | Separate Google identity from Workspace permission, bind Google and Slack credentials to the signed-in user                | Complete provider reviews, test revocation and install in a second workspace with consent                             |
-| 5. Voice and actions  | Authenticate call connections, keep existing write approval checks and add an Android timing summary                       | Test pauses, noisy rooms, interruption, dropped connections and task retries on real phones                           |
-| 6. Experience         | Settings and setup account controls, sign-out recovery, report confirmation and errors                                     | Test a screen reader, large type, right-to-left layouts and translate new English screens                             |
-| 7. Beta               | Automated mobile, API and in-memory PostgreSQL checks and a phone test plan                                                | Run an invited beta across devices, networks and accounts and record results                                          |
-| 8. Distribution       | A read-only Android preflight that exits with an error when release evidence is missing                                    | Verify a signed App Bundle, policy disclosures, store assets, closed testing and staged rollout                       |
+Free includes 20 chat or AI planning credits a month and a one-time 120-second voice trial per account. Pro includes 40 chat credits a day, 1,200 voice seconds and 60 photo questions a month. A photo question only uses a photo slot. The [Nibloft Test build](revenuecat.md) simulates purchases. Local tools stay available if a balance reaches zero.
+
+Daily resets happen at midnight UTC. Monthly resets happen on the first day at midnight UTC. An upgrade counts today's chat requests toward the Pro daily limit. Returning to Free resumes the remaining monthly Free balance and trial. Restoring a plan never refills a meter.
+
+## Verified in the invited preview
+
+- Nibloft Test 1.55.0 (82) was installed over 1.54.4 on a Motorola Edge 70 Fusion. All five companions played in chat and live calls with Studio voices enabled. A simulated Pro upgrade unlocked Lumi and Dash. See the [measurement notes and remaining checks](studio-voices.md#motorola-test-results).
+- Google sign-in on one Android phone reached the hosted callback and enrolled one invited account. The signed-in Settings panel retrieved the simulated credit balance.
+- On the Motorola, updating v1.50.0 to v1.50.1 preserved the signed-in account across the app restart. One fresh live chat prompt received a correct answer. Settings changed from 20/20 to 19/20 free test credits and the hosted usage count increased from zero to one. This check did not use the microphone or connected apps.
+- Two disposable PostgreSQL accounts exercised session ownership, independent usage, rollover, suspension and record cleanup. Mock providers tested cross-account Google and Slack denial.
+- After switching Railway to required access, HTTP rejected both anonymous and preview credentials with 401. The live relay rejected both with 403. The preview credential was removed from the service configuration.
+- Store submission, public enrollment, a paid plan and a human review service are outside this preview.
+
+## Release checklist
+
+| Phase                 | Available in the invited preview                                                                                           | Required before a public release                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1. Accounts           | Google login, Supabase sessions, invitation checks, sign-out and an owner lock on this installation                        | Repeat with two real Google accounts on separate devices and verify session rotation across them                             |
+| 2. Privacy and safety | Review a chat or last voice excerpt before reporting it, request account deletion and detect more explicit age disclosures | Staff the review queue, publish support and deletion pages, verify full erasure, address all languages and age groups        |
+| 3. Operations         | Per-student minute limits, bounded verification requests, service-wide request limits                                      | Monitor failures and costs, set spending alerts, load-test, practise rollback and plan shared infrastructure                 |
+| 4. Integrations       | Separate Google identity from Workspace permission, bind Google and Slack credentials to the signed-in user                | Complete provider reviews, test revocation and install in a second workspace with consent                                    |
+| 5. Voice and actions  | Authenticated calls, write approvals, optional Studio voices and Android timing summaries                                  | Test pauses, noisy rooms, interruption, dropped connections and task retries on real phones                                  |
+| 6. Experience         | Settings and setup account controls, sign-out recovery, report confirmation and errors                                     | Test a screen reader, large type, right-to-left layouts and translate new English screens                                    |
+| 7. Beta               | Automated mobile, API and in-memory PostgreSQL checks and a phone test plan                                                | Run an invited beta across devices, networks and accounts and record results                                                 |
+| 8. Distribution       | A read-only Android preflight that exits with an error when release evidence is missing                                    | Verify a signed App Bundle, policy disclosures, store assets, closed testing and staged rollout                              |
+| 9. Subscriptions      | Separate chat, voice and photo allowances with simulated upgrades and restore                                              | [Finish store setup](revenuecat.md#google-play-setup), verify purchase lifecycles and reconcile usage before charging anyone |
 
 ## Account flow
 
@@ -22,7 +38,7 @@ The v1.45.0 Android test build enables Google login for invited adults. The host
 3. The server exchanges the authorization code with Google. Supabase verifies the identity token and nonce. The database checks the session, verified Google identity, invitation and suspension status. The student ID is the Supabase user ID. An Auth user record alone grants no AI access.
 4. The phone holds the access token in memory. SecureStore keeps the rotating refresh token, email, origin and account ID. The live consent preference stores an identifier. Live replies still require explicit adult consent.
 5. Hosted requests and new call sockets check access with Supabase. Connected grants are encrypted with the owner in the authenticated data. Sign-in from a preview clears the active chat and local connection handles. Reconnect apps and review schedules. A local disconnect does not revoke a grant at the provider.
-6. Sign-out disables live pairing and locks this installation to the same Google ID. Remote session revocation is best effort when offline. An already open socket is checked at connection time. Revocation during a call needs a separate close mechanism. Local notes and tasks remain on the device. **Start over** requires confirmation and clears device data. A memory book created with a recovery key still needs that separate key on a new device. No existing notebook is silently transferred.
+6. Sign-out disables live pairing and locks this installation to the same Google ID. Remote session revocation is best effort when offline. The relay rechecks signed-in sessions every 30 seconds and closes a call on failed verification. A short interval can elapse before a revocation is detected. Local notes and tasks remain on the device. **Start over** requires confirmation and clears device data. A memory book created with a recovery key still needs that separate key on a new device. No existing notebook is silently transferred.
 
 ## Operator setup for a private test
 
@@ -30,6 +46,12 @@ Use a test project first. Keep privileged keys, invitation addresses and review 
 
 - [Student access](../supabase/migrations/20261217000100_student_access.sql)
 - [Private support queue](../supabase/migrations/20261217000200_student_requests.sql)
+- [Initial test counters](../supabase/migrations/20261218000100_student_test_credits.sql)
+- [Sandbox allowances](../supabase/migrations/20261218000200_sandbox_allowances.sql)
+- [Server enforcement](../supabase/migrations/20261218000300_daily_enforcement.sql)
+- [Separate plan meters](../supabase/migrations/20261218000400_plan_meters.sql)
+
+Follow [meter enforcement](revenuecat.md#meter-enforcement) to configure the private writer and Test Store. The initial test counter alone does not enforce the current limits. For Studio voices, see [server configuration](../server/README.md#studio-voices).
 
 Keep the private schema outside the exposed Data API schemas. Enable Google in Supabase Auth with the same web client ID as the backend and leave nonce checking enabled. The existing browser callback is `CONNECT_ORIGIN/connect/callback/google`. Review the [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [session lifecycle](https://supabase.com/docs/guides/auth/sessions). Confirm Google test users and authorized redirects in the test project.
 
@@ -41,9 +63,9 @@ values (encode(sha256(convert_to(lower(trim($1)), 'UTF8')), 'hex'))
 on conflict (email_hash) do update set enabled = true;
 ```
 
-Use the hosted API configuration in [server/.env.example](../server/.env.example). Set `NIBLOFT_HOSTED=1`, `STUDENT_SUPABASE_URL`, `STUDENT_SUPABASE_PUBLISHABLE_KEY`, `CONNECT_ORIGIN`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Use the matching project URL and publishable key on mobile. No service-role key is needed. Build with `EXPO_PUBLIC_STUDENT_LOGIN=1`. A temporary migration server can keep `STUDENT_ONLY=0` and the old preview credential. That credential bypasses individual limits and must stay private.
+Use the hosted API configuration in [server/.env.example](../server/.env.example). Set `NIBLOFT_HOSTED=1`, `STUDENT_SUPABASE_URL`, `STUDENT_SUPABASE_PUBLISHABLE_KEY`, `CONNECT_ORIGIN`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Use the matching project URL and publishable key on mobile. No service-role key is needed. Build with `EXPO_PUBLIC_STUDENT_LOGIN=1`. For this private simulation, set `STUDENT_TEST_CREDITS=1` on the API. Both credit recording and balance reads use the student request budget.
 
-After the invited test, use `STUDENT_ONLY=1` on the server and both `EXPO_PUBLIC_STUDENT_ONLY=1` and `EXPO_PUBLIC_STUDENT_LOGIN=1` on mobile. Remove the old credential from the hosted environment. Confirm that /ready reports required student access, /health rejects an unauthenticated request and preview tokens fail for HTTP and calls. The readiness response describes configuration only. It cannot prove Google login succeeds.
+Use `STUDENT_ONLY=1` on the server and both `EXPO_PUBLIC_STUDENT_ONLY=1` and `EXPO_PUBLIC_STUDENT_LOGIN=1` on mobile. Remove the old credential from the hosted environment. Confirm that /ready reports required student access, /health rejects an unauthenticated request and preview tokens fail for HTTP and calls. The readiness response describes configuration only. It cannot prove Google login succeeds.
 
 The database allows 40 authorizations per student per fixed minute, including five call starts. Login, reports and deletion requests also use that budget. A call start is distinct from a voice turn. Spending can still exceed a budget. The server limits concurrent verification and work per process. Keep one instance during this test because pending OAuth receipts and shared traffic counters are held in memory.
 

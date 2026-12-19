@@ -1,10 +1,22 @@
 import type { Mouth } from '../services/articulation'
 import type { ExpoWebGLRenderingContext as GL } from 'expo-gl'
+export type PropFrame = {
+  name: string
+  x: number
+  y: number
+  z: number
+  scale: number
+  roll: number
+  yaw: number
+  pitch: number
+}
 const vertex = `
 attribute vec3 position;
 attribute vec3 normal;
 attribute vec3 color;
 uniform vec4 pose;
+uniform vec4 placement;
+uniform vec4 grip;
 uniform vec4 mood;
 uniform vec4 part;
 uniform vec4 face;
@@ -67,6 +79,23 @@ void main(){
  p.yz=turn(pose.y)*p.yz;
  n.yz=turn(pose.y)*n.yz;
  p.y+=pose.w;
+ p=p*placement.w+placement.xyz;
+ // Keep the shoulder rooted. Bend the forearm towards a tracked prop,
+ // moving the mitten as one rigid piece once it reaches the wrist.
+ if(part.z>.5 && grip.w>0.){
+   float side=part.z>1.5?-1.:1.;
+   float handZ=part.w<-.35?.578:.46;
+   vec3 hand=vec3((part.w<-.35?1.019:1.052)*side,part.w,handZ);
+   vec2 joint=vec2(.76*side,part.w);
+   hand.xy=joint+turn(side>0.?mood.y:gesture.y)*(hand.xy-joint);
+   hand.xy=turn(pose.z)*hand.xy;
+   hand.zx=turn(pose.x)*hand.zx;
+   hand.yz=turn(pose.y)*hand.yz;
+   hand.y+=pose.w;
+   hand.x+=placement.x;
+   float bend=smoothstep(.095,handZ-.12,rest.z);
+   p+=bend*grip.w*(vec3(grip.xy/mood.w,grip.z)-hand);
+ }
  gl_Position=vec4(p.xy*mood.w,-p.z*.33,1.);
  vNormal=n;vColor=color;
  if(part.x==4. && part.y<.14){
@@ -89,7 +118,35 @@ void main(){
  gl_FragColor=vec4(pow(rgb,vec3(.4545)),1.);
 }`
 
-export function createStage(gl: GL, bytes: Uint8Array, who: number) {
+// Only local, packed GLBs have this interleaved layout. Keep the CPU data
+// separate from GL handles, which belong to one native surface only.
+export function unpackModel(bytes: Uint8Array) {
+  const size = new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)
+  const doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + size)))
+  function read(view: number) {
+    const { byteOffset, byteLength } = doc.bufferViews[view]
+    const start = 28 + size + byteOffset
+    return bytes.slice(start, start + byteLength)
+  }
+  return (
+    doc.meshes as { name: string; primitives: { attributes: { POSITION: number }; indices: number }[] }[]
+  ).map((mesh) => {
+    const { attributes, indices } = mesh.primitives[0]
+    return {
+      name: mesh.name,
+      count: doc.accessors[indices].count as number,
+      vertices: read(doc.accessors[attributes.POSITION].bufferView),
+      elements: read(doc.accessors[indices].bufferView),
+    }
+  })
+}
+
+export function createStage(
+  gl: GL,
+  model: ReturnType<typeof unpackModel>,
+  who: number,
+  props: ReturnType<typeof unpackModel> = [],
+) {
   const program = gl.createProgram()!
   for (const [type, source] of [
     [gl.VERTEX_SHADER, vertex],
@@ -109,32 +166,36 @@ export function createStage(gl: GL, bytes: Uint8Array, who: number) {
   gl.clearColor(0, 0, 0, 0)
   const locations = ['position', 'normal', 'color'].map((k) => gl.getAttribLocation(program, k))
   for (const loc of locations) gl.enableVertexAttribArray(loc)
+  const grip = gl.getUniformLocation(program, 'grip')
+  const placement = gl.getUniformLocation(program, 'placement')
   const [pose, mood, part, face, look, gesture] = ['pose', 'mood', 'part', 'face', 'look', 'gesture'].map(
     (k) => gl.getUniformLocation(program, k),
   )
-  // Only our packed GLBs use this interleaved float layout. No remote meshes.
-  const size = new DataView(bytes.buffer, bytes.byteOffset).getUint32(12, true)
-  const doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + size)))
-  function upload(view: number, target: number) {
-    const { byteOffset, byteLength } = doc.bufferViews[view]
-    const start = 28 + size + byteOffset
+  function upload(buffer: Uint8Array, target: number) {
     const handle = gl.createBuffer()!
     gl.bindBuffer(target, handle)
-    gl.bufferData(target, bytes.slice(start, start + byteLength), gl.STATIC_DRAW)
+    gl.bufferData(target, buffer, gl.STATIC_DRAW)
     return handle
   }
-  const pieces = (
-    doc.meshes as { name: string; primitives: { attributes: { POSITION: number }; indices: number }[] }[]
-  ).map((mesh) => {
-    const { attributes, indices } = mesh.primitives[0]
-    return {
-      name: mesh.name,
-      count: doc.accessors[indices].count,
-      vertices: upload(doc.accessors[attributes.POSITION].bufferView, gl.ARRAY_BUFFER),
-      elements: upload(doc.accessors[indices].bufferView, gl.ELEMENT_ARRAY_BUFFER),
-    }
+  const store = ({ name, count, vertices, elements }: (typeof model)[number]) => ({
+    name,
+    count,
+    vertices: upload(vertices, gl.ARRAY_BUFFER),
+    elements: upload(elements, gl.ELEMENT_ARRAY_BUFFER),
   })
-  const tempo = [2.9, 1.7, 1.38][who]
+  const pieces = model.map(store)
+  const library = new Map(props.map((p) => [p.name, p]))
+  const cached = new Map<string, ReturnType<typeof store>>()
+  function render(piece: ReturnType<typeof store>) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, piece.vertices)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, piece.elements)
+    locations.forEach((loc, i) => gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12))
+    gl.drawElements(gl.TRIANGLES, piece.count, gl.UNSIGNED_SHORT, 0)
+  }
+  const lumi = who === 3
+  const dash = who === 4
+  if (lumi || dash) who = 2
+  const tempo = dash ? 2.7 : lumi ? 2.28 : [2.9, 1.7, 1.38][who]
   const feature: Record<string, number> = { eyes: 1, pupils: 2, brows: 3, mouth: 4, tongue: 5 }
   const joint: Record<string, number> = { hand: 1, left: 2, accent: -1, book: -2 }
   let jaw = 0,
@@ -145,14 +206,30 @@ export function createStage(gl: GL, bytes: Uint8Array, who: number) {
     think = 0,
     tired = 0,
     previous = -1
-  return (
+  const draw = (
     time: number,
     yaw: number,
     pitch: number,
     beat: number,
     motion: number,
-    voice?: Mouth & { motion?: number },
+    voice?: Mouth & { motion?: number; reaction?: boolean },
     touch = 1,
+    action?: {
+      roll: number
+      lift: number
+      gazeX: number
+      gazeY: number
+      wave: number
+      left?: number
+      book?: number
+      shrink?: number
+      squint?: number
+      smile?: number
+      shift?: number
+      rightGrip?: number[]
+      leftGrip?: number[]
+      props?: PropFrame[]
+    },
   ) => {
     const state = voice?.motion ?? motion
     const dt = previous < 0 || time < previous ? 0.2 : Math.min(0.2, time - previous)
@@ -180,7 +257,9 @@ export function createStage(gl: GL, bytes: Uint8Array, who: number) {
       blink * (1 - 0.41 * tap) * (1 - 0.36 * tired - 0.11 * care - 0.18 * joy - 0.23 * joy * energy)
     const nod = energy * (0.08 + 0.08 * calm) * Math.sin(beat * 8) + 0.047 * jaw
     const lift =
-      bounce * [0.036, 0.026, 0.076][who] + energy * (0.082 + 0.099 * joy - 0.067 * calm) - 0.05 * tired
+      bounce * (lumi ? 0.105 : [0.036, 0.026, 0.076][who]) +
+      energy * (0.082 + 0.099 * joy - 0.067 * calm) -
+      0.05 * tired
     const wave =
       who === 1
         ? 0
@@ -191,29 +270,47 @@ export function createStage(gl: GL, bytes: Uint8Array, who: number) {
       who === 1 ? 0.417 * tap - 0.052 * jaw - 0.064 * think - 0.046 * listen + 0.05 * joy * energy : 0
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    if (action?.props?.length) {
+      gl.uniform4f(part, 0, 0, 0, 0)
+      gl.uniform4f(mood, 1, 0, 0, 1)
+      for (const prop of action.props) {
+        let piece = cached.get(prop.name)
+        if (!piece) {
+          const mesh = library.get(prop.name)
+          if (!mesh) continue
+          piece = store(mesh)
+          cached.set(prop.name, piece)
+        }
+        gl.uniform4f(placement, prop.x, prop.y, prop.z, prop.scale)
+        gl.uniform4f(pose, prop.yaw, prop.pitch, prop.roll, 0)
+        render(piece)
+      }
+    }
+    gl.uniform4f(placement, action?.shift ?? 0, 0, 0, 1)
     gl.uniform4f(
       pose,
       yaw + (touch < 1 && lively > 0.98 ? spin : 0) + 0.052 * Math.sin(t * 0.58) + 0.09 * think * Math.sin(t),
       pitch + 0.085 + nod + 0.105 * tired - 0.055 * think,
-      0.034 * bounce +
+      (action?.roll ?? 0) +
+        0.034 * bounce +
         energy * (0.11 - 0.21 * calm) -
         0.103 * care -
         0.084 * listen +
         0.133 * think +
         0.056 * joy * Math.sin(2 * t),
-      lift - 0.054 + (who === 1 ? -0.066 : 0.097) * tap,
+      (action?.lift ?? 0) + lift - 0.054 + (who === 1 ? -0.066 : 0.097) * tap,
     )
     gl.uniform4f(
       mood,
-      eyes,
-      wave + (who === 0 ? tap * (1.01 + 0.42 * Math.sin(touch * 26)) : 0),
+      eyes * (1 - (action?.squint ?? 0)),
+      (action?.wave ?? 0) + wave + (who === 0 || dash ? tap * (1.01 + 0.42 * Math.sin(touch * 26)) : 0),
       0.07 * Math.sin(t * 1.73) + 0.11 * jaw + 0.14 * energy * joy,
       // Reserve headroom for the raised hands, floating accents and tap bounce.
-      [0.49, 0.55, 0.525][who] - energy * 0.024 - tap * 0.014,
+      [0.49, 0.55, 0.525][who] - energy * 0.024 - tap * 0.014 - (action?.shrink ?? 0),
     )
     gl.uniform4f(
       face,
-      Math.max(jaw, 0.37 * tap),
+      voice?.reaction ? jaw : Math.max(jaw, 0.37 * tap, action?.smile ?? 0),
       width + 0.097 * joy - 0.125 * care,
       0.049 + 0.044 * joy - 0.096 * care - 0.052 * tired - 0.034 * listen - 0.042 * think - 0.037 * jaw,
       0.024 * joy + 0.023 * listen - 0.04 * tired + 0.01 * care,
@@ -221,14 +318,14 @@ export function createStage(gl: GL, bytes: Uint8Array, who: number) {
     gl.uniform4f(
       look,
       -0.36 * care - 0.14 * listen + 0.095 * joy,
-      0.026 * think + 0.007 * Math.sin(t * 0.73),
-      0.041 * think - 0.026 * tired - 0.011 * care,
+      (action?.gazeX ?? 0) + 0.026 * think + 0.007 * Math.sin(t * 0.73),
+      (action?.gazeY ?? 0) + 0.041 * think - 0.026 * tired - 0.011 * care,
       joy,
     )
     gl.uniform4f(
       gesture,
-      book,
-      who === 1 ? 0 : -0.84 * joy * energy - 0.076 * bounce - 0.12 * jaw,
+      book + (action?.book ?? 0),
+      who === 1 ? 0 : (action?.left ?? 0) - 0.84 * joy * energy - 0.076 * bounce - 0.12 * jaw,
       [-0.29, -0.208, -0.248][who],
       [0.24, 0.176, 0.19][who],
     )
@@ -240,11 +337,21 @@ export function createStage(gl: GL, bytes: Uint8Array, who: number) {
         joint[piece.name] ?? 0,
         [-0.422, -0.61, -0.256][who],
       )
-      gl.bindBuffer(gl.ARRAY_BUFFER, piece.vertices)
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, piece.elements)
-      locations.forEach((loc, i) => gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12))
-      gl.drawElements(gl.TRIANGLES, piece.count, gl.UNSIGNED_SHORT, 0)
+      if (piece.name === 'hand' || piece.name === 'left') {
+        const aim = piece.name === 'hand' ? action?.rightGrip : action?.leftGrip
+        if (aim) gl.uniform4f(grip, aim[0], aim[1], aim[2], aim[3])
+        else gl.uniform4f(grip, 0, 0, 0, 0)
+      }
+      render(piece)
     }
-    gl.endFrameEXP()
+    gl.endFrameEXP?.()
   }
+  draw.dispose = () => {
+    for (const piece of [...pieces, ...cached.values()]) {
+      gl.deleteBuffer(piece.vertices)
+      gl.deleteBuffer(piece.elements)
+    }
+    gl.deleteProgram(program)
+  }
+  return draw
 }

@@ -1,3 +1,4 @@
+import { scrolling } from '../components/Motion'
 import React, { useRef, useState } from 'react'
 import { Animated, Image, PanResponder, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -156,6 +157,7 @@ export function Playground({
         ]}
       >
         <ScrollView
+          {...scrolling}
           nestedScrollEnabled
           style={{ backgroundColor: mature ? '#231D46CD' : '#FFFDF5', borderRadius: 20 }}
           contentContainerStyle={{ padding: embedded ? 9 : 15 }}

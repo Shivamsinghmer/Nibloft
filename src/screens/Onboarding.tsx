@@ -1,6 +1,15 @@
+import { scrolling, StepTransition, useBoundary } from '../components/Motion'
 import { LinearGradient } from 'expo-linear-gradient'
 import React, { useState } from 'react'
-import { Image, ImageBackground, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import {
+  Animated,
+  Image,
+  ImageBackground,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Progress, Options } from '../components/StageControls'
 import { Horizon } from '../components/Horizon'
@@ -9,7 +18,6 @@ import { names } from '../model'
 import {
   Action,
   Cast,
-  Enter,
   Icon,
   loft,
   Mascot,
@@ -45,6 +53,7 @@ export function Intro({
       : step === 1
         ? Math.min(height * 0.265, 250)
         : Math.min(height * 0.34, 318)
+  const lift = useBoundary(hero, Math.min(310, height * 0.36))
   const compact = height < 750
   const mature = step === 2 && prefs.level >= 3
   function pick(i: number) {
@@ -53,8 +62,11 @@ export function Intro({
     speak(i, 2)
   }
   return (
-    <View style={{ flex: 1 }}>
-      <ImageBackground source={step === 2 ? rooms[who] : loft} style={{ height: hero + 34 }}>
+    <View style={{ flex: 1, backgroundColor: '#342262' }}>
+      <ImageBackground
+        source={step === 2 ? rooms[who] : loft}
+        style={{ position: 'absolute', width: '100%', height: Math.max(hero + 34, height * 0.545 + 34) }}
+      >
         {mature && <Horizon who={who} shaded />}
         <LinearGradient colors={['#321F6744', 'transparent']} style={StyleSheet.absoluteFillObject} />
         <View style={[s.between, s.wrap, { paddingTop: inset.top + 11 }]}>
@@ -82,8 +94,10 @@ export function Intro({
             <Icon n="down" size={15} />
           </Tap>
         </View>
+      </ImageBackground>
+      <Animated.View style={{ height: hero, transform: [{ translateY: lift }] }} pointerEvents="box-none">
         <View
-          style={{ position: 'absolute', bottom: step === 0 ? 40 : 30, width: '100%', alignItems: 'center' }}
+          style={{ position: 'absolute', bottom: step === 0 ? 6 : -4, width: '100%', alignItems: 'center' }}
         >
           {step === 2 ? (
             <Mascot
@@ -98,10 +112,21 @@ export function Intro({
             <Cast width={Math.min(width, hero * (step === 1 ? 1.52 : 1.1))} onPick={(i) => speak(i, 2)} />
           )}
         </View>
-      </ImageBackground>
-      <View style={[s.paper, { marginTop: -34, flex: 1 }]}>
-        <Enter key={step} style={{ flex: 1 }}>
+      </Animated.View>
+      <Animated.View style={[s.paper, { flex: 1, overflow: 'visible', transform: [{ translateY: lift }] }]}>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: '100%',
+            width: '100%',
+            height: height * 0.36,
+            backgroundColor: s.paper.backgroundColor,
+          }}
+        />
+        <StepTransition index={step} style={{ flex: 1 }}>
           <ScrollView
+            {...scrolling}
             contentContainerStyle={[
               s.wrap,
               {
@@ -203,8 +228,8 @@ export function Intro({
               />
             </View>
           )}
-        </Enter>
-      </View>
+        </StepTransition>
+      </Animated.View>
     </View>
   )
 }

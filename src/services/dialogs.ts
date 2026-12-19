@@ -2,6 +2,7 @@ import type { AlertButton } from 'react-native'
 
 export type Detail = { icon: string; label: string; value: string; active: boolean }
 export type Dialog = {
+  review?: import('./agentProgress').AgentReview
   activity?: import('./chatTools').ActivityStep[]
   details?: readonly Detail[]
   id: number
@@ -31,6 +32,7 @@ export const Alert = {
     buttons?: AlertButton[],
     details?: Detail[],
     activity?: Dialog['activity'],
+    review?: Dialog['review'],
   ) {
     const last = queue.at(-1)
     if (!buttons?.length && last && !last.buttons.length && last.title === title && last.message === message)
@@ -39,6 +41,7 @@ export const Alert = {
       id: ++sequence,
       title,
       activity,
+      review,
       message,
       details: details?.map((d) => ({ ...d })),
       buttons: buttons?.map((b) => ({ ...b })) ?? [],

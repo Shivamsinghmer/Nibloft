@@ -1,6 +1,7 @@
 import { privateNote, containsSyncKey } from '../../supabase/functions/_shared/guardrails.ts'
 export { containsSyncKey }
 import type { Preferences } from '../model'
+import { currentLanguage } from '../data/languageSlots.ts'
 
 export type MemoryItem = { text: string; at: number; call?: true; reply?: string }
 export type Book = {
@@ -12,8 +13,9 @@ export type Book = {
 }
 export const emptyBook: Book = { auto: false, prompts: false, entries: [] }
 const day = 86400000
-export function bookKey({ level, lang, who, ready }: Preferences) {
-  return ready && level >= 5 && level <= 7 ? ['nibloft.recall.v1', level, lang, who].join('.') : ''
+export function bookKey({ level, lang, who, ready, legacyBookLang }: Preferences) {
+  const slot = legacyBookLang && currentLanguage(legacyBookLang) === lang ? legacyBookLang : lang
+  return ready && level >= 5 && level <= 7 ? ['nibloft.recall.v1', level, slot, who].join('.') : ''
 }
 const normalized = (s: string) =>
   s.normalize('NFKC').trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ')

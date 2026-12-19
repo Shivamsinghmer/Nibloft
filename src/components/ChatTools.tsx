@@ -1,3 +1,4 @@
+import { PhotoTools } from './PhotoChat'
 import { ReminderTimes } from './ReminderPicker'
 import { useCallQuestion } from '../hooks/useCallQuestion'
 import { reminderAnswer } from '../services/callQuestions'
@@ -95,6 +96,7 @@ export function ChatTools() {
           <Mascot who={who} size={84} motion={1} />
         )}
       </LinearGradient>
+      <PhotoTools />
       {screen === 'chat' && level >= 5 && !listening && !!messages.length && (
         <Action
           soft

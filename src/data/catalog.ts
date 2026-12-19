@@ -1,4 +1,5 @@
 import languageRows from './languages.json'
+import { languageSlot } from './languageSlots'
 import studyContent from './study.json'
 
 // Each question and project has a fixed shape in the shared content files.
@@ -29,5 +30,7 @@ type LanguageRow = [
   provider?: 'world',
 ]
 export const study = studyContent as unknown as StudyContent
-// Index zero is reserved for automatic detection on the API. Mobile choices start at one.
-export const languages = languageRows as LanguageRow[]
+// Auto is reserved for the API. Keep the stored slot independent of list position.
+const slots = (languageRows as LanguageRow[]).map((row, index) => ({ row, slot: languageSlot(index) }))
+export const languageChoices = slots.slice(1)
+export const languages = Object.fromEntries(slots.map(({ row, slot }) => [slot, row]))

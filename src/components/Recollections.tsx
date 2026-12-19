@@ -76,7 +76,7 @@ export function RecallSettings() {
           else toggle()
         }}
       />
-      {regional && ['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0]) && (
+      {regional && ['en-IN', 'hi-IN'].includes(language[0]) && (
         <Row
           icon="voice"
           tone={who}

@@ -1,3 +1,4 @@
+import { scrolling } from '../components/Motion'
 import React, { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View, Image } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -65,7 +66,7 @@ export function Setup() {
           <Mascot who={who} size={eligible ? 104 : 126} motion={1} />
         </View>
       </View>
-      <ScrollView contentContainerStyle={[s.wrap, { paddingVertical: 20, gap: 15 }]}>
+      <ScrollView {...scrolling} contentContainerStyle={[s.wrap, { paddingVertical: 20, gap: 15 }]}>
         <Progress count={3} total={3} />
         <Txt color={sub} size={15}>
           {t('You can change this later.')}

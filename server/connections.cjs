@@ -76,7 +76,10 @@ function connections(request, env = process.env, clock = Date.now) {
     const receipt = nonce()
     Object.assign(entry, { code, receipt: digest(receipt), expires: clock() + 90000 })
     res.writeHead(302, {
-      Location: (entry.login ? 'nibloft://signin?receipt=' : 'nibloft://connect?receipt=') + receipt,
+      Location:
+        (entry.sandbox ? 'niblofttest' : 'nibloft') +
+        (entry.login ? '://signin?receipt=' : '://connect?receipt=') +
+        receipt,
     })
     res.end()
   }
@@ -95,6 +98,9 @@ function connections(request, env = process.env, clock = Date.now) {
     if (!login && app === 'google' && (op === 'refresh' || (op === 'start' && input.twoWay !== true)))
       return end(400, {})
     if (op === 'start' && valid(challenge)) {
+      // Legacy preview webhooks are bearer credentials with no owner binding.
+      // Students must use the sealed, channel-specific Slack grant.
+      if (owner && slack && (input.twoWay !== true || env.SLACK_TWO_WAY !== '1')) return end(403, {})
       if (pending.size >= 128) return end(429, {})
       const state = nonce()
       const proof = login ? nonce() : undefined
@@ -133,6 +139,7 @@ function connections(request, env = process.env, clock = Date.now) {
       pending.set(state, {
         owner,
         login: !!login,
+        sandbox: input.billingSandbox === true && env.STUDENT_TEST_CREDITS === '1',
         proof,
         challenge,
         app,

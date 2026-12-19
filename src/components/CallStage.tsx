@@ -1,3 +1,4 @@
+import { scrolling, useBoundary } from './Motion'
 import React, { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -84,13 +85,13 @@ function ControlButton({ label, icon, tone, disabled, onPress }: Control) {
   return (
     <Tap label={label} disabled={disabled} onPress={onPress} style={{ flex: 1 }}>
       <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-        <View style={[styles.button, { backgroundColor: bg }]}>
+        <Enter key={icon} kind="swap" style={[styles.button, { backgroundColor: bg }]}>
           <Icon
             n={icon}
             size={25}
             color={end || tone === 'active' ? 'white' : tone === 'muted' ? '#A32142' : ink}
           />
-        </View>
+        </Enter>
         <Txt font="Bold" color={end ? '#AB2341' : ink} size={13} center>
           {label}
         </Txt>
@@ -131,6 +132,7 @@ export function CallStage({
           : '#78F2CB'
   const compact = height < 710
   const size = Math.min(width * 0.89, space, 390)
+  const resize = useBoundary(size, 56)
   return (
     <View style={{ flex: 1, backgroundColor: '#211D42' }}>
       <Horizon who={who} tall />
@@ -167,8 +169,13 @@ export function CallStage({
         <Halo size={size} active={!paused && !error && (speaking || !muted)} speaking={speaking} />
         {/* Hold the GL surface steady while the result tray changes height. */}
         {size > 0 && (
-          <View
-            style={{ position: 'absolute', width: 340, height: 340, transform: [{ scale: size / 340 }] }}
+          <Animated.View
+            style={{
+              position: 'absolute',
+              width: 340,
+              height: 340,
+              transform: [{ scale: Animated.divide(Animated.add(resize, size), 340) }],
+            }}
             collapsable={false}
           >
             <Mascot
@@ -178,11 +185,11 @@ export function CallStage({
               motion={pending ? 5 : speaking || expression === 3 || expression === 6 ? expression : 2}
               beat={speaking ? 1 : 0}
             />
-          </View>
+          </Animated.View>
         )}
       </View>
       <View style={[styles.status, { marginVertical: compact ? 10 : 20 }]}>
-        <Enter key={status} style={{ flexShrink: 1 }}>
+        <Enter key={status} kind="fade" style={{ flexShrink: 1 }}>
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: 9 }}>
             <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: accent }} />
             <Txt
@@ -210,6 +217,7 @@ export function CallStage({
       <View style={[styles.dock, { paddingBottom: Math.max(16, inset.bottom + 8) }]}>
         {children && (
           <ScrollView
+            {...scrolling}
             style={{ maxHeight: height * 0.24, width: '100%', maxWidth: 520 }}
             contentContainerStyle={styles.results}
           >

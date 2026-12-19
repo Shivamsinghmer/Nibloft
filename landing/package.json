@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:mascots": "vite build --config vite.mascots.mjs",
     "start": "node server.mjs",
     "test": "node --test tools/*.test.mjs"
   },

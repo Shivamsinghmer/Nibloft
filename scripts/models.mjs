@@ -1,3 +1,4 @@
+import { kits } from './props.mjs'
 import { companion } from '../src/three/companions.ts'
 import { writeFileSync, mkdirSync } from 'node:fs'
 
@@ -85,9 +86,19 @@ function shade(parts) {
   }
 }
 mkdirSync('assets/models', { recursive: true })
-for (const [who, name] of ['Zippy', 'Folio', 'Inky'].entries()) {
+for (const [who, name] of ['Zippy', 'Folio', 'Inky', 'Lumi', 'Dash'].entries()) {
+  if (process.argv[2] && process.argv[2] !== name) continue
   const parts = companion(who)
   shade(Object.values(parts))
+  write(name, parts)
+}
+if (!process.argv[2] || process.argv[2] === 'props') {
+  for (const [name, parts] of Object.entries(kits())) {
+    for (const part of Object.values(parts)) shade([part])
+    write(name + 'Props', parts)
+  }
+}
+function write(name, parts) {
   const gltf = {
     asset: { version: '2.0', generator: 'Nibloft' },
     scene: 0,

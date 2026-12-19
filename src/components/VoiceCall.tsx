@@ -16,7 +16,7 @@ import { callExcerpts, openingFor } from '../services/callNotes'
 import { tools } from '../services/chatTools'
 import { voiceProposal } from '../services/callActions'
 import { taskFollowUp } from '../services/taskFollowUp'
-import { agentReply } from '../services/api'
+import { agentReply, voiceChoice } from '../services/api'
 import { activityNames, localTime, parseAction } from '../services/actions'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { proposalName } from '../services/connected'
@@ -52,31 +52,22 @@ const labels = {
     'अनम्यूट करें',
     'माइक बंद है',
   ],
-  mix: [
-    'Call',
-    'Aapki awaaz seedhe hamari AI voice service ko jayegi. Yeh service audio aur transcript rakh sakti hai. Clear one-time reminders khud save honge. Aap undo kar sakte ho. Nayi call mein saved notes share nahi honge. Sawaal ke dauraan mic ek jawab ke liye 20 seconds tak on rahega. Approval ke waqt mic band rahega. Call 3 minute mein band ho jayegi.',
-    'Connect ho raha hai…',
-    'Sun raha hai',
-    'Bol raha hai',
-    'Call band karein',
-    'Mute',
-    'Unmute',
-    'Mic band hai',
-  ],
 }
 function copy(code: string) {
-  return labels[code === 'hi-IN' ? 'hi' : code === 'hinglish' ? 'mix' : 'en']
+  return labels[code === 'hi-IN' ? 'hi' : 'en']
 }
-export function VoiceCall({ disabled, home = false }: { disabled: boolean; home?: boolean }) {
+export function VoiceCall({
+  disabled,
+  home = false,
+  compact = false,
+}: {
+  disabled: boolean
+  home?: boolean
+  compact?: boolean
+}) {
   const { name, language, live, open, go, regional, level, panel } = useSession()
   const [call] = copy(language[0])
-  if (
-    !canCall ||
-    level < 5 ||
-    !regional ||
-    (!home && !!panel) ||
-    !['en-IN', 'hi-IN', 'hinglish', 'auto'].includes(language[0])
-  )
+  if (!canCall || level < 5 || !regional || (!home && !!panel) || !['en-IN', 'hi-IN'].includes(language[0]))
     return null
   return (
     <Tap
@@ -96,9 +87,11 @@ export function VoiceCall({ disabled, home = false }: { disabled: boolean; home?
       }}
     >
       <Icon n="audio" color={purple} size={20} />
-      <Txt size={15} color={purple} font="Bold" style={{ marginStart: 6 }}>
-        {call}
-      </Txt>
+      {!compact && (
+        <Txt size={15} color={purple} font="Bold" style={{ marginStart: 6 }}>
+          {call}
+        </Txt>
+      )}
     </Tap>
   )
 }
@@ -255,8 +248,7 @@ export function CallPrivacy() {
         : prompting
           ? copy(language[0])[4]
           : undefined
-  const paused =
-    language[0] === 'hi-IN' ? 'माइक बंद है' : language[0] === 'hinglish' ? 'Mic band hai' : 'Mic paused'
+  const paused = language[0] === 'hi-IN' ? 'माइक बंद है' : 'Mic paused'
   return (
     <View
       style={{
@@ -357,7 +349,7 @@ export function CallRoom() {
     }
   }
   const saved = last?.type === 'plan' && status === 'saved'
-  const undoLabel = code === 'hi-IN' ? 'हटाएँ' : code === 'hinglish' ? 'Hatao' : 'Undo'
+  const undoLabel = code === 'hi-IN' ? 'हटाएँ' : 'Undo'
   const clock = saved ? session.tasks.find((task) => task.run === last.id)?.clock : undefined
   const undoable = saved && last.voiceReminder && session.tasks.some((task) => task.run === last.id)
   async function undo(id: string) {
@@ -429,15 +421,23 @@ export function CallRoom() {
     }
     let background = false
     const end = startCall(
-      { who, level, language: code },
+      { who, level, language: code, ...voiceChoice(session.prefs) },
       setPhase,
-      (failed, limitReached) => {
+      (failed, limitReached, exhausted) => {
         if (!alive) return
         alive = false
         job.current?.abort()
         setCalling(false)
         latest.current.setCallExit(
-          background ? 'background' : limitReached ? 'limit' : failed ? 'failed' : undefined,
+          background
+            ? 'background'
+            : exhausted
+              ? 'credits'
+              : limitReached
+                ? 'limit'
+                : failed
+                  ? 'failed'
+                  : undefined,
         )
       },
       (text) => {
@@ -555,15 +555,11 @@ export function CallRoom() {
       end()
     }
   }, [who, level, code, live, setCalling])
-  const voiceIndex = code === 'hi-IN' ? 1 : code === 'hinglish' ? 2 : 0
+  const voiceIndex = code === 'hi-IN' ? 1 : 0
   const statusLabel = pending
     ? t('Let’s think it through together.')
     : failedReply && !muted && !panel && phase === 'listening'
-      ? [
-          'I missed that. Please say it again.',
-          'मैं सुन नहीं पाया। फिर से कहें।',
-          'Sun nahi paaya. Phir se kahein.',
-        ][voiceIndex]
+      ? ['I missed that. Please say it again.', 'मैं सुन नहीं पाया। फिर से कहें।'][voiceIndex]
       : preparing
         ? t('Plan my day') + '…'
         : phase === 'connecting'
@@ -581,7 +577,7 @@ export function CallRoom() {
       name={name}
       language={language[1]}
       seconds={seconds}
-      ending={seconds >= 160 ? ['Ending soon', 'जल्द समाप्त', 'Jald khatam'][voiceIndex] : undefined}
+      ending={seconds >= 160 ? ['Ending soon', 'जल्द समाप्त'][voiceIndex] : undefined}
       phase={phase}
       expression={expression}
       muted={muted}

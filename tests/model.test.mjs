@@ -16,7 +16,9 @@ import {
 
 const json = (name) => JSON.parse(readFileSync('src/data/' + name + '.json', 'utf8'))
 test('every voice scene and animation resolves to a packaged asset', () => {
-  const manifest = readFileSync('src/assets.ts', 'utf8')
+  const manifest = ['src/assets.ts', 'src/mascotAnimations.ts']
+    .map((file) => readFileSync(file, 'utf8'))
+    .join('\n')
   const files = [...manifest.matchAll(/require\(['"]\.\.\/(.+?)['"]\)/g)].map((m) => m[1])
   for (const file of files) assert.ok(statSync(file).size > 100, file)
   assert.equal(files.filter((f) => f.endsWith('.json')).length, 15)
@@ -36,7 +38,7 @@ test('every voice scene and animation resolves to a packaged asset', () => {
 test('each language has matching example lines and a localized mood picker', () => {
   const labels = json('labels'),
     languages = json('languages')
-  assert.equal(languages.length - 1, 36)
+  assert.equal(languages.length - 1, 26)
   for (const [locale, , , , lines] of languages.slice(1)) {
     assert.ok(lines.length >= 8 && lines.slice(0, 8).every(Boolean), locale)
     if (locale === 'en-IN') continue

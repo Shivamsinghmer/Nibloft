@@ -55,6 +55,8 @@ import {
 } from '../services/connected'
 import { localTime } from '../services/actions'
 import type { Tool, ActivityStep } from '../services/chatTools'
+import { checkpoint, directWriteReview, reviewFacts, singleHandoff } from '../services/agentProgress'
+import { AgentPlan } from './AgentPlan'
 import { WorkActivity } from './WorkActivity'
 import { AppFollowUp } from './AppFollowUp'
 
@@ -133,22 +135,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     receipt?: ActivityStep['receipt'],
   ) {
     if (life.current.signal.aborted) return
-    const events = history.current
-    const last = events.at(-1)
-    const at = Date.now()
-    if (last?.state === 'review' && state === 'working') history.current = events.slice(0, -1)
-    if (last?.state === 'working') {
-      history.current = [
-        ...events.slice(0, -1),
-        { ...last, state: state === 'issue' || state === 'review' ? 'issue' : 'done' },
-      ]
-      if (receipt || (last.label === label && source === last.source && state === 'done')) {
-        history.current = [...events.slice(0, -1), { ...last, state, count, ended: at, receipt }]
-        showTrail(history.current)
-        return
-      }
-    }
-    history.current = [...history.current.slice(-23), { label, state, source, count, at, receipt }]
+    history.current = checkpoint(history.current, { label, state, source, count, at: Date.now(), receipt })
     showTrail(history.current)
   }
   const activity = <WorkActivity events={trail} />
@@ -554,7 +541,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     if (!life.current.signal.aborted) enter(next)
   }
   function reviewOptions(d: Draft) {
-    return d.workflow?.guided
+    return d.workflow?.guided || (chatResult && directWriteReview(tool, d))
       ? [
           { text: t('Edit') },
           { text: t('Cancel'), style: 'cancel' as const, onPress: () => finish('dismissed') },
@@ -594,6 +581,10 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
         if (!Array.isArray(result)) throw Error()
         record('Search', 'done', d.lookup?.format || d.app, result.length)
         if (access && !result.length && !confirmed.workflow) return finish('saved')
+        if (singleHandoff(confirmed, result, a.id, Date.now())) {
+          enter(selectSource(confirmed, result[0], a.id, Date.now()))
+          return
+        }
         remember(d)
         if (confirmed.workflow?.guided) set(confirmed)
         show(result)
@@ -617,6 +608,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
           .join('\n'),
         read,
         () => finish('dismissed'),
+        reviewFacts(confirmed),
       )
     const review = [
       d.workflow?.guided ? proposalTitle(d) : '',
@@ -631,6 +623,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
       [...reviewOptions(d), { text: t('Read'), onPress: () => read() }],
       [{ icon: 'key', active: true, label: connectedName(d), value: a.label }],
       history.current,
+      reviewFacts(confirmed),
     )
   }
   function approve(d: Draft, a: Account) {
@@ -723,6 +716,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
         },
       ],
       history.current,
+      reviewFacts(snapshot),
     )
   }
   // Only a fresh local request can consume the session's read-only approval.
@@ -764,7 +758,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     }
     if (
       planning ||
-      !flow?.guided ||
+      !(flow?.guided || (chatResult && directWriteReview(tool, draft))) ||
       !draft ||
       !account ||
       items ||
@@ -774,7 +768,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
       (draft.app === 'slack' && !account.twoWay)
     )
       return
-    const key = 'step-' + flow.index
+    const key = flow ? 'step-' + flow.index : 'direct-write'
     if (suggested.current.has(key)) return
     suggested.current.add(key)
     if (draft.lookup) approveRead(draft, account)
@@ -910,6 +904,13 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     />
   ) : null
   if (reload) return notice
+  if (planning && tool?.goal && detail === undefined && !issue && live && busy)
+    return (
+      <View style={{ gap: 12 }}>
+        {activity}
+        <Action soft text={t('Cancel')} icon="close" onPress={() => finish('dismissed')} />
+      </View>
+    )
   if (planning)
     return (
       <>
@@ -1208,6 +1209,11 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
     if (row.app === 'drive' && !preview && !draft.workflow?.metadataOnly) return chooseGoogle(row, 'read')
     try {
       const next = selectSource(draft, row, account.id, Date.now(), preview)
+      // The user has answered the selection question. Don't keep asking it on the next review.
+      if (history.current.at(-1)?.state === 'review') {
+        history.current = history.current.slice(0, -1)
+        showTrail(history.current)
+      }
       if (!next.workflow?.goal) return enter(next)
       const snippet = maskGoal(
         (
@@ -1294,60 +1300,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
   return (
     <>
       {activity}
-      {flow && (
-        <View style={{ borderRadius: 20, backgroundColor: '#F2EEFF', padding: 14, gap: 10 }}>
-          <View style={s.between}>
-            <Txt font="Bold" color={purple}>
-              {t('Review before sending')}
-            </Txt>
-            <Txt size={14} font="Bold" color={purple}>
-              {flow.index + 1} / {flow.steps.length}
-            </Txt>
-          </View>
-          {flow.steps.map((step, i) => {
-            const current = flow.index === i
-            const done = flow.index > i
-            const color = current ? purple : done ? '#126B59' : sub
-            return (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <AppMark name={step.format || step.app} size={17} />
-                <Txt font={current ? 'Bold' : 'Body'} color={color} size={15} style={{ flex: 1 }}>
-                  {step.format ? formats[step.format].name : apps[step.app]}{' '}
-                  {step.channel || (step.app === 'slack' ? accounts.slack?.channel : step.to || '')}
-                  {!done && !accounts[step.app] && !busy ? ' / ' + t('Connect') : ''}
-                </Txt>
-                <Txt color={color} size={13}>
-                  {t(
-                    done
-                      ? 'Done'
-                      : current && draft.item
-                        ? 'Save changes'
-                        : current && draft.google?.kind === 'share'
-                          ? 'Share file'
-                          : current && draft.google?.kind === 'edit'
-                            ? 'Save changes'
-                            : current && draft.google?.kind === 'reply'
-                              ? draft.google.send
-                                ? 'Reply'
-                                : 'Save draft'
-                              : i === 0 && (step.read ?? (browsing || draft.google?.kind === 'read'))
-                                ? 'Read'
-                                : step.app === 'drive'
-                                  ? 'Create file'
-                                  : step.app === 'tasks'
-                                    ? 'Add a task'
-                                    : step.app === 'calendar'
-                                      ? 'Add event'
-                                      : step.app === 'gmail' && !step.send
-                                        ? 'Save draft'
-                                        : 'Send',
-                  )}
-                </Txt>
-              </View>
-            )
-          })}
-        </View>
-      )}
+      {flow && <AgentPlan review={reviewFacts(draft)} />}
       <View style={[s.card, s.between, { backgroundColor: tints[tone], padding: 14 }]}>
         <AppMark name={format || app} size={27} />
         <View style={{ flex: 1, gap: 3 }}>
@@ -1483,6 +1436,7 @@ export function ConnectedApps({ tool, setup = false }: { tool?: Tool; setup?: bo
             if (row.app === 'drive') createdFile.current = row
           }}
           key={app + draft.google.kind + (flow?.index ?? '')}
+          direct={chatResult && directWriteReview(tool, draft)}
           work={draft.google}
           chatResult={chatResult}
           trail={trail}

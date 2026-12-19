@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'
+import { useSelection } from './Motion'
 import { Icon, Tap, Txt, ink, purple, useTheme } from '../ui'
 
 // Equal slots allow translated labels to wrap without shifting the moving selection.
@@ -16,25 +17,10 @@ export function Options({
   light?: boolean
   disabled?: boolean
 }) {
-  const { still, rtl, mature } = useTheme()
+  const { mature } = useTheme()
   const [width, measure] = useState(0)
-  const position = useRef(new Animated.Value(Math.max(0, index))).current
   const step = width / labels.length
-  useEffect(() => {
-    if (index < 0) return
-    if (still) {
-      position.setValue(index)
-      return
-    }
-    const slide = Animated.timing(position, {
-      toValue: index,
-      duration: 145,
-      easing: Easing.bezier(0.2, 0.8, 0.3, 1),
-      useNativeDriver: true,
-    })
-    slide.start()
-    return () => slide.stop()
-  }, [index, still, position])
+  const transform = useSelection(index, step)
   const radius = mature ? 13 : 21
   return (
     <View style={{ padding: 4, backgroundColor: light ? '#FFFFFF26' : '#EEEAF9', borderRadius: radius + 4 }}>
@@ -52,7 +38,7 @@ export function Options({
               backgroundColor: light ? '#FFFFFF3B' : 'white',
               borderWidth: 1,
               borderColor: light ? 'white' : '#D0C2FF',
-              transform: [{ translateX: Animated.multiply(position, rtl ? -step : step) }],
+              transform,
             }}
           />
         )}

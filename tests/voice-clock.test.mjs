@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { liveAudio } from '../src/services/liveAudio.ts'
+import { readFrames } from '../src/services/callStream.ts'
 import { clockRequest } from '../src/services/deviceClock.ts'
-import { readCall, trimStart } from '../src/services/callStream.ts'
+import { callResampler, readCall, trimStart } from '../src/services/callStream.ts'
 import { callCapture } from '../src/services/callCapture.ts'
 
 test('standalone Clock reminders use real time and never set an earlier alarm for a future date', () => {
@@ -133,4 +135,57 @@ test('interruption immediately blocks buffered audio and invalid framing cannot 
     ),
     /reply/,
   )
+})
+
+test('call conversion preserves speech and rejects frequencies above the speaker bandwidth', () => {
+  const tone = (hz) =>
+    Int16Array.from({ length: 24000 }, (_, i) => 12000 * Math.sin((Math.PI * 2 * i * hz) / 24000))
+  const rms = (samples) => Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length)
+  const speech = rms(callResampler()(tone(1600)).subarray(80))
+  assert.ok(speech > 8300 && speech < 8600)
+  assert.ok(rms(callResampler()(tone(9400)).subarray(80)) < speech / 100)
+})
+test('uneven transport reads and split samples give identical audio to a continuous reply', async () => {
+  const raw = Int16Array.from(
+    { length: 24000 },
+    (_, i) => 14000 * Math.sin(i * 0.7) + 4000 * Math.cos(i * 1.6),
+  )
+  const wire = Buffer.concat([Buffer.from('{"reply":"Hi!"}\n'), Buffer.from(raw.buffer)])
+  const { controller, response } = stream()
+  const PCM = []
+  const task = readCall(
+    response,
+    () => true,
+    async (block) => PCM.push(...block),
+  )
+  let cursor = 0
+  for (const size of [1, 7, 94, 1819, 511, 7905, 12011, 173, 9413, 882, 30000]) {
+    controller.enqueue(wire.subarray(cursor, cursor + size))
+    cursor += size
+  }
+  controller.close()
+  await task
+  assert.deepEqual(Int16Array.from(PCM), callResampler()(raw))
+})
+
+test('socket and HTTP preserve studio selection so the phone never shifts a finished voice twice', async () => {
+  for (const studio of [true, false]) {
+    const frame = Buffer.alloc(6000, 11)
+    const line = { reply: 'One small step.', studio }
+    const signal = liveAudio(1)
+    signal.accept({ event: 'audio', ...line, data: frame.toString('base64') })
+    signal.accept({ event: 'done' })
+    const flags = []
+    const push = async (samples, direct) => {
+      flags.push(direct)
+    }
+    assert.equal(await readFrames(signal, () => true, push), line.reply)
+    assert.deepEqual(flags, [studio, studio, studio])
+    const { response, controller } = stream()
+    controller.enqueue(Buffer.concat([Buffer.from(JSON.stringify(line) + '\n'), frame]))
+    controller.close()
+    flags.length = 0
+    assert.equal(await readCall(response, () => true, push), line.reply)
+    assert.deepEqual(flags, [studio, studio, studio])
+  }
 })

@@ -1,3 +1,4 @@
+import { scrolling } from './Motion'
 import React, { useState } from 'react'
 import { View, ScrollView } from 'react-native'
 import { useSession } from '../hooks/useSession'
@@ -120,7 +121,7 @@ export function WorkspacePreview({
         )}
       </View>
       {grid ? (
-        <ScrollView horizontal nestedScrollEnabled>
+        <ScrollView {...scrolling} horizontal nestedScrollEnabled>
           <View style={{ gap: 5 }}>
             {Array.from({ length: size }, (_, r) => (
               <View key={r} style={{ flexDirection: 'row', gap: 5 }}>

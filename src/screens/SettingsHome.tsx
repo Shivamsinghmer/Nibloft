@@ -3,7 +3,7 @@ import { AppState, Image, StyleSheet, Switch, View } from 'react-native'
 import { Alert } from '../services/dialogs'
 import { useSession } from '../hooks/useSession'
 import { Icon, Mascot, Row, SettingGroup, Tap, Txt, purple, rooms, sub, useTheme } from '../ui'
-import { Horizon } from '../components/Horizon'
+import { homeRooms } from '../model'
 import { BriefRow } from '../components/Briefing'
 import { RecoveryNotice } from '../components/RecoveryNotice'
 import { MemoryStorage } from '../components/MemoryStorage'
@@ -11,6 +11,7 @@ import { StartOver } from '../components/ResetBoundary'
 import { StudentAccount } from '../components/StudentAccount'
 import { study } from '../data/catalog'
 import copy from '../data/activity-copy.json'
+import studioCopy from '../data/studio-copy.json'
 import resetCopy from '../data/reset-copy.json'
 
 export function SettingsHome() {
@@ -70,15 +71,24 @@ export function SettingsHome() {
             backgroundColor: '#262343',
           }}
         >
-          {mature ? (
-            <Horizon who={who} />
-          ) : (
-            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <Image source={rooms[who]} style={{ width: '100%', height: '100%', opacity: 0.6 }} />
-            </View>
-          )}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Image
+              fadeDuration={0}
+              source={
+                rooms[
+                  prefs.dash
+                    ? (prefs.dashRoom ?? 5)
+                    : prefs.lumi
+                      ? (prefs.lumiRoom ?? 3)
+                      : homeRooms(prefs.homeRooms)[who]
+                ]
+              }
+              style={{ width: '100%', height: '100%', opacity: 0.56 }}
+            />
+          </View>
           <View style={[StyleSheet.absoluteFill, { backgroundColor: '#19153455' }]} pointerEvents="none" />
-          <Mascot who={who} size={mature ? 76 : 94} still={prefs.paused} model />
+          {/* The small profile tile doesn't need a second live GL surface. */}
+          <Mascot who={who} size={mature ? 76 : 94} still />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt font="Round" size={23} color="white">
               {name}
@@ -165,6 +175,7 @@ export function PreferencesPanel() {
     go,
     lang,
   } = useSession()
+  const [studioLabel, studioNotice] = studioCopy[lang - 1] ?? studioCopy[0]
   const toggle = (value: boolean) => (
     <Switch
       accessible={false}
@@ -200,6 +211,23 @@ export function PreferencesPanel() {
           onPress={() => open('sound')}
           end={toggle(prefs.sound)}
         />
+        {level >= 5 && !restricted && liveEnabled && (
+          <Row
+            title={studioLabel}
+            icon="audio"
+            checked={!!prefs.studio}
+            disabled={inCall}
+            subtext={prefs.studio ? 'Fish Audio · ' + t('On') : t('Read aloud') + ' · ' + t('Voice')}
+            onPress={() => {
+              if (prefs.studio) return update({ studio: false })
+              Alert.alert(studioLabel, studioNotice, [
+                { text: t('Cancel'), style: 'cancel' },
+                { text: t('Continue'), onPress: () => update({ studio: true }) },
+              ])
+            }}
+            end={toggle(!!prefs.studio)}
+          />
+        )}
         <Row
           title={t('Animations')}
           icon="play"

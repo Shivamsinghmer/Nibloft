@@ -1,0 +1,27 @@
+{
+  "zippy": {
+    "instruction": "English animated comedy voice. Energetic young adult female voice actor playing a tiny electric spark. Bright upper register, crisp consonants, cheeky grin, springy rhythm with a mischievous little upward swoop then a punchy finish. Light, nimble and playful, always intelligible. Clean dry close studio microphone, no music or sound effects.",
+    "reference_text": "Wait, wait, I've got it! If we race the clock for just one minute, we might trick the hardest part into being easy. Ready? Three, two, one, zap!",
+    "demo": "Hey, I'm Zippy! Bet I can make you grin in three, two, one!"
+  },
+  "folio": {
+    "instruction": "Exaggerated original cartoon voice of a funny old enchanted talking book. Male British character actor. Plummy round vowels, slight comical nasal honk and woody resonance, astonished swooping pitch, theatrically over-enunciated English with bright-eyed curious wonder. Quirky and lovable. Clean dry studio dialogue.",
+    "reference_text": "Aha! A clue! Now where did I put my thinking hat? Oh, crumbs! It's been on my head this whole time!",
+    "demo": "Folio here. Tiny mystery. Where did I leave my thinking hat?"
+  },
+  "inky": {
+    "instruction": "A gentle adult feminine cartoon character, a floating moon spirit speaking English. Soft velvety low mezzo, intimate and grounded, with calm melodic downward glides. A warm smile in the vowels, delicate but fully voiced, unhurried conversational rhythm. Clear close studio microphone, no whispers, echo or music.",
+    "reference_text": "Hey, come sit by my window. I saved you a little patch of sky. We can watch the stars, or you can tell me about your day. I'm listening.",
+    "demo": "It's Inky. I saved you a little patch of sky."
+  },
+  "lumi": {
+    "instruction": "Charming feminine English voice actor playing a whimsical little pink axolotl in an animated adventure. A bright, silvery lilting soprano with soft rounded vowels and effervescent sing-song phrasing. Express wide-eyed creative wonder, then land in a tender smile. Clean studio speech with crisp articulation. No effects or music.",
+    "reference_text": "Oh, look! I painted a little door in the clouds. What if we opened it and found a garden of glowing flowers? Pick a color!",
+    "demo": "Hi, I'm Lumi! If today were a color, what would it be? Let's draw it together."
+  },
+  "dash": {
+    "instruction": "English cartoon adventure dialogue. Very expressive boyish high tenor, a scrappy little dragon superhero. Youthful masculine voice with a slightly scratchy bright edge and a cheeky laugh in his words. Bouncy, brave, fast and funny, surging up to an excited squeal. Crisp clean cartoon studio recording.",
+    "reference_text": "Goggles on! Woohoo! Did you see that barrel roll? Ha! I bet you can't beat me to the clouds. Come on, let's fly!",
+    "demo": "Hey, I'm Dash! Pick one tiny mission. I'll race you to the finish line!"
+  }
+}

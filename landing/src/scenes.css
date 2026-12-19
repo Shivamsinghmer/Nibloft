@@ -21,10 +21,19 @@
   translate: 0;
   scale: 1;
 }
-.buddy.drawing > canvas,
-.drawing > img,
-.buddy.drawing > .shade {
+/* The shadow, fallback and GL canvas now live inside .buddy-art.
+   Hide the complete layer on the first cartoon frame, even during a transition. */
+.buddy.drawing > .buddy-art,
+.drawing > img {
+  visibility: hidden;
   opacity: 0;
+  transition: none;
+}
+.cartoon {
+  visibility: hidden;
+}
+.drawing > .cartoon {
+  visibility: visible;
 }
 .preview-actor,
 .reader-art,

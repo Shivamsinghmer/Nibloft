@@ -6,11 +6,13 @@ import { verifyFlow } from './workflows'
 import type { Entry } from './lookups'
 import { prepareGoogle, writeGoogle, type GoogleWork } from './googleWrites'
 import { api, connectionRequest } from './api'
+import { student, studentOnly } from './student'
+import { billingSandbox, receiptFor, scheme } from './buildChannel'
 import { readApproved, submit, type Account, type AppKey, type Draft } from './connected'
 export const googleKeys = ['gmail', 'calendar', 'tasks', 'drive'] as const
 const key = (app: AppKey | 'google') => 'nibloft.connected.v1.' + app
 const random = () => Crypto.randomUUID().replace(/-/g, '') + Crypto.randomUUID().replace(/-/g, '')
-const callback = 'nibloft://connect'
+const callback = scheme + '://connect'
 
 async function broker(input: object, signal: AbortSignal, code?: string) {
   const job = new AbortController()
@@ -26,11 +28,14 @@ async function broker(input: object, signal: AbortSignal, code?: string) {
   }
 }
 export async function accountFor(app: AppKey): Promise<Account | null> {
+  const current = await student.read()
+  if (current ? !current.refresh : studentOnly) return null
   if (app !== 'slack') {
     const combined = await SecureStore.getItemAsync(key('google'))
     if (combined) {
       const a = JSON.parse(combined)
       if (
+        a.owner !== current?.owner ||
         a.app !== 'google' ||
         a.origin !== api ||
         !a.id ||
@@ -45,7 +50,14 @@ export async function accountFor(app: AppKey): Promise<Account | null> {
   const value = await SecureStore.getItemAsync(key(app))
   if (!value) return null
   const saved = JSON.parse(value)
-  return saved.origin === api && saved.app === app && saved.id && saved.label && saved.handle ? saved : null
+  return saved.owner === current?.owner &&
+    saved.origin === api &&
+    saved.app === app &&
+    saved.id &&
+    saved.label &&
+    saved.handle
+    ? saved
+    : null
 }
 export async function forgetAccount(app: AppKey) {
   if (app === 'slack') return SecureStore.deleteItemAsync(key(app))
@@ -54,9 +66,11 @@ export async function forgetAccount(app: AppKey) {
   await SecureStore.deleteItemAsync(key('google'))
 }
 export async function connect(app: 'google' | 'slack', signal: AbortSignal) {
+  const initial = await student.read()
+  if (initial ? !initial.refresh : studentOnly) throw Error('access')
   const verifier = random()
   const challenge = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier)
-  const { url, state } = await broker({ op: 'start', app, challenge, twoWay: true }, signal)
+  const { url, state } = await broker({ op: 'start', app, challenge, twoWay: true, billingSandbox }, signal)
   const expected =
     app === 'slack'
       ? 'https://slack.com/oauth/v2/authorize?'
@@ -65,7 +79,7 @@ export async function connect(app: 'google' | 'slack', signal: AbortSignal) {
   const result = await openAuthSessionAsync(url, callback)
   if (signal.aborted) return
   if (result.type !== 'success') throw Error('cancelled')
-  const receipt = /^nibloft:\/\/connect\?receipt=([a-f0-9]{64})$/.exec(result.url)?.[1]
+  const receipt = receiptFor(result.url, callback)
   if (!receipt) throw Error('expired')
   const { label, handle, channel, twoWay } = await broker(
     { op: 'claim', app, state, receipt, verifier },
@@ -74,9 +88,16 @@ export async function connect(app: 'google' | 'slack', signal: AbortSignal) {
   if (signal.aborted || !label || !handle || !twoWay || (app === 'google' && !handle.startsWith('g1.')))
     throw Error()
   const account: Account = { id: random(), handle, label, channel, twoWay }
-  await SecureStore.setItemAsync(key(app), JSON.stringify({ ...account, app, origin: api }), {
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  })
+  const current = await student.read()
+  if (signal.aborted || current?.owner !== initial?.owner || (current && !current.refresh))
+    throw Error('access')
+  await SecureStore.setItemAsync(
+    key(app),
+    JSON.stringify({ ...account, app, origin: api, owner: current?.owner }),
+    {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    },
+  )
   // Only retire old grants after the complete replacement was securely stored.
   if (app === 'google') for (const k of googleKeys) await SecureStore.deleteItemAsync(key(k)).catch(() => {})
   return account

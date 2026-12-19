@@ -1,13 +1,17 @@
+import { Dash } from './components/Dash'
+import { Lumi } from './components/Lumi'
 import { AppMarks, marksIn } from './components/AppMarks'
-import { ModelView } from './components/ModelView'
+import { ModelView, Portrait } from './components/ModelView'
 import * as Haptics from 'expo-haptics'
 import LottieView from 'lottie-react-native'
+import { isLoaded } from 'expo-font'
+import codes from './data/icon-codes.json'
 import React, { createContext, useContext, useEffect, useRef } from 'react'
 import {
   Animated,
-  Easing,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,8 +23,11 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SvgXml } from 'react-native-svg'
-import { motions } from './assets'
+import { motions } from './mascotAnimations'
 import glyphs from './data/hugeicons.json'
+import { Theme, useTheme, SceneCovered } from './theme'
+import { Enter, scrolling } from './components/Motion'
+import { duration } from './services/motion'
 import { names } from './model'
 export const ink = '#2C204A',
   purple = '#6945D6',
@@ -35,11 +42,12 @@ export const rooms = [
   require('../assets/room-sky.png'),
   require('../assets/room-tree.png'),
   require('../assets/room-moon.png'),
+  require('../assets/room-reef.jpg'),
+  require('../assets/room-bloom.jpg'),
+  require('../assets/room-aurora.jpg'),
 ]
 export const loft = require('../assets/loft.png')
-export const Theme = createContext({ t: (text: string) => text, rtl: false, still: false, mature: false })
-export const useTheme = () => useContext(Theme)
-export function Icon({
+export const Icon = React.memo(function Icon({
   n,
   size = 22,
   color = ink,
@@ -53,6 +61,33 @@ export function Icon({
   weight?: number
 }) {
   const { rtl } = useTheme()
+  const mirror = rtl && ['arrow', 'back', 'next'].includes(n) ? { transform: [{ scaleX: -1 }] } : undefined
+  // A single glyph avoids mounting an SVG subtree on Android's UI thread.
+  // Preserve SVG for two-tone artwork, uncommon weights and startup before fonts load.
+  const code = codes[(n + '_' + Math.round(weight * 100)) as keyof typeof codes]
+  if (Platform.OS === 'android' && fill === 'none' && code && isLoaded('NibloftIcons')) {
+    return (
+      <Text
+        accessible={false}
+        importantForAccessibility="no"
+        allowFontScaling={false}
+        style={[
+          {
+            fontFamily: 'NibloftIcons',
+            color,
+            fontSize: size,
+            includeFontPadding: false,
+            width: size,
+            height: size,
+            textAlign: 'center',
+          },
+          mirror,
+        ]}
+      >
+        {String.fromCharCode(code)}
+      </Text>
+    )
+  }
   const data = glyphs[n as keyof typeof glyphs]
   const xml =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="' +
@@ -66,15 +101,8 @@ export function Icon({
     '">' +
     data +
     '</svg>'
-  return (
-    <SvgXml
-      xml={xml}
-      width={size}
-      height={size}
-      style={rtl && ['arrow', 'back', 'next'].includes(n) ? { transform: [{ scaleX: -1 }] } : undefined}
-    />
-  )
-}
+  return <SvgXml xml={xml} width={size} height={size} style={mirror} />
+})
 export function Txt({
   children,
   size = 16,
@@ -144,8 +172,8 @@ export function Tap({
       accessibilityState={{ disabled, selected, checked, expanded }}
       accessibilityLabel={label}
       disabled={disabled}
-      onPressIn={() => move(rowFeedback ? 1 : 0.97)}
-      onPressOut={() => move(1)}
+      onPressIn={rowFeedback ? undefined : () => move(0.97)}
+      onPressOut={rowFeedback ? undefined : () => move(1)}
       onPress={() => {
         void Haptics.selectionAsync().catch(() => {})
         onPress()
@@ -357,10 +385,55 @@ export function Mascot({
   beat?: number
   still?: boolean
   model?: boolean
-  controls?: { label: string; tap: () => void; hold?: () => void }
+  controls?: import('./three/homeReactions').ModelControls
 }) {
-  const { still } = useTheme()
+  const { still, lumi, dash } = useTheme()
+  // A foreground character replaces the entire previous layer, including GL, shadow and poster.
+  if (React.useContext(SceneCovered) === 'replace')
+    return <View pointerEvents="none" style={{ width: size, height: size }} />
+  const avatar = who === 0 && dash ? 4 : who === 2 && lumi ? 3 : who
   const frozen = still || freeze
+  const flat =
+    avatar === 4 ? (
+      <Dash size={size} />
+    ) : avatar === 3 ? (
+      <Lumi size={size} />
+    ) : frozen && motion === 0 ? (
+      <Portrait who={who} size={size} />
+    ) : (
+      <FlatMascot who={who} size={size} motion={motion} beat={beat} frozen={frozen} />
+    )
+  return model ? (
+    <ModelView
+      controls={controls}
+      key={avatar}
+      who={avatar}
+      size={size}
+      beat={beat}
+      motion={motion}
+      still={frozen}
+    >
+      {flat}
+    </ModelView>
+  ) : (
+    flat
+  )
+}
+
+// Once the GL surface is visible, the fallback should stop doing animation work.
+const FlatMascot = React.memo(function FlatMascot({
+  who,
+  size,
+  motion,
+  beat,
+  frozen,
+}: {
+  who: number
+  size: number
+  motion: number
+  beat: number
+  frozen: boolean
+}) {
   const anim = useRef<LottieView>(null)
   const bounce = useRef(new Animated.Value(0)).current
   useEffect(() => {
@@ -372,13 +445,15 @@ export function Mascot({
     anim.current?.play()
     if (beat || motion) {
       bounce.setValue(0)
-      Animated.sequence([
+      const animation = Animated.sequence([
         Animated.timing(bounce, { toValue: 1, duration: [125, 200, 330][who], useNativeDriver: true }),
         Animated.spring(bounce, { toValue: 0, speed: 14, bounciness: 10, useNativeDriver: true }),
-      ]).start()
+      ])
+      animation.start()
+      return () => animation.stop()
     }
-  }, [frozen, motion, beat, who])
-  const flat = (
+  }, [frozen, motion, beat, who, bounce])
+  return (
     <Animated.View
       pointerEvents="none"
       style={{
@@ -403,19 +478,12 @@ export function Mascot({
         progress={frozen ? 0.27 : undefined}
         speed={who === 2 ? 0.85 : 1}
         loop
-        renderMode="SOFTWARE"
+        renderMode={frozen ? 'SOFTWARE' : 'AUTOMATIC'}
         style={{ width: size, height: size }}
       />
     </Animated.View>
   )
-  return model ? (
-    <ModelView controls={controls} key={who} who={who} size={size} beat={beat} motion={motion} still={frozen}>
-      {flat}
-    </ModelView>
-  ) : (
-    flat
-  )
-}
+})
 export function Cast({ width, onPick }: { width: number; onPick: (i: number) => void }) {
   const w = Math.min(width, 525)
   return (
@@ -442,46 +510,10 @@ export function Cast({ width, onPick }: { width: number; onPick: (i: number) => 
     </View>
   )
 }
-export function Enter({
-  children,
-  style,
-  fade = false,
-}: {
-  children: React.ReactNode
-  style?: StyleProp<ViewStyle>
-  fade?: boolean
-}) {
-  const y = useRef(new Animated.Value(0)).current,
-    { still } = useTheme()
-  useEffect(() => {
-    if (still) {
-      y.setValue(1)
-      return
-    }
-    const enter = Animated.timing(y, {
-      toValue: 1,
-      duration: fade ? 130 : 220,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: true,
-    })
-    enter.start()
-    return () => enter.stop()
-  }, [still, y, fade])
-  return (
-    <Animated.View
-      style={[
-        style,
-        !still && {
-          opacity: y.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }),
-          transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [fade ? 0 : 12, 0] }) }],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  )
-}
+export { Theme, useTheme, Enter }
 export function Sheet({
+  preview = false,
+  backPage,
   notice,
   overlay,
   page,
@@ -491,6 +523,8 @@ export function Sheet({
   title,
   children,
 }: {
+  backPage?: string
+  preview?: boolean
   notice?: React.ReactNode
   overlay?: React.ReactNode
   page?: string
@@ -502,50 +536,51 @@ export function Sheet({
 }) {
   const { t, rtl, still, mature } = useTheme(),
     insets = useSafeAreaInsets()
-  return (
-    <Modal
-      transparent
-      visible={visible}
-      onRequestClose={onBack ?? onClose}
-      animationType={still ? 'none' : 'fade'}
-      statusBarTranslucent
+  const last = useRef<{ page?: string; back?: string }>({})
+  React.useLayoutEffect(() => {
+    last.current = visible ? { page, back: backPage } : {}
+  }, [visible, page, backPage])
+  const returning = page === last.current.back
+  const move = !last.current.page ? 'still' : returning !== rtl ? 'left' : 'right'
+  const content = (
+    <KeyboardAvoidingView
+      accessibilityElementsHidden={!!overlay}
+      importantForAccessibility={overlay ? 'no-hide-descendants' : 'auto'}
+      style={{
+        flex: 1,
+        backgroundColor: preview ? '#1C123621' : '#1C123677',
+        justifyContent: 'flex-end',
+        direction: rtl ? 'rtl' : 'ltr',
+      }}
+      behavior="padding"
     >
-      <KeyboardAvoidingView
-        accessibilityElementsHidden={!!overlay}
-        importantForAccessibility={overlay ? 'no-hide-descendants' : 'auto'}
+      <Pressable accessibilityLabel={t('Close')} onPress={onClose} style={StyleSheet.absoluteFill} />
+      <Enter
+        kind="sheet"
+        ms={duration.panel}
         style={{
-          flex: 1,
-          backgroundColor: '#1C123677',
-          justifyContent: 'flex-end',
-          direction: rtl ? 'rtl' : 'ltr',
+          alignSelf: 'center',
+          backgroundColor: paper,
+          width: '100%',
+          maxWidth: 610,
+          maxHeight: '92%',
+          borderTopLeftRadius: mature ? 26 : 34,
+          borderTopRightRadius: mature ? 26 : 34,
+          paddingHorizontal: 16,
+          paddingBottom: Math.max(18, insets.bottom + 8),
         }}
-        behavior="padding"
       >
-        <Pressable accessibilityLabel={t('Close')} onPress={onClose} style={StyleSheet.absoluteFill} />
-        <Enter
-          key={page}
+        <View
           style={{
+            height: 5,
+            width: 40,
+            borderRadius: 6,
+            backgroundColor: '#D9D0EA',
             alignSelf: 'center',
-            backgroundColor: paper,
-            width: '100%',
-            maxWidth: 610,
-            maxHeight: '92%',
-            borderTopLeftRadius: mature ? 26 : 34,
-            borderTopRightRadius: mature ? 26 : 34,
-            paddingHorizontal: 16,
-            paddingBottom: Math.max(18, insets.bottom + 8),
+            marginVertical: 12,
           }}
-        >
-          <View
-            style={{
-              height: 5,
-              width: 40,
-              borderRadius: 6,
-              backgroundColor: '#D9D0EA',
-              alignSelf: 'center',
-              marginVertical: 12,
-            }}
-          />
+        />
+        <Enter key={page} kind={move} style={{ flexShrink: 1 }}>
           <View style={[styles.between, { marginBottom: 12, paddingStart: onBack ? 0 : 4 }]}>
             {onBack && <Round label={t('Back')} icon="back" onPress={onBack} />}
             <Txt accessibilityRole="header" font="Round" size={mature ? 23 : 26} style={{ flex: 1 }}>
@@ -554,16 +589,33 @@ export function Sheet({
             <Round label={t('Close')} icon="close" onPress={onClose} />
           </View>
           {notice}
-          <ScrollView
-            scrollEnabled={page !== 'game' && page !== 'pairs'}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
-            showsVerticalScrollIndicator={false}
-          >
-            {children}
-          </ScrollView>
+          {/* The language picker owns its virtualized scroll container. */}
+          {page === 'language' ? (
+            children
+          ) : (
+            <ScrollView
+              {...scrolling}
+              scrollEnabled={page !== 'game' && page !== 'pairs'}
+              contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+              showsVerticalScrollIndicator={false}
+            >
+              {children}
+            </ScrollView>
+          )}
         </Enter>
-      </KeyboardAvoidingView>
+      </Enter>
+    </KeyboardAvoidingView>
+  )
+  return (
+    <Modal
+      transparent
+      visible={visible}
+      onRequestClose={onBack ?? onClose}
+      animationType={still ? 'none' : 'fade'}
+      statusBarTranslucent
+      hardwareAccelerated
+    >
+      {content}
       {overlay}
     </Modal>
   )

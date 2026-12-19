@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Animated, ActivityIndicator, View } from 'react-native'
 import type { ActivityStep } from '../services/chatTools'
 import { Icon, Tap, Txt, purple, sub, useTheme } from '../ui'
-import { AppMark, AppMarks } from './AppMarks'
+import { AppMark } from './AppMarks'
 
-function Elapsed({ from, to }: { from: number; to?: number }) {
+function Elapsed({ from, to, light = false }: { from: number; to?: number; light?: boolean }) {
   const [tick, set] = useState(Date.now)
   useEffect(() => {
     if (to != null) return
@@ -14,13 +14,23 @@ function Elapsed({ from, to }: { from: number; to?: number }) {
   }, [to])
   const seconds = Math.max(0, Math.floor(((to ?? tick) - from) / 1000))
   return (
-    <Txt color={sub} size={13} style={{ fontVariant: ['tabular-nums'] }}>
+    <Txt color={light ? sub : '#C7C3DC'} size={12} style={{ fontVariant: ['tabular-nums'] }}>
       {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
     </Txt>
   )
 }
 
-function Step({ event }: { event: ActivityStep }) {
+function Step({
+  event,
+  first,
+  last,
+  attempt,
+}: {
+  event: ActivityStep
+  first: boolean
+  last: boolean
+  attempt: number
+}) {
   const { t, still } = useTheme()
   const fade = useRef(new Animated.Value(still ? 1 : 0)).current
   useEffect(() => {
@@ -28,12 +38,14 @@ function Step({ event }: { event: ActivityStep }) {
       fade.setValue(1)
       return
     }
-    const motion = Animated.timing(fade, { toValue: 1, duration: 210, useNativeDriver: true })
+    const motion = Animated.timing(fade, { toValue: 1, duration: 190, useNativeDriver: true })
     motion.start()
     return () => motion.stop()
   }, [still, fade])
   const { source, label, state, count } = event
-  const color = state === 'issue' ? '#9F3155' : state === 'done' ? '#076A54' : purple
+  const active = state === 'working'
+  const issue = state === 'issue'
+  const color = issue ? '#FFACB3' : state === 'review' ? '#FFD789' : active ? '#C2B6FF' : '#7DDADB'
   return (
     <Animated.View
       style={{
@@ -42,25 +54,55 @@ function Step({ event }: { event: ActivityStep }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 9,
-        minHeight: 35,
+        minHeight: 43,
       }}
     >
-      <View style={{ width: 26, alignItems: 'center' }}>
-        {source ? <AppMark name={source} size={16} /> : <Icon n="spark" size={16} color={purple} />}
-      </View>
-      <Txt size={14} style={{ flex: 1 }} color={color} font={state === 'done' ? 'Body' : 'Bold'}>
-        {t(label)}
-        {count != null ? ' · ' + count : ''}
-      </Txt>
-      {state === 'working' ? (
-        <ActivityIndicator size="small" color={purple} />
-      ) : (
-        <Icon
-          n={state === 'done' ? 'check' : state === 'issue' ? 'refresh' : 'clock'}
-          size={16}
-          color={color}
+      <View style={{ alignSelf: 'stretch', width: 12, alignItems: 'center', justifyContent: 'center' }}>
+        {!first && (
+          <View
+            style={{ position: 'absolute', top: 0, bottom: '50%', width: 1.5, backgroundColor: '#706E97' }}
+          />
+        )}
+        {!last && (
+          <View
+            style={{ position: 'absolute', top: '50%', bottom: 0, width: 1.5, backgroundColor: '#706E97' }}
+          />
+        )}
+        <View
+          style={{
+            width: 12,
+            height: 12,
+            borderRadius: 6,
+            backgroundColor: color,
+            borderWidth: 2,
+            borderColor: '#242238',
+          }}
         />
+      </View>
+      {source ? (
+        <AppMark name={source} size={15} />
+      ) : (
+        <View style={{ width: 25, alignItems: 'center' }}>
+          <Icon n="spark" size={17} color="#CDC2FF" />
+        </View>
       )}
+      <View style={{ flex: 1, paddingVertical: 7, gap: 2 }}>
+        <Txt size={14} color={issue ? color : '#FAF9FF'} font="Bold">
+          {t(label)}
+          {count != null ? ' · ' + count : ''}
+        </Txt>
+        {attempt > 1 && (
+          <Txt size={12} color="#CCC7E2">
+            {t('Try again')} · {attempt}
+          </Txt>
+        )}
+      </View>
+      {active ? (
+        <ActivityIndicator size="small" color={color} />
+      ) : (
+        <Icon n={issue ? 'refresh' : state === 'review' ? 'pause' : 'check'} color={color} size={15} />
+      )}
+      {(active || event.ended != null) && <Elapsed from={event.at} to={event.ended} />}
     </Animated.View>
   )
 }
@@ -71,43 +113,68 @@ export function WorkActivity({ events, compact = false }: { events: ActivityStep
   const latest = events.at(-1)
   if (!latest) return null
   const running = latest.state === 'working'
-  const sources = [...new Set(events.flatMap((e) => (e.source ? [e.source] : [])))]
+  const activity = t('Activity')
+  const title = activity === 'Activity' ? 'Checkpoints' : activity
+  const done = events.filter((e) => e.state === 'done').length
   return (
     <View
       style={{
-        backgroundColor: '#F5F2FF',
-        borderRadius: 19,
-        borderColor: '#E7DEFF',
-        borderWidth: 1,
-        paddingHorizontal: 13,
-        paddingVertical: 7,
-        gap: 4,
+        backgroundColor: '#242238',
+        borderRadius: 18,
+        paddingHorizontal: 14,
+        paddingVertical: 3,
         width: '100%',
       }}
     >
       <Tap
         id="work-activity"
+        expanded={expanded}
         onPress={() => expand(!expanded)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}
+        style={{ minHeight: 48, justifyContent: 'center' }}
       >
-        {running ? (
-          <ActivityIndicator size="small" color={purple} />
+        {!expanded && running ? (
+          <ActivityIndicator size="small" color="#D1C4FF" />
         ) : (
-          <Icon n="spark" size={18} color={purple} />
+          <Icon n="list" size={18} color="#C6B9FF" />
         )}
-        <Txt accessibilityLiveRegion="polite" font="Bold" color={purple} size={15} style={{ flex: 1 }}>
-          {t(expanded ? 'Activity' : latest.label)}
+        <Txt
+          accessibilityLiveRegion="polite"
+          font="Bold"
+          color="white"
+          size={14}
+          style={{ flex: 1, marginHorizontal: 8, paddingVertical: 8 }}
+        >
+          {expanded ? title : t(latest.label)}
           {!expanded && latest.count != null ? ' · ' + latest.count : ''}
         </Txt>
-        <AppMarks names={sources} size={14} overlap={9} />
+        {events.length > 1 && (
+          <Txt color="#D6D1EF" size={12} style={{ marginEnd: 9 }}>
+            {done}/{events.length}
+          </Txt>
+        )}
         <Elapsed from={events[0].at} to={running ? undefined : (latest.ended ?? latest.at)} />
-        <Icon n={expanded ? 'down' : 'next'} color={sub} size={16} />
+        <View style={{ marginStart: 8 }}>
+          <Icon n={expanded ? 'down' : 'next'} color="#DBD6F5" size={15} />
+        </View>
       </Tap>
       {expanded && (
-        <View style={{ borderTopWidth: 1, borderColor: '#E2DBF4', paddingVertical: 3 }}>
-          {events.map((event, i) => (
-            <Step event={event} key={i + '-' + event.at} />
-          ))}
+        <View style={{ borderTopWidth: 1, borderColor: '#403E58', paddingVertical: 4 }}>
+          {events.map((event, i) => {
+            const attempts = events
+              .slice(0, i)
+              .filter(
+                (e) => e.source === event.source && e.label === event.label && e.state === 'issue',
+              ).length
+            return (
+              <Step
+                key={i + '-' + event.at}
+                event={event}
+                first={i === 0}
+                last={i === events.length - 1}
+                attempt={1 + attempts}
+              />
+            )
+          })}
         </View>
       )}
     </View>
@@ -122,7 +189,7 @@ export function Thinking({ label }: { label: string }) {
       <Txt accessibilityLiveRegion="polite" size={14} style={{ flex: 1 }} color={purple} font="Bold">
         {label}
       </Txt>
-      <Elapsed from={start} />
+      <Elapsed from={start} light />
     </View>
   )
 }

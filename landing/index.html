@@ -30,6 +30,8 @@
               <nav aria-label="Main navigation">
                 <a href="#crew">Meet the crew</a>
                 <a href="#peek">Sneak peek</a>
+                <a href="#stories">Stories</a>
+                <a href="#plans">Plans</a>
                 <a href="#faq">FAQs</a>
               </nav>
               <button class="glass watch" data-film><span data-i="Play"></span>Watch film</button>
@@ -58,10 +60,67 @@
               </button>
             </div>
           </div>
+          <button data-tongue class="glass effects tongue" aria-label="Tap voice language">EN</button>
           <button data-sound class="effects glass" aria-label="Sound effects" hidden></button>
           <button class="motion glass" aria-label="Pause animation" title="Pause animation">
             <span data-i="Pause"></span>
           </button>
+        </div>
+      </section>
+      <section id="duo" aria-labelledby="duo-title">
+        <div class="duo-inner">
+          <div class="duo-heading">
+            <p class="kicker"><span data-i="Stars"></span>Nibloft Pro</p>
+            <h2 id="duo-title">Two more to meet.</h2>
+            <div class="tap-tools">
+              Tap for five surprises <button data-tongue aria-label="Tap voice language">EN</button
+              ><button data-sound aria-label="Sound effects" hidden></button>
+            </div>
+          </div>
+          <article id="meet-lumi" class="duo-profile" aria-labelledby="duo-lumi">
+            <div class="duo-info">
+              <h3 id="duo-lumi">Lumi<span>.</span></h3>
+              <p>An imaginative axolotl who turns your day into a story.</p>
+            </div>
+            <div class="duo-world">
+              <div class="duo-window"></div>
+              <i class="spark"></i><i class="spark"></i><i class="spark"></i>
+              <nibloft-mascot character="Lumi"></nibloft-mascot>
+              <div class="duo-line" role="status"></div>
+              <button type="button" data-move="special"><span data-i="Stars"></span>Surprise me</button>
+            </div>
+            <div class="duo-listen">
+              <button type="button" class="duo-play" aria-pressed="false">
+                <span class="duo-play-icon"><span data-i="Play"></span></span>
+                <span class="duo-play-label">Hear Lumi</span>
+                <span class="duo-wave" aria-hidden="true"></span>
+                <span class="duo-time" aria-hidden="true"></span>
+              </button>
+              <p class="duo-caption" role="status"></p>
+            </div>
+          </article>
+          <article id="meet-dash" class="duo-profile" aria-labelledby="duo-dash">
+            <div class="duo-info">
+              <h3 id="duo-dash">Dash<span>.</span></h3>
+              <p>A pocket dragon who makes goals feel like a game.</p>
+            </div>
+            <div class="duo-world">
+              <div class="duo-window"></div>
+              <i class="spark"></i><i class="spark"></i><i class="spark"></i>
+              <nibloft-mascot character="Dash"></nibloft-mascot>
+              <div class="duo-line" role="status"></div>
+              <button type="button" data-move="special"><span data-i="Flash"></span>Surprise me</button>
+            </div>
+            <div class="duo-listen">
+              <button type="button" class="duo-play" aria-pressed="false">
+                <span class="duo-play-icon"><span data-i="Play"></span></span>
+                <span class="duo-play-label">Hear Dash</span>
+                <span class="duo-wave" aria-hidden="true"></span>
+                <span class="duo-time" aria-hidden="true"></span>
+              </button>
+              <p class="duo-caption" role="status"></p>
+            </div>
+          </article>
         </div>
       </section>
       <section id="peek" aria-labelledby="peek-title">
@@ -71,6 +130,135 @@
             In development. Preview how a companion could help you plan a practice session with your approval.
           </p>
         </div>
+      </section>
+      <section id="stories" aria-labelledby="stories-title">
+        <div class="cinema-head">
+          <div>
+            <div class="kicker"><span data-i="Play"></span>Campus stories</div>
+            <h2 id="stories-title">Between <span>classes.</span></h2>
+          </div>
+          <div class="cinema-arrows">
+            <button aria-label="Previous story" disabled><span data-i="ArrowLeft02"></span></button
+            ><button aria-label="Next story"><span data-i="ArrowRight02"></span></button>
+          </div>
+        </div>
+        <div class="cinema-row">
+          <button
+            class="cinema-card"
+            data-film="internals"
+            aria-label="Watch Internals with Inky, 1 minute 48 seconds"
+          >
+            <span class="poster"
+              ><img
+                loading="lazy"
+                decoding="async"
+                width="1080"
+                height="1350"
+                src="/campus/internals.jpg"
+                alt="A night to revise"
+              />
+              <span class="run-time"><span data-i="Play"></span>1:48</span></span
+            >
+            <strong>Internals with Inky</strong>
+            <span>Find the syllabus and plan the night before an exam.</span>
+          </button>
+          <button
+            class="cinema-card"
+            data-film="placements"
+            aria-label="Watch Placements with Folio, 1 minute 48 seconds"
+          >
+            <span class="poster"
+              ><img
+                loading="lazy"
+                decoding="async"
+                width="1080"
+                height="1350"
+                src="/campus/placements.jpg"
+                alt="The interview shortlist"
+              />
+              <span class="run-time"><span data-i="Play"></span>1:48</span></span
+            >
+            <strong>Placements with Folio</strong>
+            <span>Practise one interview question at a time.</span>
+          </button>
+          <button
+            class="cinema-card"
+            data-film="college-day"
+            aria-label="Watch College day with Zippy, 1 minute 48 seconds"
+          >
+            <span class="poster"
+              ><img
+                loading="lazy"
+                decoding="async"
+                width="1080"
+                height="1350"
+                src="/campus/college-day.jpg"
+                alt="The last bus to campus"
+              />
+              <span class="run-time"><span data-i="Play"></span>1:48</span></span
+            >
+            <strong>College day with Zippy</strong>
+            <span>Fit a lab deadline and a college fest into one day.</span>
+          </button>
+        </div>
+      </section>
+      <section id="plans" aria-labelledby="plans-title">
+        <div class="kicker"><span data-i="Stars"></span> Preview pricing</div>
+        <h2 id="plans-title">Find your fit.</h2>
+        <div class="plan-controls">
+          <div class="cycle-switch" role="group" aria-label="Billing cycle">
+            <button type="button" data-cycle="0" aria-pressed="true">Monthly</button>
+            <button type="button" data-cycle="1" aria-pressed="false">Yearly <small>Save 16%</small></button>
+          </div>
+          <div class="market">
+            <button
+              type="button"
+              class="market-button"
+              aria-expanded="false"
+              aria-haspopup="listbox"
+              aria-controls="markets"
+            >
+              <span class="market-flag" aria-hidden="true"></span><span class="market-value">India · INR</span
+              ><span data-i="ArrowDown02"></span>
+            </button>
+            <div role="listbox" aria-label="Price region" id="markets" hidden></div>
+          </div>
+        </div>
+        <div class="plan-pair">
+          <article>
+            <div class="plan-cast"><img src="/Inky.webp" alt="" loading="lazy" /></div>
+            <h3>Free</h3>
+            <p class="plan-price">₹0</p>
+            <ul>
+              <li>20 AI credits a month</li>
+              <li>2 minutes of voice to try once</li>
+              <li>Zippy, Folio and Inky</li>
+              <li>3 rooms, reminders and local tools</li>
+            </ul>
+            <a href="#join">Join the waitlist <span data-i="ArrowRight02"></span></a>
+          </article>
+          <article class="premium">
+            <div class="plan-cast">
+              <img src="/src/mascots/portraits/Lumi.webp" alt="" loading="lazy" /><img
+                src="/src/mascots/portraits/Dash.webp"
+                alt=""
+                loading="lazy"
+              />
+            </div>
+            <h3>Nibloft Pro</h3>
+            <p class="plan-price" aria-live="polite"><b>₹249</b> <span>/ month</span></p>
+            <ul>
+              <li>40 AI credits a day</li>
+              <li>20 minutes of voice a month</li>
+              <li>60 photo uploads a month</li>
+              <li>All 5 companions and 6 rooms</li>
+            </ul>
+            <a href="#join">Join the waitlist <span data-i="ArrowRight02"></span></a>
+          </article>
+        </div>
+        <p class="plan-note">
+          We’re testing these plans. Prices may change. Joining the waitlist is free and no payment is taken.
+        </p>
       </section>
       <section id="faq" aria-labelledby="faq-title">
         <div class="plain-faq">
@@ -86,12 +274,13 @@
       </section>
     </main>
     <footer></footer>
-    <dialog id="film" aria-label="Nibloft reveal film">
-      <button class="round" aria-label="Close film" data-close><span data-i="Cancel01"></span></button
-      ><video controls playsinline preload="none" poster="/cover.webp">
-        <source src="/film.mp4" type="video/mp4" />
-        <track kind="captions" label="English" srclang="en" src="/film.vtt" />
-      </video>
+    <dialog id="film" aria-labelledby="film-title">
+      <div class="film-bar">
+        <strong id="film-title">Nibloft reveal</strong>
+        <button class="round" aria-label="Close film" data-close><span data-i="Cancel01"></span></button>
+      </div>
+      <video controls playsinline preload="none"></video>
+      <div class="film-error" role="status" hidden>Couldn’t load this film. <button>Try again</button></div>
     </dialog>
     <dialog id="privacy" aria-labelledby="privacy-title">
       <button class="round" data-close aria-label="Close privacy information">
